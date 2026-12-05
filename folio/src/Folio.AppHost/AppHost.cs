@@ -19,11 +19,13 @@ var paymentProvider = builder.AddPaymentProviderStub("payment-provider");
 var catalogue = builder.AddDotnetProject("catalogue", "../Folio.Catalogue")
     .WithReference(catalogueDb)
     .WaitFor(catalogueDb)
+    .WithLaminaRuntime()
     .WithHttpHealthCheck(healthPath);
 
 var customers = builder.AddDotnetProject("customers", "../Folio.Customers")
     .WithReference(customersDb)
     .WaitFor(customersDb)
+    .WithLaminaRuntime()
     .WithHttpHealthCheck(healthPath);
 
 var payments = builder.AddDotnetProject("payments", "../Folio.Payments")
@@ -32,6 +34,7 @@ var payments = builder.AddDotnetProject("payments", "../Folio.Payments")
     .WithReference(paymentProvider.GetEndpoint("http"))
     .WaitFor(paymentProvider)
     .WithEnvironment("PaymentProvider__Retry__FirstBackOff", builder.Configuration["Acceptance:PaymentRetryFirstBackOff"])
+    .WithLaminaRuntime()
     .WithHttpHealthCheck(healthPath);
 
 var ordering = builder.AddDotnetProject("ordering", "../Folio.Ordering")
@@ -43,6 +46,7 @@ var ordering = builder.AddDotnetProject("ordering", "../Folio.Ordering")
     .WaitFor(catalogue)
     .WithReference(payments)
     .WaitFor(payments)
+    .WithLaminaRuntime()
     .WithHttpHealthCheck(healthPath);
 
 // Payments sends payment outcomes to Ordering, and Ordering waits for Payments, so this reference has no WaitFor.
@@ -56,6 +60,7 @@ builder.AddDotnetProject("web-bff", "../Folio.WebBff")
     .WithEnvironment("Authentication__TestSigningKey", builder.Configuration["Acceptance:TestSigningKey"])
     .WithEnvironment("Authentication__TestIssuer", builder.Configuration["Acceptance:TestIssuer"])
     .WithEnvironment("Authentication__TestAudience", builder.Configuration["Acceptance:TestAudience"])
+    .WithLaminaRuntime()
     .WithHttpHealthCheck(healthPath);
 
 await builder.Build().RunAsync();
