@@ -1,0 +1,7 @@
+<Project>
+  <!-- Stops MSBuild walking up to the repository's Directory.Build.props, so the CI helper
+       file-based apps (dotnet run <tool>.cs) build on the SDK's own defaults. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

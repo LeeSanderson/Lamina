@@ -46,7 +46,7 @@ jobs:
         env:
           RUNS: ${{ inputs.runs }}
           COPIES: ${{ inputs.copies }}
-        run: bash .github/scripts/soak.sh "$SPECS" "$RUNS" "$COPIES"
+        run: dotnet run .github/scripts/soak.cs -- "$SPECS" "$RUNS" "$COPIES"
       - name: Upload the failing run's results and logs
         # Passing runs delete their folders, so this uploads nothing when every run passed.
         # always(): a run cut off by the job timeout still leaves its logs so far.
