@@ -121,6 +121,22 @@ public sealed class RuntimeCheckTests
     }
 
     [Fact]
+    public async Task AnAttemptTheReadyTimeoutCutsShortDoesNotHideTheFailureBeforeIt()
+    {
+        var sut = new FakeEchoServices { Unreachable = { ["web-bff"] = 2 }, Hangs = { "web-bff" } };
+
+        var error = await Should.ThrowAsync<InvalidOperationException>(() => StartAsync(sut, b =>
+        {
+            b.Configuration["Lamina:Sut:ReadyTimeout"] = "0.3";
+            b.ExpectRuntime("web-bff");
+        }));
+
+        error.Message.ShouldBe(
+            "The runtime check failed:\n" +
+            "- web-bff: GET http://web-bff.test/_lamina/echo didn't answer within 00:00:00.3000000: Connection refused (web-bff.test:80).");
+    }
+
+    [Fact]
     public async Task AFailedCheckDisposesTheSutAndRunsNoHooks()
     {
         var suite = Suite(new FakeEchoServices { Status = { ["web-bff"] = HttpStatusCode.NotFound } }, b => b
@@ -189,6 +205,8 @@ public sealed class RuntimeCheckTests
 
         public Dictionary<string, int> Unreachable { get; } = new(StringComparer.Ordinal);
 
+        public HashSet<string> Hangs { get; } = new(StringComparer.Ordinal);
+
         public HashSet<string> LosesHeader { get; } = new(StringComparer.Ordinal);
 
         public HashSet<string> MixesUpCookie { get; } = new(StringComparer.Ordinal);
@@ -199,7 +217,7 @@ public sealed class RuntimeCheckTests
             return this;
         }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var service = request.RequestUri!.Host.Replace(".test", string.Empty, StringComparison.Ordinal);
             lock (Unreachable)
@@ -209,6 +227,11 @@ public sealed class RuntimeCheckTests
                     Unreachable[service] = left - 1;
                     throw new HttpRequestException($"Connection refused ({request.RequestUri.Host}:80)");
                 }
+            }
+
+            if (Hangs.Contains(service))
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
             var baggage = request.Headers.TryGetValues("baggage", out var values) ? LaminaBaggage.TestId(values) : null;
@@ -224,7 +247,7 @@ public sealed class RuntimeCheckTests
 
             if (Status.TryGetValue(service, out var status))
             {
-                return Task.FromResult(new HttpResponseMessage(status));
+                return new HttpResponseMessage(status);
             }
 
             var echoed = (route, service) switch
@@ -233,10 +256,10 @@ public sealed class RuntimeCheckTests
                 ("cookie", _) when MixesUpCookie.Contains(service) => "\"someone-else\"",
                 _ => $"\"{sent}\"",
             };
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent($$"""{"service":"{{service}}","testId":{{echoed}}}""", Encoding.UTF8, "application/json"),
-            });
+            };
         }
     }
 }
