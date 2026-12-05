@@ -8,6 +8,7 @@ internal static class BookEndpoints
     {
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapPost("/staff/books", AddBookAsync).RequireAuthorization(BffAuthentication.StaffPolicy);
+        api.MapPut("/staff/books/{id:guid}/price", OverridePriceAsync).RequireAuthorization(BffAuthentication.StaffPolicy);
         api.MapGet("/books/{id:guid}", GetBookAsync);
     }
 
@@ -31,6 +32,22 @@ internal static class BookEndpoints
         return Results.Created(new Uri($"/api/books/{added!.Id}", UriKind.Relative), added);
     }
 
+    private static async Task<IResult> OverridePriceAsync(Guid id, OverridePriceRequest request, CatalogueClient catalogue, CancellationToken cancellationToken)
+    {
+        using var response = await catalogue.SetPriceAsync(id, request.Price, cancellationToken);
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.NotFound:
+                return Results.NotFound();
+            case HttpStatusCode.BadRequest:
+                var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>(cancellationToken);
+                return Results.ValidationProblem(problem?.Errors ?? new Dictionary<string, string[]>(StringComparer.Ordinal));
+            default:
+                response.EnsureSuccessStatusCode();
+                return Results.Ok(await response.Content.ReadFromJsonAsync<BookPriced>(cancellationToken));
+        }
+    }
+
     private static async Task<IResult> GetBookAsync(Guid id, CatalogueClient catalogue, CancellationToken cancellationToken)
     {
         var book = await catalogue.GetBookAsync(id, cancellationToken);
@@ -40,6 +57,10 @@ internal static class BookEndpoints
     }
 
     internal sealed record BookAdded(Guid Id);
+
+    internal sealed record OverridePriceRequest(decimal Price);
+
+    internal sealed record BookPriced(Guid Id, decimal Price);
 
     internal sealed record BookView(Guid Id, string Title, decimal Price, int AvailableQuantity);
 }

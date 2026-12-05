@@ -20,6 +20,7 @@ public static class ApiDrivers
         builder.Services.AddScoped<WebBffClient>();
         return builder
             .AddDriver<ICatalogueDriver, ApiCatalogueDriver>(channel)
-            .AddDriver<IShoppingDriver, ApiShoppingDriver>(channel);
+            .AddDriver<IShoppingDriver, ApiShoppingDriver>(channel)
+            .AddDriver<IPricingDriver, ApiPricingDriver>(channel);
     }
 }

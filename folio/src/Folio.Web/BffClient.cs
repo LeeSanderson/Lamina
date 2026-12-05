@@ -44,6 +44,24 @@ internal sealed class BffClient(HttpClient http, UserSession session)
         return new PlaceOrderResult(order!.Id, Problem: null);
     }
 
+    internal async Task<OverrideResult> OverridePriceAsync(Guid bookId, decimal price)
+    {
+        using var response = await http.PutAsJsonAsync(new Uri($"api/staff/books/{bookId}/price", UriKind.Relative), new { price });
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.Unauthorized:
+                session.SignedOut();
+                return new OverrideResult(Applied: false, NotAuthorised: false, Problem: null);
+            case HttpStatusCode.Forbidden:
+                return new OverrideResult(Applied: false, NotAuthorised: true, Problem: null);
+            case HttpStatusCode.BadRequest or HttpStatusCode.NotFound:
+                return new OverrideResult(Applied: false, NotAuthorised: false, await ProblemTitleAsync(response));
+            default:
+                response.EnsureSuccessStatusCode();
+                return new OverrideResult(Applied: true, NotAuthorised: false, Problem: null);
+        }
+    }
+
     private static async Task<string> ProblemTitleAsync(HttpResponseMessage response)
     {
         if (response.Content.Headers.ContentLength is > 0 || response.Content.Headers.ContentType is not null)
@@ -55,7 +73,7 @@ internal sealed class BffClient(HttpClient http, UserSession session)
             }
         }
 
-        return response.StatusCode == HttpStatusCode.NotFound ? "Not found" : $"The order failed ({response.StatusCode:D})";
+        return response.StatusCode == HttpStatusCode.NotFound ? "Not found" : $"The request failed ({response.StatusCode:D})";
     }
 
     [SuppressMessage("Critical Code Smell", "S4018:Generic methods should provide type parameters", Justification = "Reads the body as the type the caller states, like ReadFromJsonAsync<T>.")]
@@ -82,5 +100,7 @@ internal sealed class BffClient(HttpClient http, UserSession session)
 internal sealed record BookView(Guid Id, string Title, decimal Price);
 
 internal sealed record OrderView(Guid Id, decimal Amount, string Status, string? Reason);
+
+internal sealed record OverrideResult(bool Applied, bool NotAuthorised, string? Problem);
 
 internal sealed record PlaceOrderResult(Guid? OrderId, string? Problem);

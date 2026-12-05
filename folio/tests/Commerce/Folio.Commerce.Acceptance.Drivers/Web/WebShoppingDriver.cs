@@ -43,12 +43,12 @@ internal sealed class WebShoppingDriver(WebSessions sessions) : IShoppingDriver
         return new PlacedOrder(ShownText.Status(status), reasonText is null ? null : ShownText.Reason(reasonText));
     }
 
+    // Loads the book page afresh on every read, as a customer reloading it would.
     public async Task<decimal> ReadPriceAsync(string bookId)
     {
         var page = sessions.Page;
         await page.GotoAsync($"books/{bookId}");
-        var shown = await page.GetByTestId("book-price").TextContentAsync();
-        return ShownText.Price(shown);
+        return ShownText.Price(await page.GetByTestId("book-price").TextContentAsync());
     }
 
     private static string? OrderShownOn(IPage page)

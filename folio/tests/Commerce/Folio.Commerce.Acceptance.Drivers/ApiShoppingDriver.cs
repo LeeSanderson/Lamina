@@ -28,9 +28,9 @@ internal sealed class ApiShoppingDriver(WebBffClient bff, ApiSession session) : 
         return book.Price;
     }
 
-    private sealed record BookView(decimal Price);
-
     private sealed record PlaceOrderRequest(Guid BookId, int Quantity, string CardToken);
 
     private sealed record OrderView(Guid Id, string Status, string? Reason);
+
+    private sealed record BookView(decimal Price);
 }

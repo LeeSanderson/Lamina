@@ -24,12 +24,13 @@ internal static class ShownText
 
     internal static string Reason(string? shown) => Lookup(Reasons, shown, "rejection reason");
 
+    // Prices are shown in pounds, en-GB, whatever the browser's locale.
     internal static decimal Price(string? shown)
     {
         var text = shown?.Trim() ?? "";
         return decimal.TryParse(text, NumberStyles.Currency, Pounds, out var price)
             ? price
-            : throw new InvalidOperationException($"The web app shows the price '{text}', which isn't an amount in pounds.");
+            : throw new InvalidOperationException($"The web app shows the price '{text}', which the web driver can't read as pounds.");
     }
 
     private static string Lookup(Dictionary<string, string> table, string? shown, string what)

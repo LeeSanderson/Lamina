@@ -10,6 +10,6 @@ public interface IShoppingDriver
 
     Task<PlacedOrder> ReadOrderAsync(string orderId);
 
-    // The price the customer is shown now, read afresh on every call.
+    // The price a customer sees for the book.
     Task<decimal> ReadPriceAsync(string bookId);
 }

@@ -9,6 +9,8 @@ public abstract class FolioSpec : LaminaSpec<FolioSuite>
 
     protected ShoppingDsl Shopping => Dsl<ShoppingDsl>();
 
+    protected PricingDsl Pricing => Dsl<PricingDsl>();
+
     protected PaymentProviderDsl PaymentProvider => Dsl<PaymentProviderDsl>();
 
     protected FulfilmentDsl Fulfilment => Dsl<FulfilmentDsl>();
