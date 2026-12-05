@@ -9,6 +9,8 @@ internal sealed class BorrowedSut(ISystemUnderTest inner) : ISystemUnderTest
 
     public IReadOnlyCollection<string> ConnectionStringNames => inner.ConnectionStringNames;
 
+    public TimeSpan? ReadyTimeout => inner.ReadyTimeout;
+
     public Uri Endpoint(string name) => inner.Endpoint(name);
 
     public string ConnectionString(string name) => inner.ConnectionString(name);

@@ -64,7 +64,17 @@ public sealed class SpecScope : IAsyncDisposable
         where T : notnull =>
         _remembered.TryGetValue(key.Name, out var value) ? Typed(key, value) : orDefault;
 
-    internal void NoteFallback(string fallback) => _footerNotes.Enqueue($"fell back: {fallback}");
+    /// <summary>
+    /// Adds <paramref name="note"/>, such as <c>page: /orders/7</c>, to the end of <see cref="Summary"/>. An evidence source
+    /// calls it while collecting, because the adapter writes the footer after collecting.
+    /// </summary>
+    public void AddFooterNote(string note)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(note);
+        _footerNotes.Enqueue(note);
+    }
+
+    internal void NoteFallback(string fallback) => AddFooterNote($"fell back: {fallback}");
 
     /// <summary>
     /// Adds <paramref name="source"/> to the evidence collected if this spec fails. Enlisting the same source twice asks it once.

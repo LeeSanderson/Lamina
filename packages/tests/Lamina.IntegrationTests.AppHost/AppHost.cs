@@ -11,6 +11,8 @@ builder.AddContainer("payment-provider", WireMockImage.Image)
 
 builder.AddDotnetProject("greeter", service)
     .WithEnvironment("Greeting", builder.Configuration["Greeting"] ?? "hello")
+    .WithEnvironment("Lamina__Runtime__Enabled", "true")
+    .WithEnvironment("Lamina__Runtime__Secret", builder.Configuration["RuntimeSecret"] ?? "integration-tests-runtime-secret")
     .WithHttpHealthCheck("/health");
 
 builder.AddDotnetProject("late", service)

@@ -44,6 +44,8 @@ internal sealed class AspireSut : ISystemUnderTest
 
     public IReadOnlyCollection<string> EndpointNames { get; }
 
+    public TimeSpan? ReadyTimeout => _readyTimeout;
+
     public Uri Endpoint(string name)
     {
         if (!_resources.Contains(name, StringComparer.Ordinal))
