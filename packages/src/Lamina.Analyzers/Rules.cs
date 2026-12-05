@@ -6,6 +6,16 @@ internal static class Rules
 {
     private const string Category = "Lamina.Layers";
 
+    internal static readonly DiagnosticDescriptor UnknownLayer = new(
+        "LAM000",
+        "LaminaLayer is Spec, Dsl or Driver",
+        "LaminaLayer is '{0}', which isn't Spec, Dsl or Driver, so no layer rules apply to this project",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A misspelt layer would silently switch the layer rules off.",
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
     internal static readonly DiagnosticDescriptor Infrastructure = new(
         "LAM001",
         "Spec and DSL code doesn't use infrastructure",
@@ -32,4 +42,13 @@ internal static class Rules
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A spec sees only its DSLs. A DSL member that hands out a driver or an infrastructure type lets the spec bypass the DSL.");
+
+    internal static readonly DiagnosticDescriptor WallClock = new(
+        "LAM004",
+        "Read the time from TimeProvider",
+        "'{0}' reads the wall clock; inject TimeProvider and call GetUtcNow() so specs can control time",
+        "Lamina.Time",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Lamina.Runtime replaces TimeProvider so specs can move time. Direct wall-clock reads don't move with it.");
 }
