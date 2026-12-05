@@ -43,6 +43,11 @@ public sealed class PaymentProviderStub : WireMockStub
 
     public Task<IReadOnlyList<JournalEntry>> AnyCreates() => Journal(Post("/payments"));
 
+    public Task WillDeclinePayer(string email) =>
+        When(CreateFor(email)).Respond(402, new { error = "payer_blocked" });
+
+    public Task<IReadOnlyList<JournalEntry>> CreatesForPayer(string email) => Journal(CreateFor(email));
+
     // As Folio's ConfirmsPayment starts: wait for the provider to have taken a create before acting on it.
     public async Task<JournalEntry> AcceptedCreate(string card, TimeSpan within) =>
         (await Scope.Services.GetRequiredService<Eventually>().Until(
@@ -54,4 +59,6 @@ public sealed class PaymentProviderStub : WireMockStub
     protected override Task InstallDefaults() => AcceptAnyCard();
 
     private static StubRequest Create(string card) => Post("/payments").WithBodyField("cardToken", card);
+
+    private static StubRequest CreateFor(string email) => Post("/payments").WithBodyField("payer.email", email);
 }
