@@ -39,6 +39,16 @@ public sealed class ShoppingDsl(IShoppingDriver driver, IdentityStub identity) :
             $"the order should be {Confirmed}");
     }
 
+    public Task ConfirmPrice(string title, decimal price)
+    {
+        var bookId = Recall(CommerceKeys.BookId(title));
+        return Eventually.Until(
+            () => driver.ReadPriceAsync(bookId),
+            shown => shown.ShouldBe(price),
+            TimeSpan.FromSeconds(5),
+            $"{title} should cost {price}");
+    }
+
     private async Task SignInAs(string name, string role)
     {
         var user = Alias(name);

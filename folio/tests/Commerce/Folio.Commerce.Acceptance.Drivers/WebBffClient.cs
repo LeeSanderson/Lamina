@@ -49,6 +49,10 @@ internal sealed partial class WebBffClient(SutHttpClients clients)
         return await response.ReadJsonAsync<T>(CancellationToken.None);
     }
 
+    // The caller reads the answer, including a refusal, and disposes of it.
+    internal Task<HttpResponseMessage> PutAsync(string user, string path, object body) =>
+        Session(user).PutAsJsonAsync(new Uri(path, UriKind.Relative), body);
+
     [GeneratedRegex("<form method=\"post\" action=\"(?<action>[^\"]+)\">", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex FormAction { get; }
 
