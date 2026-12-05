@@ -8,7 +8,6 @@ public abstract class CheckoutSpecs : FolioSpec
     [Fact]
     public async Task OrderIsRejectedAndStockReleasedWhenPaymentDeclined()
     {
-        await Shopping.AsStaff("Sam");
         await Catalogue.AddBook(ABook("Dune").WithStock(1));
         await PaymentProvider.WillDecline(card: "amex");
 
@@ -22,7 +21,6 @@ public abstract class CheckoutSpecs : FolioSpec
     [Fact]
     public async Task OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook()
     {
-        await Shopping.AsStaff("Sam");
         await Catalogue.AddBook(ABook("Dune").WithStock(2));
 
         await Shopping.AsCustomer("Chris");
@@ -37,7 +35,6 @@ public abstract class CheckoutSpecs : FolioSpec
     [Fact]
     public async Task OrderStaysPendingWhenTheProvidersAnswerIsLostThenConfirmsOnRetry()
     {
-        await Shopping.AsStaff("Sam");
         await Catalogue.AddBook(ABook("Dune").WithStock(2));
         await PaymentProvider.WillLoseFirstAnswer(card: "visa");
 
@@ -54,7 +51,6 @@ public abstract class CheckoutSpecs : FolioSpec
     [Fact]
     public async Task ARepeatedConfirmationWebhookCommitsTheStockOnce()
     {
-        await Shopping.AsStaff("Sam");
         await Catalogue.AddBook(ABook("Dune").WithStock(2));
 
         await Shopping.AsCustomer("Chris");
