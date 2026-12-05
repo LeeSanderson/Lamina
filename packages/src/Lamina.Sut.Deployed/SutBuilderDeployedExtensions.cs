@@ -16,7 +16,8 @@ public static class SutBuilderDeployedExtensions
 
     /// <summary>
     /// Adds <c>deployed</c>, which reads <c>Lamina:Sut:Deployed:Endpoints:&lt;name&gt;</c> (URLs),
-    /// <c>Readiness:&lt;name&gt;</c> (a path polled until it answers 2xx; a name without one isn't checked) and <c>Metadata:*</c>.
+    /// <c>Readiness:&lt;name&gt;</c> (a path polled until it answers 2xx; a name without one isn't checked),
+    /// <c>ConnectionStrings:&lt;name&gt;</c> (for resources that aren't HTTP endpoints, such as <c>kafka</c>) and <c>Metadata:*</c>.
     /// Readiness waits up to <c>Lamina:Sut:ReadyTimeout</c> (default 60 s) scaled by <c>Lamina:TimeoutMultiplier</c>.
     /// Teardown leaves the system running.
     /// </summary>
