@@ -25,6 +25,9 @@
   </PropertyGroup>
 
   <Target Name="PublishFolioWeb" AfterTargets="Build">
+    <!-- Restore ourselves: restore follows only ProjectReferences, so a clean single-project build never restores
+         Folio.Web. The distinct global property makes Publish re-evaluate after the restore. -->
+    <MSBuild Projects="$(FolioWebProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
     <MSBuild Projects="$(FolioWebProject)" Targets="Publish" Properties="Configuration=$(Configuration)" />
     <ItemGroup>
       <_FolioWebAssets Include="$(FolioWebPublishDir)wwwroot\**\*" />
