@@ -18,6 +18,7 @@ public sealed class FolioSuite : LaminaSuite
     protected override void Configure(LaminaBuilder builder) =>
         builder
             .UseSut(sut => sut.Aspire<Projects.Folio_AppHost>("--Profile", "acceptance").OrDeployed())
+            .ExpectRuntime("web-bff", "payments")
             .AddChannel(FolioChannels.Api, isDefault: true)
             .AddApiDrivers(FolioChannels.Api)
             .AddStub<PaymentProviderStub>()

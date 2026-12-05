@@ -6,6 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\packages\src\Lamina.Runtime.AspNetCore\Lamina.Runtime.AspNetCore.csproj" />
     <ProjectReference Include="..\Folio.ServiceDefaults\Folio.ServiceDefaults.csproj" />
   </ItemGroup>
 

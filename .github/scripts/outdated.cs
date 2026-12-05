@@ -13,10 +13,13 @@ using System.Diagnostics;
 // - Microsoft.CodeAnalysis.CSharp 5.0.0 is the channel generator's compiler baseline
 //   (.NET 10 GA), so the generator loads on every SDK 10 compiler. Permanent
 //   (docs/adr/0004-roslyn-5-0-generator-baseline.md).
+// - Microsoft.Extensions.Hosting.Abstractions 10.0.0 is Lamina.Runtime's floor. The runtime runs inside SUT
+//   services, and a newer version lifts their shared-framework Microsoft.Extensions assemblies, which runs two
+//   LoggerMessage generators side by side (CS0757) (#74).
 var solutions = new Dictionary<string, string[]>
 {
-    ["packages/Lamina.slnx"] = ["Microsoft.CodeAnalysis."],
-    ["folio/Folio.slnx"] = ["Microsoft.EntityFrameworkCore.", "Microsoft.CodeAnalysis."],
+    ["packages/Lamina.slnx"] = ["Microsoft.CodeAnalysis.", "Microsoft.Extensions.Hosting.Abstractions"],
+    ["folio/Folio.slnx"] = ["Microsoft.EntityFrameworkCore.", "Microsoft.CodeAnalysis.", "Microsoft.Extensions.Hosting.Abstractions"],
 };
 
 if (args.Length != 1 || !bool.TryParse(args[0], out var blocking))

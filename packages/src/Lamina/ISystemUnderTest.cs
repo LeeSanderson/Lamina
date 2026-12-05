@@ -19,6 +19,13 @@ public interface ISystemUnderTest : IAsyncDisposable
     /// </summary>
     IReadOnlyCollection<string> ConnectionStringNames => [];
 
+    /// <summary>
+    /// Gets how long the provider waits for the SUT to be ready, which also bounds the runtime check
+    /// (<see cref="LaminaBuilder.ExpectRuntime"/>). When it's <see langword="null"/>, the run uses <c>Lamina:Sut:ReadyTimeout</c>,
+    /// else 60 s, scaled by <c>Lamina:TimeoutMultiplier</c>.
+    /// </summary>
+    TimeSpan? ReadyTimeout => null;
+
     Uri Endpoint(string name);
 
     /// <summary>

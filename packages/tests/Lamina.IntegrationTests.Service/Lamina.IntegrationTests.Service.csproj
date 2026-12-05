@@ -4,4 +4,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lamina.Runtime.AspNetCore\Lamina.Runtime.AspNetCore.csproj" />
+  </ItemGroup>
+
 </Project>
