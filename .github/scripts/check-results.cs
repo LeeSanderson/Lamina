@@ -15,6 +15,10 @@
 //       are exactly LAM001-LAM004: each analyzer rule failed the Folio.Violations build, and nothing else did
 //       (Plan.md §10, phase 2 criterion 3).
 //
+//   dotnet run .github/scripts/check-results.cs -- channels <results.xml> <channel>[,<channel>...] <spec method>...
+//       Fails unless every named spec method ran on every listed channel (its Channel trait) and every copy of it
+//       passed: one source file covers each channel (Plan.md §10, phase 2 criterion 1).
+//
 // Every mode fails when the file holds no matching result, so a check can't pass vacuously.
 
 using System.Text.Json;
@@ -26,6 +30,7 @@ const string Usage = """
     usage: check-results.cs repeat <results.xml> <copies>
            check-results.cs broken <results.xml> <test method> [<evidence dir>]
            check-results.cs violations <log.sarif>
+           check-results.cs channels <results.xml> <channel>[,<channel>...] <spec method>...
     """;
 
 return args switch
@@ -34,8 +39,44 @@ return args switch
     ["broken", var path, var method] => CheckBroken(path, method, evidence: null),
     ["broken", var path, var method, var evidence] => CheckBroken(path, method, evidence),
     ["violations", var path] => CheckViolations(path),
+    ["channels", var path, var channels, .. var specs] when specs.Length > 0 => CheckChannels(path, channels.Split(','), specs),
     _ => Fail(Usage),
 };
+
+static int CheckChannels(string path, string[] channels, string[] specs)
+{
+    var ran = TestsThatRan(path);
+    var problems = new List<string>();
+    var counts = new List<string>();
+    foreach (var spec in specs)
+    {
+        foreach (var channel in channels)
+        {
+            var copies = ran.Where(t => Method(t) == spec && Trait(t, "Channel") == channel).ToList();
+            if (copies.Count == 0)
+            {
+                problems.Add($"{spec} didn't run on Channel={channel}");
+                continue;
+            }
+
+            var failed = copies.Count(t => Result(t) != "Pass");
+            if (failed > 0)
+            {
+                problems.Add($"{spec} failed {failed} of {copies.Count} times on Channel={channel}");
+            }
+
+            counts.Add($"{spec} on {channel}: {copies.Count}");
+        }
+    }
+
+    if (problems.Count > 0)
+    {
+        return Fail($"Each spec should pass on every channel ({string.Join(", ", channels)}), but {string.Join("; ", problems)}.");
+    }
+
+    Console.WriteLine($"Every spec passed on every channel ({string.Join("; ", counts)}).");
+    return 0;
+}
 
 static int CheckRepeat(string path, string copies)
 {
@@ -151,6 +192,11 @@ static List<XElement> TestsThatRan(string path) =>
 static string Name(XElement test) => (string?)test.Attribute("name") ?? "";
 
 static string Result(XElement test) => (string?)test.Attribute("result") ?? "";
+
+static string Method(XElement test) => (string?)test.Attribute("method") ?? "";
+
+static string? Trait(XElement test, string name) =>
+    test.Element("traits")?.Elements("trait").FirstOrDefault(t => (string?)t.Attribute("name") == name)?.Attribute("value")?.Value;
 
 static int Fail(string message)
 {

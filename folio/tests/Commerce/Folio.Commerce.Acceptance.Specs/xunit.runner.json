@@ -2,6 +2,6 @@
   "$schema": "https://xunit.net/schema/current/xunit.runner.schema.json",
   "diagnosticMessages": true,
   "parallelMode": "all",
-  "parallelAlgorithm": "aggressive",
-  "maxParallelThreads": "unlimited"
+  "parallelAlgorithm": "conservative",
+  "maxParallelThreads": 10
 }

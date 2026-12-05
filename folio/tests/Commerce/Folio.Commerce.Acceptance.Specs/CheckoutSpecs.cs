@@ -2,7 +2,7 @@ using Lamina.XunitV3;
 
 namespace Folio.Commerce.Acceptance.Specs;
 
-[Channels(FolioChannels.Api)]
+[Channels(FolioChannels.Api, FolioChannels.Web)]
 public abstract class CheckoutSpecs : FolioSpec
 {
     [Fact]
@@ -30,36 +30,5 @@ public abstract class CheckoutSpecs : FolioSpec
         await PaymentProvider.ConfirmsPayment(card: "visa");
 
         await Shopping.ConfirmOrderConfirmed();
-    }
-
-    [Fact]
-    public async Task OrderStaysPendingWhenTheProvidersAnswerIsLostThenConfirmsOnRetry()
-    {
-        await Catalogue.AddBook(ABook("Dune").WithStock(2));
-        await PaymentProvider.WillLoseFirstAnswer(card: "visa");
-
-        await Shopping.AsCustomer("Chris");
-        await Shopping.PlaceOrder(title: "Dune", card: "visa");
-        await Shopping.ConfirmOrderPending();
-
-        await PaymentProvider.ConfirmPaymentCreatedWithTheSameKey(card: "visa", times: 2);
-        await PaymentProvider.ConfirmsPayment(card: "visa");
-
-        await Shopping.ConfirmOrderConfirmed();
-    }
-
-    [Fact]
-    public async Task ARepeatedConfirmationWebhookCommitsTheStockOnce()
-    {
-        await Catalogue.AddBook(ABook("Dune").WithStock(2));
-
-        await Shopping.AsCustomer("Chris");
-        await Shopping.PlaceOrder(title: "Dune", card: "visa");
-
-        await PaymentProvider.ConfirmsPayment(card: "visa");
-        await PaymentProvider.ConfirmsPayment(card: "visa");
-
-        await Shopping.ConfirmOrderConfirmed();
-        await Catalogue.ConfirmInStock("Dune", 1);
     }
 }

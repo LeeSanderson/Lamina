@@ -3,7 +3,7 @@ using Folio.WebBff;
 using Lamina.Runtime;
 using Lamina.Runtime.AspNetCore;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = WebAppHosting.WebRoot });
 builder.AddServiceDefaults();
 builder.AddLaminaRuntime();
 builder.AddBffAuthentication();
@@ -19,4 +19,5 @@ app.MapBffAuthenticationEndpoints();
 app.MapMeEndpoints();
 app.MapBookEndpoints();
 app.MapOrderEndpoints();
+app.MapWebApp();
 await app.RunAsync();

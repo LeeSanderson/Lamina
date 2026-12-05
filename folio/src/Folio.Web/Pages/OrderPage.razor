@@ -1,0 +1,76 @@
+@page "/orders/{Id:guid}"
+@implements IDisposable
+@inject BffClient Bff
+
+@if (_order is { } order)
+{
+    <h1>Your order</h1>
+    <p>Status: <span data-testid="order-status">@Shown.OrderStatus(order.Status)</span></p>
+    @if (order.Reason is { } reason)
+    {
+        <p>Reason: <span data-testid="order-reason">@Shown.RejectionReason(reason)</span></p>
+    }
+    <p>Amount: @Shown.Price(order.Amount)</p>
+}
+@if (_missing)
+{
+    <p>There's no such order.</p>
+}
+
+@code {
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+
+    private OrderView? _order;
+    private bool _missing;
+    private CancellationTokenSource? _polling;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        StopPolling();
+        _order = await Bff.GetOrderAsync(Id);
+        _missing = _order is null;
+        if (IsPending)
+        {
+            _polling = new CancellationTokenSource();
+            _ = PollWhilePendingAsync(_polling.Token);
+        }
+    }
+
+    public void Dispose() => StopPolling();
+
+    private bool IsPending => string.Equals(_order?.Status, "Pending", StringComparison.Ordinal);
+
+    // The payment's outcome can arrive after the page loads, so the page shows it arriving.
+    private async Task PollWhilePendingAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(PollInterval);
+        try
+        {
+            while (IsPending && await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                var order = await Bff.GetOrderAsync(Id);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                _order = order;
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The user left the page, or it moved to another order.
+        }
+    }
+
+    private void StopPolling()
+    {
+        _polling?.Cancel();
+        _polling?.Dispose();
+        _polling = null;
+    }
+}

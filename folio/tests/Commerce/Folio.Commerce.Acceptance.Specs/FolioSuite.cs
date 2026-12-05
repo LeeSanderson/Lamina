@@ -1,4 +1,5 @@
 using Folio.Commerce.Acceptance.Drivers;
+using Folio.Commerce.Acceptance.Drivers.Web;
 using Folio.Commerce.Acceptance.Dsl;
 using Folio.Commerce.Acceptance.Specs;
 using Lamina;
@@ -21,6 +22,8 @@ public sealed class FolioSuite : LaminaSuite
             .ExpectRuntime("web-bff", "payments")
             .AddChannel(FolioChannels.Api, isDefault: true)
             .AddApiDrivers(FolioChannels.Api)
+            .AddChannel(FolioChannels.Web)
+            .AddWebDrivers(FolioChannels.Web)
             .AddStub<PaymentProviderStub>()
             .AddStub<IdentityStub>()
             .RequireEndpoint("payments") // The payment provider stub's webhooks go to Payments.

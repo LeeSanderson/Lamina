@@ -115,6 +115,8 @@ jobs:
       TEST_RESULTS: ${{ github.workspace }}/test-results
       SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
       BROKEN_SPEC: Folio.Commerce.Acceptance.Specs.BrokenSpecs.StockNeverReachesWhatTheSpecExpects
+      C1: OrderIsRejectedAndStockReleasedWhenPaymentDeclined
+      C2: OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook
       # Failing specs write their evidence (stub journals) here, so it uploads with the results.
       Lamina__Evidence__Path: ${{ github.workspace }}/test-results/evidence
       # Seconds. A cold runner pulls the Postgres and WireMock images during start-up.
@@ -126,12 +128,20 @@ jobs:
           global-json-file: global.json
       - name: Build
         run: dotnet build "$SPECS" -c Release
+      - name: Install Chromium
+        # The web channel's specs drive Folio.Web through Playwright. Lamina never installs a browser itself.
+        run: pwsh "$SPECS/bin/Release/net10.0/playwright.ps1" install --with-deps --only-shell chromium
       - name: Run the Commerce specs 50 times over through Sut.Aspire
+        # The Specs project's xunit.runner.json caps the run at 10 specs at a time (conservative): every web spec copy
+        # boots Folio.Web in a fresh browser context, and 100 boots at once starve the runner and the SUT (#82).
         env:
           Lamina__Repeat: "50"
         run: |
           dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-aspire
           dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/commerce-aspire.xml" 50
+      - name: Check that C1 and C2 passed on both channels
+        # Plan.md §10 phase 2 criterion 1: one source file, [Channels(Api, Web)], covers both.
+        run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-aspire.xml" api,web "$C1" "$C2"
       - name: Run the Broken spec on its own and check its failure message
         # Plan.md §10 criterion 2: the one permanent Broken spec, which fails in Eventually.
         if: ${{ success() || failure() }}
@@ -153,6 +163,8 @@ jobs:
       TEST_RESULTS: ${{ github.workspace }}/test-results
       SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
       APPHOST: folio/src/Folio.AppHost
+      C1: OrderIsRejectedAndStockReleasedWhenPaymentDeclined
+      C2: OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook
       Lamina__Evidence__Path: ${{ github.workspace }}/test-results/evidence
       # Seconds. Readiness polling waits while the AppHost pulls images and starts every service.
       Lamina__Sut__ReadyTimeout: "300"
@@ -167,15 +179,21 @@ jobs:
         run: |
           dotnet build "$SPECS" -c Release
           dotnet build "$APPHOST"
+      - name: Install Chromium
+        run: pwsh "$SPECS/bin/Release/net10.0/playwright.ps1" install --with-deps --only-shell chromium
       - name: Start the Folio AppHost in the background
         run: |
           mkdir -p "$TEST_RESULTS"
           nohup dotnet run --project "$APPHOST" --launch-profile acceptance --no-build > "$TEST_RESULTS/apphost.log" 2>&1 &
           echo "APPHOST_PID=$!" >> "$GITHUB_ENV"
-      - name: Run the Commerce specs through Sut.Deployed
+      - name: Run the Commerce specs 50 times over through Sut.Deployed
         env:
           Lamina__Sut__Provider: deployed
-        run: dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-deployed
+          Lamina__Repeat: "50"
+        run: |
+          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-deployed
+          dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/commerce-deployed.xml" 50
+          dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-deployed.xml" api,web "$C1" "$C2"
       - name: Collect container logs
         if: ${{ failure() }}
         run: dotnet run .github/scripts/collect-logs.cs -- containers "$TEST_RESULTS"
