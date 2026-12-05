@@ -78,6 +78,8 @@ jobs:
         include:
           - name: aspire
             project: packages/tests/Lamina.Aspire.IntegrationTests
+          - name: playwright
+            project: packages/tests/Lamina.Playwright.IntegrationTests
     name: integration-tests (${{ matrix.name }})
     env:
       TEST_RESULTS: ${{ github.workspace }}/test-results
@@ -89,8 +91,12 @@ jobs:
           global-json-file: global.json
       - name: Build
         run: dotnet build "$PROJECT" -c Release
+      - name: Install Chromium
+        # Only the playwright entry needs a browser. Lamina never installs one itself.
+        if: matrix.name == 'playwright'
+        run: pwsh "$PROJECT/bin/Release/net10.0/playwright.ps1" install --with-deps --only-shell chromium
       - name: Run integration tests
-        # The aspire entry needs Docker, which ubuntu-latest has.
+        # The aspire entry needs Docker, which ubuntu-latest has; the playwright entry needs only the Chromium above.
         run: dotnet run .github/scripts/run-xunit.cs -- "$PROJECT" "integration-tests-${{ matrix.name }}"
       - name: Upload test results and logs
         if: ${{ !cancelled() }}
