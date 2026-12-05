@@ -101,6 +101,8 @@ jobs:
       TEST_RESULTS: ${{ github.workspace }}/test-results
       SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
       BROKEN_SPEC: Folio.Commerce.Acceptance.Specs.BrokenSpecs.StockNeverReachesWhatTheSpecExpects
+      # Failing specs write their evidence (stub journals) here, so it uploads with the results.
+      Lamina__Evidence__Path: ${{ github.workspace }}/test-results/evidence
       # Seconds. A cold runner pulls the Postgres and WireMock images during start-up.
       Lamina__Sut__ReadyTimeout: "300"
     steps:
@@ -121,7 +123,7 @@ jobs:
         if: ${{ success() || failure() }}
         run: |
           dotnet run .github/scripts/run-xunit.cs -- "$SPECS" broken-spec --expect-failure -method "$BROKEN_SPEC" -explicit only
-          dotnet run .github/scripts/check-results.cs -- broken "$TEST_RESULTS/broken-spec.xml" "$BROKEN_SPEC"
+          dotnet run .github/scripts/check-results.cs -- broken "$TEST_RESULTS/broken-spec.xml" "$BROKEN_SPEC" "$Lamina__Evidence__Path"
       - name: Upload test results and logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -137,6 +139,7 @@ jobs:
       TEST_RESULTS: ${{ github.workspace }}/test-results
       SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
       APPHOST: folio/src/Folio.AppHost
+      Lamina__Evidence__Path: ${{ github.workspace }}/test-results/evidence
       # Seconds. Readiness polling waits while the AppHost pulls images and starts every service.
       Lamina__Sut__ReadyTimeout: "300"
     steps:

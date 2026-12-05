@@ -4,29 +4,28 @@
 //       Fails unless at least one test ran, none failed, and every test that ran is a
 //       '[copy k/<copies>]' of its spec (so Lamina:Repeat really expanded the run).
 //
-//   dotnet run .github/scripts/check-results.cs -- broken <results.xml> <test method>
+//   dotnet run .github/scripts/check-results.cs -- broken <results.xml> <test method> [<evidence dir>]
 //       Fails unless exactly that one test ran and failed, and its message holds the
-//       last-observed state, the test ID and an alias (Plan.md §10, criterion 2).
+//       last-observed state, the test ID and an alias (Plan.md §10, criterion 2). With an
+//       evidence dir (Lamina:Evidence:Path), it also fails unless <dir>/<test id>/ holds
+//       the payment provider's journal as a JSON array.
 //
 // Every mode fails when the file holds no matching result, so a check can't pass vacuously.
 
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 const string Usage = """
     usage: check-results.cs repeat <results.xml> <copies>
-           check-results.cs broken <results.xml> <test method>
+           check-results.cs broken <results.xml> <test method> [<evidence dir>]
     """;
 
-if (args.Length != 3)
+return args switch
 {
-    return Fail(Usage);
-}
-
-return args[0] switch
-{
-    "repeat" => CheckRepeat(args[1], args[2]),
-    "broken" => CheckBroken(args[1], args[2]),
+    ["repeat", var path, var copies] => CheckRepeat(path, copies),
+    ["broken", var path, var method] => CheckBroken(path, method, evidence: null),
+    ["broken", var path, var method, var evidence] => CheckBroken(path, method, evidence),
     _ => Fail(Usage),
 };
 
@@ -55,7 +54,7 @@ static int CheckRepeat(string path, string copies)
     return 0;
 }
 
-static int CheckBroken(string path, string method)
+static int CheckBroken(string path, string method, string? evidence)
 {
     var ran = TestsThatRan(path);
     var names = ran.Select(Name).ToList();
@@ -93,6 +92,23 @@ static int CheckBroken(string path, string method)
     }
 
     Console.WriteLine($"The Broken spec failed as intended, with the last-observed state, test ID {footer.Groups[1].Value} and its aliases.");
+    return evidence is null ? 0 : CheckJournal(evidence, footer.Groups[1].Value);
+}
+
+static int CheckJournal(string evidence, string testId)
+{
+    var journal = Path.Combine(evidence, testId, "payment-provider-journal.json");
+    if (!File.Exists(journal))
+    {
+        return Fail($"The Broken spec carries no payment-provider journal: {journal} doesn't exist.");
+    }
+
+    if (JsonNode.Parse(File.ReadAllText(journal)) is not JsonArray requests)
+    {
+        return Fail($"{journal} isn't a JSON array of requests.");
+    }
+
+    Console.WriteLine($"The Broken spec carries its payment-provider journal ({requests.Count} requests).");
     return 0;
 }
 
