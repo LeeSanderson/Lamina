@@ -4,7 +4,6 @@ namespace Folio.Events;
 // occurred-at: Folio never sets the broker timestamp.
 public static class FolioHeaders
 {
-    // The event's record name, such as OrderCompleted.
     public static string EventType => "event-type";
 
     // A Guid v7, fresh for every publish.

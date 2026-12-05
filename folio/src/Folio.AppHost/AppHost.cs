@@ -53,7 +53,6 @@ static CommerceServices AddCommerce(IDistributedApplicationBuilder builder, IRes
         .WithLaminaRuntime()
         .WithHttpHealthCheck(healthPath);
 
-    // Ordering publishes OrderCompleted, so it waits for the broker and its topics.
     var ordering = builder.AddDotnetProject("ordering", "../Folio.Ordering")
         .WithReference(orderingDb)
         .WaitFor(orderingDb)

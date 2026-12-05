@@ -4,6 +4,5 @@ namespace Folio.Commerce.Acceptance.Dsl;
 // over Kafka, so this project never names a messaging type.
 public interface IOrderEventsProbe
 {
-    // Waits for Commerce to say the order is complete, and returns what it said.
     Task<CompletedOrder> OrderCompletedAsync(string orderId, TimeSpan within, string because);
 }
