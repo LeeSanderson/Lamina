@@ -1,0 +1,37 @@
+@implements IDisposable
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+<header>
+    <a class="brand" href="">Folio</a>
+    @if (Session.IsStaff)
+    {
+        <a href="staff">Staff</a>
+    }
+    @if (Session.User is { } user)
+    {
+        <span data-testid="header-user">@user.Name</span>
+        <button @onclick="SignOut">Sign out</button>
+    }
+    @if (Session.IsSignedOut)
+    {
+        <button data-testid="header-sign-in" @onclick="SignIn">Sign in</button>
+    }
+</header>
+
+@code {
+    protected override void OnInitialized() => Session.Changed += OnSessionChanged;
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+
+    private void OnSessionChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    // Full-page navigations: the BFF, not the app, handles these routes.
+    private void SignIn()
+    {
+        var returnUrl = Navigation.ToAbsoluteUri(Navigation.Uri).PathAndQuery;
+        Navigation.NavigateTo($"login?returnUrl={Uri.EscapeDataString(returnUrl)}", forceLoad: true);
+    }
+
+    private void SignOut() => Navigation.NavigateTo("logout", forceLoad: true);
+}

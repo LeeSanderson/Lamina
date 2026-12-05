@@ -8,6 +8,7 @@
     <Project Path="src/Folio.Ordering/Folio.Ordering.csproj" />
     <Project Path="src/Folio.Payments/Folio.Payments.csproj" />
     <Project Path="src/Folio.ServiceDefaults/Folio.ServiceDefaults.csproj" />
+    <Project Path="src/Folio.Web/Folio.Web.csproj" />
     <Project Path="src/Folio.WebBff/Folio.WebBff.csproj" />
   </Folder>
   <Folder Name="/tests/" />

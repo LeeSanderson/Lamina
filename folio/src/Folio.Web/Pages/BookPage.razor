@@ -1,0 +1,63 @@
+@page "/books/{Id:guid}"
+@inject BffClient Bff
+@inject NavigationManager Navigation
+
+@if (_book is { } book)
+{
+    <h1>@book.Title</h1>
+    <p>@Shown.Price(book.Price)</p>
+
+    <label>Quantity <input data-testid="book-quantity" type="number" min="1" @bind="_quantity" @bind:event="oninput"></label>
+    <label>Card token <input data-testid="book-card" @bind="_cardToken" @bind:event="oninput"></label>
+    <button data-testid="book-place-order" disabled="@_placing" @onclick="PlaceOrderAsync">Place order</button>
+
+    @if (_problem is not null)
+    {
+        <p class="error" data-testid="book-order-error">@_problem</p>
+    }
+}
+@if (_missing)
+{
+    <p>There's no such book.</p>
+}
+
+@code {
+    private BookView? _book;
+    private bool _missing;
+    private int _quantity = 1;
+    private string _cardToken = "";
+    private bool _placing;
+    private string? _problem;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _book = null;
+        _problem = null;
+        _book = await Bff.GetBookAsync(Id);
+        _missing = _book is null;
+    }
+
+    private async Task PlaceOrderAsync()
+    {
+        _placing = true;
+        _problem = null;
+        try
+        {
+            var placed = await Bff.PlaceOrderAsync(Id, _quantity, _cardToken);
+            if (placed.OrderId is { } orderId)
+            {
+                Navigation.NavigateTo($"orders/{orderId}");
+                return;
+            }
+
+            _problem = placed.Problem;
+        }
+        finally
+        {
+            _placing = false;
+        }
+    }
+}

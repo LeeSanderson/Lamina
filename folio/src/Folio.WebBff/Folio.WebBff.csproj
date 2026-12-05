@@ -15,4 +15,22 @@
     <InternalsVisibleTo Include="Folio.WebBff.Tests" />
   </ItemGroup>
 
+  <!-- The BFF serves Folio.Web's published, trimmed output (WebAppHosting.cs), even from a plain build. A build of a Blazor
+       WebAssembly app ships all ~200 framework assemblies, and every browser context in a parallel web run downloads and
+       loads each one; the trimmed app boots about three times faster with ten contexts at once (#82). Not a
+       ProjectReference: that would merge the untrimmed build's static web assets into the BFF's. -->
+  <PropertyGroup>
+    <FolioWebProject>$(MSBuildThisFileDirectory)..\Folio.Web\Folio.Web.csproj</FolioWebProject>
+    <FolioWebPublishDir>$(MSBuildThisFileDirectory)..\Folio.Web\bin\$(Configuration)\$(TargetFramework)\publish\</FolioWebPublishDir>
+  </PropertyGroup>
+
+  <Target Name="PublishFolioWeb" AfterTargets="Build">
+    <MSBuild Projects="$(FolioWebProject)" Targets="Publish" Properties="Configuration=$(Configuration)" />
+    <ItemGroup>
+      <_FolioWebAssets Include="$(FolioWebPublishDir)wwwroot\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_FolioWebAssets)" DestinationFolder="$(OutDir)web\wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(FolioWebPublishDir)Folio.Web.staticwebassets.endpoints.json" DestinationFolder="$(OutDir)web\" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>
