@@ -5,7 +5,7 @@
 @if (_book is { } book)
 {
     <h1>@book.Title</h1>
-    <p>@Shown.Price(book.Price)</p>
+    <p data-testid="book-price">@Shown.Price(book.Price)</p>
 
     <label>Quantity <input data-testid="book-quantity" type="number" min="1" @bind="_quantity" @bind:event="oninput"></label>
     <label>Card token <input data-testid="book-card" @bind="_cardToken" @bind:event="oninput"></label>

@@ -1,0 +1,76 @@
+@page "/staff/books/{Id:guid}"
+@using System.Globalization
+@inject BffClient Bff
+
+<StaffOnly>
+    @if (_book is { } book)
+    {
+        <h1>@book.Title</h1>
+        <p>Current price: <span data-testid="staff-current-price">@Shown.Price(book.Price)</span></p>
+
+        <label>New price <input data-testid="staff-price" type="number" min="0" step="0.01" @bind="_price" @bind:event="oninput"></label>
+        <button data-testid="staff-override-price" disabled="@_saving" @onclick="OverridePriceAsync">Override price</button>
+
+        @if (_applied is { } applied)
+        {
+            <p data-testid="staff-price-applied">The price is now @Shown.Price(applied).</p>
+        }
+        @if (_problem is not null)
+        {
+            <p class="error" data-testid="staff-price-error">@_problem</p>
+        }
+    }
+    @if (_missing)
+    {
+        <p>There's no such book.</p>
+    }
+</StaffOnly>
+
+@code {
+    private BookView? _book;
+    private bool _missing;
+    private string _price = "";
+    private bool _saving;
+    private decimal? _applied;
+    private string? _problem;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _book = null;
+        _applied = null;
+        _problem = null;
+        _book = await Bff.GetBookAsync(Id);
+        _missing = _book is null;
+    }
+
+    private async Task OverridePriceAsync()
+    {
+        _applied = null;
+        _problem = null;
+        if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var price))
+        {
+            _problem = "Enter a price in pounds, such as 7.50.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Bff.OverridePriceAsync(Id, price);
+            if (result.Applied)
+            {
+                _applied = price;
+                _book = _book! with { Price = price };
+            }
+
+            _problem = result.NotAuthorised ? "Only staff can override a price." : result.Problem;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
