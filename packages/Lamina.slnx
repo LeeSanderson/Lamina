@@ -3,6 +3,7 @@
     <Project Path="src/Lamina.Analyzers/Lamina.Analyzers.csproj" />
     <Project Path="src/Lamina.Drivers.Http/Lamina.Drivers.Http.csproj" />
     <Project Path="src/Lamina.Drivers.Kafka/Lamina.Drivers.Kafka.csproj" />
+    <Project Path="src/Lamina.Drivers.Playwright/Lamina.Drivers.Playwright.csproj" />
     <Project Path="src/Lamina.Dsl/Lamina.Dsl.csproj" />
     <Project Path="src/Lamina.Runtime.AspNetCore/Lamina.Runtime.AspNetCore.csproj" />
     <Project Path="src/Lamina.Runtime.Kafka/Lamina.Runtime.Kafka.csproj" />
@@ -20,11 +21,13 @@
     <Project Path="tests/Lamina.Aspire.IntegrationTests/Lamina.Aspire.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Drivers.Http.Tests/Lamina.Drivers.Http.Tests.csproj" />
     <Project Path="tests/Lamina.Drivers.Kafka.Tests/Lamina.Drivers.Kafka.Tests.csproj" />
+    <Project Path="tests/Lamina.Drivers.Playwright.Tests/Lamina.Drivers.Playwright.Tests.csproj" />
     <Project Path="tests/Lamina.Dsl.Tests/Lamina.Dsl.Tests.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.AppHost/Lamina.IntegrationTests.AppHost.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.KafkaRelay/Lamina.IntegrationTests.KafkaRelay.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.Service/Lamina.IntegrationTests.Service.csproj" />
     <Project Path="tests/Lamina.Kafka.IntegrationTests/Lamina.Kafka.IntegrationTests.csproj" />
+    <Project Path="tests/Lamina.Playwright.IntegrationTests/Lamina.Playwright.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Runtime.AspNetCore.Tests/Lamina.Runtime.AspNetCore.Tests.csproj" />
     <Project Path="tests/Lamina.Runtime.Kafka.Tests/Lamina.Runtime.Kafka.Tests.csproj" />
     <Project Path="tests/Lamina.Runtime.Tests/Lamina.Runtime.Tests.csproj" />

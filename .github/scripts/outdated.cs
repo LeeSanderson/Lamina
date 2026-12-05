@@ -19,7 +19,7 @@ using System.Diagnostics;
 var solutions = new Dictionary<string, string[]>
 {
     ["packages/Lamina.slnx"] = ["Microsoft.CodeAnalysis.", "Microsoft.Extensions.Hosting.Abstractions"],
-    ["folio/Folio.slnx"] = ["Microsoft.EntityFrameworkCore.", "Microsoft.CodeAnalysis."],
+    ["folio/Folio.slnx"] = ["Microsoft.EntityFrameworkCore.", "Microsoft.CodeAnalysis.", "Microsoft.Extensions.Hosting.Abstractions"],
 };
 
 if (args.Length != 1 || !bool.TryParse(args[0], out var blocking))
