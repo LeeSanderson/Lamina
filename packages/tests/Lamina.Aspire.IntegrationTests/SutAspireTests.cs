@@ -48,6 +48,25 @@ public sealed class SutAspireTests : IDisposable
     }
 
     [Fact]
+    public async Task ResolvesEachConnectionStringResourceWhileTheRunStarts()
+    {
+        await using var run = await new AspireSuite("--ConnectionStrings:ledger", "Host=ledger.test;Database=ledger").StartAsync(TestContext.Current.CancellationToken);
+
+        run.Sut.ConnectionStringNames.ShouldBe(["ledger"]);
+        run.Sut.ConnectionString("ledger").ShouldBe("Host=ledger.test;Database=ledger");
+    }
+
+    [Fact]
+    public async Task AConnectionStringThatIsNotAResourceFailsListingTheKnownOnes()
+    {
+        await using var run = await new AspireSuite().StartAsync(TestContext.Current.CancellationToken);
+
+        var error = Should.Throw<ArgumentException>(() => run.Sut.ConnectionString("kafka"));
+
+        error.Message.ShouldStartWith("The AppHost has no connection string named 'kafka'. Known: ledger.");
+    }
+
+    [Fact]
     public async Task MetadataNamesTheProviderTheAppHostAndItsArguments()
     {
         await using var run = await new AspireSuite("--Greeting", "hi").StartAsync(TestContext.Current.CancellationToken);

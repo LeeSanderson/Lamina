@@ -17,4 +17,8 @@ builder.AddDotnetProject("late", service)
     .WithEnvironment("HealthyAfter", builder.Configuration["LateBy"] ?? "00:00:03")
     .WithHttpHealthCheck("/health");
 
+// A resource that's only a connection string, as a SUT's Kafka is to the suite.
+builder.Configuration["ConnectionStrings:ledger"] ??= "Host=ledger;Database=ledger";
+builder.AddConnectionString("ledger");
+
 await builder.Build().RunAsync().ConfigureAwait(false);
