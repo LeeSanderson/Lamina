@@ -19,6 +19,12 @@
 //       Fails unless every named spec method ran on every listed channel (its Channel trait) and every copy of it
 //       passed: one source file covers each channel (Plan.md §10, phase 2 criterion 1).
 //
+//   dotnet run .github/scripts/check-results.cs -- broken-web <results.xml> <spec method> <copies>
+//       Fails unless only that spec ran, as <copies> copies, and every copy failed carrying, among the attachments
+//       embedded in the report (not the loose evidence files), a Playwright trace, a screenshot, the page's URL and a
+//       non-empty payment-provider journal that holds its own test ID and no other copy's (Plan.md §10, phase 2
+//       criterion 2).
+//
 // Every mode fails when the file holds no matching result, so a check can't pass vacuously.
 
 using System.Text.Json;
@@ -31,6 +37,7 @@ const string Usage = """
            check-results.cs broken <results.xml> <test method> [<evidence dir>]
            check-results.cs violations <log.sarif>
            check-results.cs channels <results.xml> <channel>[,<channel>...] <spec method>...
+           check-results.cs broken-web <results.xml> <spec method> <copies>
     """;
 
 return args switch
@@ -40,6 +47,8 @@ return args switch
     ["broken", var path, var method, var evidence] => CheckBroken(path, method, evidence),
     ["violations", var path] => CheckViolations(path),
     ["channels", var path, var channels, .. var specs] when specs.Length > 0 => CheckChannels(path, channels.Split(','), specs),
+    ["broken-web", var path, var method, var copies] when int.TryParse(copies, out var count) && count > 1 =>
+        CheckBrokenWeb(path, method, count),
     _ => Fail(Usage),
 };
 
@@ -161,6 +170,122 @@ static int CheckJournal(string evidence, string testId)
     return 0;
 }
 
+static int CheckBrokenWeb(string path, string method, int copies)
+{
+    var ran = TestsThatRan(path);
+    var others = ran.Where(t => Method(t) != method).Select(Name).ToList();
+    if (others.Count > 0)
+    {
+        return Fail($"Expected only '{method}' to run, but these ran too: [{string.Join(", ", others)}]");
+    }
+
+    if (ran.Count != copies)
+    {
+        return Fail($"Expected {copies} copies of '{method}' to run, but {ran.Count} ran ({path}).");
+    }
+
+    var passed = ran.Where(t => Result(t) != "Fail").Select(Name).ToList();
+    if (passed.Count > 0)
+    {
+        return Fail($"Every copy of '{method}' should fail on purpose, but these didn't: [{string.Join(", ", passed)}]");
+    }
+
+    var testIds = ran.ToDictionary(Name, t => FooterTestId(t.Element("failure")?.Element("message")?.Value ?? ""));
+    var unnamed = testIds.Where(pair => pair.Value is null).Select(pair => pair.Key).ToList();
+    if (unnamed.Count > 0)
+    {
+        return Fail($"These copies' failure messages name no test ID: [{string.Join(", ", unnamed)}]");
+    }
+
+    var problems = new List<string>();
+    foreach (var test in ran)
+    {
+        var testId = testIds[Name(test)]!;
+        var attachments = Attachments(test);
+        var missing = new List<string>();
+        if (!attachments.Any(a => IsFile(a, "trace-", ".zip") && a.Bytes.AsSpan().StartsWith("PK"u8)))
+        {
+            missing.Add("a Playwright trace (trace-<user>.zip)");
+        }
+
+        if (!attachments.Any(a => IsFile(a, "screenshot-", ".png") && a.Bytes.AsSpan().StartsWith((byte[])[0x89, 0x50, 0x4E, 0x47])))
+        {
+            missing.Add("a screenshot (screenshot-<user>.png)");
+        }
+
+        if (!attachments.Any(a => IsFile(a, "url-", "") && a.Text.StartsWith("http", StringComparison.Ordinal)))
+        {
+            missing.Add("the page's URL (url-<user>)");
+        }
+
+        var journal = attachments.FirstOrDefault(a => a.Name == "payment-provider-journal.json");
+        missing.AddRange(JournalProblems(journal, testId, testIds.Values.OfType<string>()));
+        if (missing.Count > 0)
+        {
+            problems.Add($"{Name(test)} (test {testId}) lacks {string.Join(", ", missing)}; it carries [{string.Join(", ", attachments.Select(a => a.Name))}]");
+        }
+    }
+
+    if (problems.Count > 0)
+    {
+        return Fail($"Every failing web copy should carry its own evidence, but:\n{string.Join("\n", problems)}");
+    }
+
+    Console.WriteLine($"All {copies} copies of the Broken web spec failed, each carrying a trace, a screenshot, a URL and a payment-provider journal that holds only its own test ID ({string.Join(", ", testIds.Values)}).");
+    return 0;
+}
+
+static bool IsFile(Attachment attachment, string prefix, string suffix) =>
+    attachment.Name.StartsWith(prefix, StringComparison.Ordinal) && attachment.Name.EndsWith(suffix, StringComparison.Ordinal);
+
+static List<string> JournalProblems(Attachment? journal, string testId, IEnumerable<string> allTestIds)
+{
+    if (journal is null)
+    {
+        return ["a payment-provider journal (payment-provider-journal.json)"];
+    }
+
+    if (JsonNode.Parse(journal.Text) is not JsonArray { Count: > 0 })
+    {
+        return ["a non-empty payment-provider journal (it's empty or not a JSON array of requests)"];
+    }
+
+    var problems = new List<string>();
+    if (!MentionsTestId(journal.Text, testId))
+    {
+        problems.Add("its own test ID in the payment-provider journal");
+    }
+
+    var strangers = allTestIds.Where(other => other != testId && MentionsTestId(journal.Text, other)).ToList();
+    if (strangers.Count > 0)
+    {
+        problems.Add($"a journal free of other copies' test IDs (it holds {string.Join(", ", strangers)})");
+    }
+
+    return problems;
+}
+
+// A test ID is six lower-case letters and digits, so look for it standing alone, not inside a longer token such as a GUID.
+static bool MentionsTestId(string text, string testId) =>
+    Regex.IsMatch(text, $"(?<![a-z0-9]){Regex.Escape(testId)}(?![a-z0-9])");
+
+static string? FooterTestId(string message)
+{
+    var footer = Regex.Match(message, @"Test (\w+) on '[^']+' · aliases: ");
+    return footer.Success ? footer.Groups[1].Value : null;
+}
+
+// xUnit v3 embeds each attachment in the -result-xml report: a file as base64 with its media type, text as it is.
+static List<Attachment> Attachments(XElement test) =>
+    test.Element("attachments")?.Elements("attachment").Select(attachment =>
+    {
+        var name = (string?)attachment.Attribute("name") ?? "";
+        var bytes = attachment.Attribute("media-type") is null
+            ? System.Text.Encoding.UTF8.GetBytes(attachment.Value)
+            : Convert.FromBase64String(attachment.Value);
+        return new Attachment(name, bytes);
+    }).ToList() ?? [];
+
 static int CheckViolations(string path)
 {
     string[] expected = ["LAM001", "LAM002", "LAM003", "LAM004"];
@@ -202,4 +327,9 @@ static int Fail(string message)
 {
     Console.WriteLine($"::error::{message}");
     return 1;
+}
+
+sealed record Attachment(string Name, byte[] Bytes)
+{
+    public string Text => System.Text.Encoding.UTF8.GetString(Bytes);
 }

@@ -115,6 +115,8 @@ jobs:
       TEST_RESULTS: ${{ github.workspace }}/test-results
       SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
       BROKEN_SPEC: Folio.Commerce.Acceptance.Specs.BrokenSpecs.StockNeverReachesWhatTheSpecExpects
+      BROKEN_WEB_SPECS: Folio.Commerce.Acceptance.Specs.BrokenWebSpecs_Web
+      BROKEN_WEB_SPEC: OrderNeverConfirmsWithoutThePaymentWebhook
       C1: OrderIsRejectedAndStockReleasedWhenPaymentDeclined
       C2: OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook
       # Failing specs write their evidence (stub journals) here, so it uploads with the results.
@@ -148,6 +150,15 @@ jobs:
         run: |
           dotnet run .github/scripts/run-xunit.cs -- "$SPECS" broken-spec --expect-failure -method "$BROKEN_SPEC" -explicit only
           dotnet run .github/scripts/check-results.cs -- broken "$TEST_RESULTS/broken-spec.xml" "$BROKEN_SPEC" "$Lamina__Evidence__Path"
+      - name: Run the Broken web spec 5 times over on its own and check each copy's evidence
+        # Plan.md §10 phase 2 criterion 2: five copies, each with its own test ID, share the payment stub, and each failing
+        # copy's report must carry its own trace, screenshot, URL and a payment-stub journal holding only its test ID.
+        if: ${{ success() || failure() }}
+        env:
+          Lamina__Repeat: "5"
+        run: |
+          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" broken-web --expect-failure -class "$BROKEN_WEB_SPECS" -explicit only
+          dotnet run .github/scripts/check-results.cs -- broken-web "$TEST_RESULTS/broken-web.xml" "$BROKEN_WEB_SPEC" 5
       - name: Upload test results and logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
