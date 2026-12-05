@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <LaminaLayer>Driver</LaminaLayer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.Drivers.Http\Lamina.Drivers.Http.csproj" />
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.Drivers.Kafka\Lamina.Drivers.Kafka.csproj" />
+    <ProjectReference Include="..\Folio.Fulfilment.Acceptance.Dsl\Folio.Fulfilment.Acceptance.Dsl.csproj" />
+  </ItemGroup>
+
+</Project>

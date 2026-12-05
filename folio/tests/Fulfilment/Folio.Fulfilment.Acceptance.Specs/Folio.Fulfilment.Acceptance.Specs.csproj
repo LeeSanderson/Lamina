@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <LaminaLayer>Spec</LaminaLayer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.Sut.Aspire\Lamina.Sut.Aspire.csproj" />
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.Sut.Deployed\Lamina.Sut.Deployed.csproj" />
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.XunitV3\Lamina.XunitV3.csproj" />
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.XunitV3.Generators\Lamina.XunitV3.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\..\src\Folio.AppHost\Folio.AppHost.csproj" />
+    <ProjectReference Include="..\Folio.Fulfilment.Acceptance.Drivers\Folio.Fulfilment.Acceptance.Drivers.csproj" />
+    <ProjectReference Include="..\Folio.Fulfilment.Acceptance.Dsl\Folio.Fulfilment.Acceptance.Dsl.csproj" />
+  </ItemGroup>
+
+</Project>
