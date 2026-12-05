@@ -57,12 +57,7 @@ public sealed class WebhookTests
         refused.Message.ShouldContain("Unknown payment reference");
     }
 
-    // W3C baggage allows whitespace around '=' and ',', so it's parsed, never compared as a string.
-    private static List<KeyValuePair<string, string>> Baggage(string header) =>
-        header.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(member => member.Split('=', 2, StringSplitOptions.TrimEntries))
-            .Select(pair => new KeyValuePair<string, string>(Uri.UnescapeDataString(pair[0]), Uri.UnescapeDataString(pair[1])))
-            .ToList();
+    private static IReadOnlyList<KeyValuePair<string, string?>> Baggage(string header) => LaminaBaggage.Parse(header);
 
     private sealed class WebhookSuite(ReceivingSut sut) : LaminaSuite
     {
