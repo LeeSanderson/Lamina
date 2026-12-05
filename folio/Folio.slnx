@@ -4,6 +4,7 @@
     <Project Path="src/Folio.Catalogue/Folio.Catalogue.csproj" />
     <Project Path="src/Folio.Customers/Folio.Customers.csproj" />
     <Project Path="src/Folio.Events/Folio.Events.csproj" />
+    <Project Path="src/Folio.Fulfilment/Folio.Fulfilment.csproj" />
     <Project Path="src/Folio.Ordering/Folio.Ordering.csproj" />
     <Project Path="src/Folio.Payments/Folio.Payments.csproj" />
     <Project Path="src/Folio.ServiceDefaults/Folio.ServiceDefaults.csproj" />
@@ -16,8 +17,14 @@
     <Project Path="tests/Commerce/Folio.Commerce.Acceptance.Dsl/Folio.Commerce.Acceptance.Dsl.csproj" />
     <Project Path="tests/Commerce/Folio.Commerce.Acceptance.Specs/Folio.Commerce.Acceptance.Specs.csproj" />
   </Folder>
+  <Folder Name="/tests/Fulfilment/">
+    <Project Path="tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/Folio.Fulfilment.Acceptance.Drivers.csproj" />
+    <Project Path="tests/Fulfilment/Folio.Fulfilment.Acceptance.Dsl/Folio.Fulfilment.Acceptance.Dsl.csproj" />
+    <Project Path="tests/Fulfilment/Folio.Fulfilment.Acceptance.Specs/Folio.Fulfilment.Acceptance.Specs.csproj" />
+  </Folder>
   <Folder Name="/tests/unit/">
     <Project Path="../packages/src/Lamina.Analyzers/Lamina.Analyzers.csproj" />
+    <Project Path="tests/unit/Folio.Fulfilment.Tests/Folio.Fulfilment.Tests.csproj" />
     <Project Path="tests/unit/Folio.Payments.Tests/Folio.Payments.Tests.csproj" />
     <Project Path="tests/unit/Folio.WebBff.Tests/Folio.WebBff.Tests.csproj" />
   </Folder>

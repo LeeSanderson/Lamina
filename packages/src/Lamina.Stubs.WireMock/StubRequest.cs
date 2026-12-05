@@ -23,8 +23,8 @@ public sealed record StubRequest
     public string Path { get; }
 
     /// <summary>
-    /// Matches requests whose top-level JSON body field <paramref name="field"/> contains <paramref name="value"/>,
-    /// such as an aliased card token.
+    /// Matches requests whose JSON body field <paramref name="field"/> contains <paramref name="value"/>, such as an
+    /// aliased card token. A dotted path, such as <c>recipient.email</c>, names a nested field.
     /// </summary>
     public StubRequest WithBodyField(string field, string value) => this with { _bodyFields = _bodyFields.SetItem(field, value) };
 

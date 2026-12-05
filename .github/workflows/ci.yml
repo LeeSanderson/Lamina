@@ -108,12 +108,24 @@ jobs:
           path: test-results/
           retention-days: 14
 
+  # The two acceptance jobs are matrices over the suites. Each suite starts only its own deployable units
+  # (Plan.md §7.4). Chromium, the channels check and the Broken check are for commerce only.
   acceptance-aspire:
     needs: [build, outdated]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: commerce
+            specs: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
+          - suite: fulfilment
+            specs: folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Specs
+    name: acceptance-aspire (${{ matrix.suite }})
     env:
       TEST_RESULTS: ${{ github.workspace }}/test-results
-      SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
+      SUITE: ${{ matrix.suite }}
+      SPECS: ${{ matrix.specs }}
       BROKEN_SPEC: Folio.Commerce.Acceptance.Specs.BrokenSpecs.StockNeverReachesWhatTheSpecExpects
       BROKEN_WEB_SPECS: Folio.Commerce.Acceptance.Specs.BrokenWebSpecs_Web
       BROKEN_WEB_SPEC: OrderNeverConfirmsWithoutThePaymentWebhook
@@ -131,22 +143,24 @@ jobs:
       - name: Build
         run: dotnet build "$SPECS" -c Release
       - name: Install Chromium
-        # The web channel's specs drive Folio.Web through Playwright. Lamina never installs a browser itself.
+        # The Commerce web channel's specs drive Folio.Web through Playwright. Lamina never installs a browser itself.
+        if: matrix.suite == 'commerce'
         run: pwsh "$SPECS/bin/Release/net10.0/playwright.ps1" install --with-deps --only-shell chromium
-      - name: Run the Commerce specs 50 times over through Sut.Aspire
-        # The Specs project's xunit.runner.json caps the run at 10 specs at a time (conservative): every web spec copy
-        # boots Folio.Web in a fresh browser context, and 100 boots at once starve the runner and the SUT (#82).
+      - name: Run the specs 50 times over through Sut.Aspire
+        # The Commerce Specs project's xunit.runner.json caps the run at 10 specs at a time (conservative): every web spec
+        # copy boots Folio.Web in a fresh browser context, and 100 boots at once starve the runner and the SUT (#82).
         env:
           Lamina__Repeat: "50"
         run: |
-          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-aspire
-          dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/commerce-aspire.xml" 50
+          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" "$SUITE-aspire"
+          dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/$SUITE-aspire.xml" 50
       - name: Check that C1 and C2 passed on both channels
         # Plan.md §10 phase 2 criterion 1: one source file, [Channels(Api, Web)], covers both.
+        if: matrix.suite == 'commerce'
         run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-aspire.xml" api,web "$C1" "$C2"
       - name: Run the Broken spec on its own and check its failure message
         # Plan.md §10 criterion 2: the one permanent Broken spec, which fails in Eventually.
-        if: ${{ success() || failure() }}
+        if: ${{ matrix.suite == 'commerce' && (success() || failure()) }}
         run: |
           dotnet run .github/scripts/run-xunit.cs -- "$SPECS" broken-spec --expect-failure -method "$BROKEN_SPEC" -explicit only
           dotnet run .github/scripts/check-results.cs -- broken "$TEST_RESULTS/broken-spec.xml" "$BROKEN_SPEC" "$Lamina__Evidence__Path"
@@ -163,16 +177,29 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: acceptance-aspire-results
+          name: acceptance-aspire-${{ matrix.suite }}-results
           path: test-results/
           retention-days: 14
 
   acceptance-deployed:
     needs: [build, outdated]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: commerce
+            specs: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
+            units: commerce,edge
+          - suite: fulfilment
+            specs: folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Specs
+            units: fulfilment
+    name: acceptance-deployed (${{ matrix.suite }})
     env:
       TEST_RESULTS: ${{ github.workspace }}/test-results
-      SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
+      SUITE: ${{ matrix.suite }}
+      SPECS: ${{ matrix.specs }}
+      UNITS: ${{ matrix.units }}
       APPHOST: folio/src/Folio.AppHost
       C1: OrderIsRejectedAndStockReleasedWhenPaymentDeclined
       C2: OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook
@@ -191,20 +218,23 @@ jobs:
           dotnet build "$SPECS" -c Release
           dotnet build "$APPHOST"
       - name: Install Chromium
+        if: matrix.suite == 'commerce'
         run: pwsh "$SPECS/bin/Release/net10.0/playwright.ps1" install --with-deps --only-shell chromium
       - name: Start the Folio AppHost in the background
         run: |
           mkdir -p "$TEST_RESULTS"
-          nohup dotnet run --project "$APPHOST" --launch-profile acceptance --no-build -- --Profile acceptance --Units commerce,edge > "$TEST_RESULTS/apphost.log" 2>&1 &
+          nohup dotnet run --project "$APPHOST" --launch-profile acceptance --no-build -- --Profile acceptance --Units "$UNITS" > "$TEST_RESULTS/apphost.log" 2>&1 &
           echo "APPHOST_PID=$!" >> "$GITHUB_ENV"
-      - name: Run the Commerce specs 50 times over through Sut.Deployed
+      - name: Run the specs 50 times over through Sut.Deployed
         env:
           Lamina__Sut__Provider: deployed
           Lamina__Repeat: "50"
         run: |
-          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-deployed
-          dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/commerce-deployed.xml" 50
-          dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-deployed.xml" api,web "$C1" "$C2"
+          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" "$SUITE-deployed"
+          dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/$SUITE-deployed.xml" 50
+      - name: Check that C1 and C2 passed on both channels
+        if: matrix.suite == 'commerce'
+        run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-deployed.xml" api,web "$C1" "$C2"
       - name: Collect container logs
         if: ${{ failure() }}
         run: dotnet run .github/scripts/collect-logs.cs -- containers "$TEST_RESULTS"
@@ -221,6 +251,6 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: acceptance-deployed-results
+          name: acceptance-deployed-${{ matrix.suite }}-results
           path: test-results/
           retention-days: 14
