@@ -1,0 +1,16 @@
+@inject UserSession Session
+
+@if (Session.IsStaff)
+{
+    @ChildContent
+}
+@if (!Session.IsStaff)
+{
+    <h1>Not authorised</h1>
+    <p data-testid="not-authorised">Only staff can use the staff area.</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -17,6 +17,8 @@ public static class WebDrivers
     {
         builder.AddPlaywright().RequireEndpoint(WebBff);
         builder.Services.AddScoped<WebSessions>();
-        return builder.AddDriver<IShoppingDriver, WebShoppingDriver>(channel);
+        return builder
+            .AddDriver<IShoppingDriver, WebShoppingDriver>(channel)
+            .AddDriver<IPricingDriver, WebPricingDriver>(channel);
     }
 }
