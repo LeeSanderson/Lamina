@@ -78,6 +78,8 @@ jobs:
         include:
           - name: aspire
             project: packages/tests/Lamina.Aspire.IntegrationTests
+          - name: kafka
+            project: packages/tests/Lamina.Kafka.IntegrationTests
     name: integration-tests (${{ matrix.name }})
     env:
       TEST_RESULTS: ${{ github.workspace }}/test-results
@@ -90,7 +92,7 @@ jobs:
       - name: Build
         run: dotnet build "$PROJECT" -c Release
       - name: Run integration tests
-        # The aspire entry needs Docker, which ubuntu-latest has.
+        # The aspire and kafka entries need Docker, which ubuntu-latest has.
         run: dotnet run .github/scripts/run-xunit.cs -- "$PROJECT" "integration-tests-${{ matrix.name }}"
       - name: Upload test results and logs
         if: ${{ !cancelled() }}

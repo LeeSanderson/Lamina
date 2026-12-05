@@ -22,7 +22,9 @@
     <Project Path="tests/Lamina.Drivers.Kafka.Tests/Lamina.Drivers.Kafka.Tests.csproj" />
     <Project Path="tests/Lamina.Dsl.Tests/Lamina.Dsl.Tests.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.AppHost/Lamina.IntegrationTests.AppHost.csproj" />
+    <Project Path="tests/Lamina.IntegrationTests.KafkaRelay/Lamina.IntegrationTests.KafkaRelay.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.Service/Lamina.IntegrationTests.Service.csproj" />
+    <Project Path="tests/Lamina.Kafka.IntegrationTests/Lamina.Kafka.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Runtime.AspNetCore.Tests/Lamina.Runtime.AspNetCore.Tests.csproj" />
     <Project Path="tests/Lamina.Runtime.Kafka.Tests/Lamina.Runtime.Kafka.Tests.csproj" />
     <Project Path="tests/Lamina.Runtime.Tests/Lamina.Runtime.Tests.csproj" />

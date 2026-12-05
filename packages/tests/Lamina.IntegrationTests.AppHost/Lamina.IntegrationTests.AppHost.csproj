@@ -9,12 +9,15 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.Kafka" />
+    <PackageReference Include="Confluent.Kafka" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Lamina.Stubs.WireMock\Lamina.Stubs.WireMock.csproj" />
     <!-- AppHost.cs adds the service by path (AddDotnetProject); this reference only makes it build first. -->
     <ProjectReference Include="..\Lamina.IntegrationTests.Service\Lamina.IntegrationTests.Service.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Lamina.IntegrationTests.KafkaRelay\Lamina.IntegrationTests.KafkaRelay.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>
