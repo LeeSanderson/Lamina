@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace Lamina.IntegrationTests;
+namespace Lamina.Aspire.IntegrationTests;
 
 public sealed class SutAspireTests : IDisposable
 {

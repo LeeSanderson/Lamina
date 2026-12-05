@@ -11,11 +11,11 @@
     <Project Path="src/Lamina/Lamina.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Lamina.Aspire.IntegrationTests/Lamina.Aspire.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Drivers.Http.Tests/Lamina.Drivers.Http.Tests.csproj" />
     <Project Path="tests/Lamina.Dsl.Tests/Lamina.Dsl.Tests.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.AppHost/Lamina.IntegrationTests.AppHost.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.Service/Lamina.IntegrationTests.Service.csproj" />
-    <Project Path="tests/Lamina.IntegrationTests/Lamina.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Stubs.Tests/Lamina.Stubs.Tests.csproj" />
     <Project Path="tests/Lamina.Stubs.WireMock.Tests/Lamina.Stubs.WireMock.Tests.csproj" />
     <Project Path="tests/Lamina.Sut.Deployed.Tests/Lamina.Sut.Deployed.Tests.csproj" />

@@ -1,6 +1,6 @@
 using Lamina.Sut.Aspire;
 
-namespace Lamina.IntegrationTests;
+namespace Lamina.Aspire.IntegrationTests;
 
 internal sealed class AspireSuite(params string[] appHostArgs) : LaminaSuite
 {
