@@ -12,7 +12,8 @@ public static class SutBuilderAspireExtensions
 
     /// <summary>
     /// Starts <typeparamref name="TAppHost"/> through <c>DistributedApplicationTestingBuilder</c>, passing <paramref name="args"/> straight through.
-    /// An endpoint name is an Aspire resource name, resolved to that resource's <c>http</c> endpoint.
+    /// An endpoint name is an Aspire resource name, resolved to that resource's <c>http</c> endpoint. A connection string name is
+    /// the name of a resource with a connection string, such as <c>kafka</c>, resolved once while the run starts.
     /// The run is ready once every resource is healthy, within <c>Lamina:Sut:ReadyTimeout</c> (default 120 s)
     /// scaled by <c>Lamina:TimeoutMultiplier</c>.
     /// </summary>

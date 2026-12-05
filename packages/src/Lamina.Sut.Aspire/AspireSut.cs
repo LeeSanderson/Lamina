@@ -15,10 +15,17 @@ internal sealed class AspireSut : ISystemUnderTest
     private readonly IDistributedApplicationTestingBuilder _builder;
     private readonly TimeSpan _readyTimeout;
     private readonly IReadOnlyList<string> _resources;
+    private readonly IReadOnlyDictionary<string, string> _connectionStrings;
 
-    internal AspireSut(DistributedApplication app, IDistributedApplicationTestingBuilder builder, string[] args, TimeSpan readyTimeout)
+    internal AspireSut(
+        DistributedApplication app,
+        IDistributedApplicationTestingBuilder builder,
+        string[] args,
+        IReadOnlyDictionary<string, string> connectionStrings,
+        TimeSpan readyTimeout)
     {
         _app = app;
+        _connectionStrings = connectionStrings;
         _builder = builder;
         _readyTimeout = readyTimeout;
         var visible = builder.Resources.OfType<IComputeResource>().Where(r => !IsHidden(app, r)).ToList();
@@ -46,6 +53,17 @@ internal sealed class AspireSut : ISystemUnderTest
 
         return _app.GetEndpoint(name, "http");
     }
+
+    public IReadOnlyCollection<string> ConnectionStringNames => [.. _connectionStrings.Keys];
+
+    public string ConnectionString(string name) =>
+        _connectionStrings.TryGetValue(name, out var connectionString)
+            ? connectionString
+            : throw new ArgumentException(
+                $"The AppHost has no connection string named '{name}'. Known: {KnownConnectionStrings()}.",
+                nameof(name));
+
+    private string KnownConnectionStrings() => _connectionStrings.Count > 0 ? string.Join(", ", _connectionStrings.Keys) : "none";
 
     public async Task WaitUntilReadyAsync(CancellationToken ct)
     {

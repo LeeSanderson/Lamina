@@ -6,7 +6,13 @@ internal sealed class FakeSut(List<string> events) : ISystemUnderTest, ISutProvi
 
     public IReadOnlyCollection<string> EndpointNames { get; init; } = [];
 
+    public IReadOnlyDictionary<string, string> ConnectionStrings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    public IReadOnlyCollection<string> ConnectionStringNames => [.. ConnectionStrings.Keys];
+
     public Uri Endpoint(string name) => new($"http://{name}.test");
+
+    public string ConnectionString(string name) => ConnectionStrings[name];
 
     public Task<ISystemUnderTest> StartAsync(CancellationToken ct)
     {

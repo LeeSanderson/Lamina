@@ -13,7 +13,22 @@ public interface ISystemUnderTest : IAsyncDisposable
     /// </summary>
     IReadOnlyCollection<string> EndpointNames => [];
 
+    /// <summary>
+    /// Gets the names <see cref="ConnectionString"/> resolves. The run fails at start-up if a connection string the suite
+    /// requires (<see cref="LaminaBuilder.RequireConnectionString(string)"/>) isn't among them.
+    /// </summary>
+    IReadOnlyCollection<string> ConnectionStringNames => [];
+
     Uri Endpoint(string name);
+
+    /// <summary>
+    /// Gets the connection string of a SUT resource that isn't an HTTP endpoint, such as <c>kafka</c>. An unknown name throws,
+    /// listing the known ones.
+    /// </summary>
+    string ConnectionString(string name) =>
+        throw new ArgumentException(
+            $"The SUT has no connection string named '{name}'. Known: {(ConnectionStringNames.Count > 0 ? string.Join(", ", ConnectionStringNames) : "none")}.",
+            nameof(name));
 
     Task WaitUntilReadyAsync(CancellationToken ct);
 }

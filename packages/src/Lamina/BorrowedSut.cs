@@ -7,7 +7,11 @@ internal sealed class BorrowedSut(ISystemUnderTest inner) : ISystemUnderTest
 
     public IReadOnlyCollection<string> EndpointNames => inner.EndpointNames;
 
+    public IReadOnlyCollection<string> ConnectionStringNames => inner.ConnectionStringNames;
+
     public Uri Endpoint(string name) => inner.Endpoint(name);
+
+    public string ConnectionString(string name) => inner.ConnectionString(name);
 
     public Task WaitUntilReadyAsync(CancellationToken ct) => inner.WaitUntilReadyAsync(ct);
 

@@ -4,6 +4,7 @@ namespace Lamina.Sut.Deployed;
 
 internal sealed class DeployedSut(
     IReadOnlyDictionary<string, Uri> endpoints,
+    IReadOnlyDictionary<string, string> connectionStrings,
     IReadOnlyDictionary<string, string> readiness,
     IReadOnlyDictionary<string, string> metadata,
     TimeSpan readyTimeout) : ISystemUnderTest
@@ -20,6 +21,15 @@ internal sealed class DeployedSut(
             ? endpoint
             : throw new ArgumentException(
                 $"Lamina:Sut:Deployed:Endpoints has no endpoint named '{name}'. Known: {string.Join(", ", endpoints.Keys.Order(StringComparer.Ordinal))}.",
+                nameof(name));
+
+    public IReadOnlyCollection<string> ConnectionStringNames => [.. connectionStrings.Keys];
+
+    public string ConnectionString(string name) =>
+        connectionStrings.TryGetValue(name, out var connectionString)
+            ? connectionString
+            : throw new ArgumentException(
+                $"Lamina:Sut:Deployed:ConnectionStrings has no connection string named '{name}'. Known: {KnownOrNone(connectionStrings.Keys)}.",
                 nameof(name));
 
     public async Task WaitUntilReadyAsync(CancellationToken ct)
@@ -41,6 +51,9 @@ internal sealed class DeployedSut(
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private static string KnownOrNone(IEnumerable<string> names) =>
+        string.Join(", ", names.Order(StringComparer.Ordinal)) is { Length: > 0 } known ? known : "none";
 
     private string DescribeNotReady(IEnumerable<ReadinessProbe> probes)
     {

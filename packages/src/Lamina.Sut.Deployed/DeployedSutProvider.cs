@@ -25,14 +25,22 @@ internal sealed class DeployedSutProvider(IConfiguration configuration, TimeSpan
                 $"{Section}:Readiness:{name} has no matching endpoint. Add {Section}:Endpoints:{name}. Known: {string.Join(", ", endpoints.Keys.Order(StringComparer.Ordinal))}.");
         }
 
+        var connectionStrings = deployed.GetSection("ConnectionStrings").GetChildren()
+            .ToDictionary(c => c.Key, ReadConnectionString, StringComparer.Ordinal);
+
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["provider"] = "deployed" };
         foreach (var entry in deployed.GetSection("Metadata").GetChildren())
         {
             metadata[entry.Key] = entry.Value ?? string.Empty;
         }
 
-        return Task.FromResult<ISystemUnderTest>(new DeployedSut(endpoints, readiness, metadata, readyTimeout));
+        return Task.FromResult<ISystemUnderTest>(new DeployedSut(endpoints, connectionStrings, readiness, metadata, readyTimeout));
     }
+
+    private static string ReadConnectionString(IConfigurationSection connectionString) =>
+        string.IsNullOrWhiteSpace(connectionString.Value)
+            ? throw new InvalidOperationException($"{connectionString.Path} is empty. Set it to the connection string, or remove it.")
+            : connectionString.Value;
 
     private static Uri ParseEndpoint(IConfigurationSection endpoint) =>
         Uri.TryCreate(endpoint.Value, UriKind.Absolute, out var url) && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps)
