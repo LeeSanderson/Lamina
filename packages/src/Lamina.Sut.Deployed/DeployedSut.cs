@@ -16,6 +16,8 @@ internal sealed class DeployedSut(
 
     public IReadOnlyCollection<string> EndpointNames => [.. endpoints.Keys];
 
+    public TimeSpan? ReadyTimeout => readyTimeout;
+
     public Uri Endpoint(string name) =>
         endpoints.TryGetValue(name, out var endpoint)
             ? endpoint

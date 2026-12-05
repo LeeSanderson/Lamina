@@ -9,12 +9,15 @@ namespace Lamina;
 /// </summary>
 public sealed class LaminaBuilder
 {
+    private static readonly TimeSpan DefaultReadyTimeout = TimeSpan.FromSeconds(60);
+
     private readonly IConfigurationRoot _configuration;
     private readonly SutBuilder _sut;
     private readonly List<string> _channels = [];
     private readonly Dictionary<Type, List<string>> _driverChannels = [];
     private readonly RequiredSutNames _requiredEndpoints = RequiredSutNames.Endpoints();
     private readonly RequiredSutNames _requiredConnectionStrings = RequiredSutNames.ConnectionStrings();
+    private readonly RuntimeCheck _runtimeCheck = new();
     private string? _defaultChannel;
 
     internal LaminaBuilder(IConfigurationRoot configuration)
@@ -106,6 +109,24 @@ public sealed class LaminaBuilder
         return this;
     }
 
+    /// <summary>
+    /// Opts in to the runtime check: once the SUT is ready, and before run-start hooks, each named endpoint's
+    /// <c>GET /_lamina/echo</c> must echo a test ID sent in a <c>baggage</c> header and in a <c>lamina-test</c> cookie, with
+    /// <c>Lamina:Runtime:Secret</c> in the <c>Lamina-Secret</c> header. Probes retry until they answer, within the SUT's ready
+    /// timeout; a failure fails the run with one line per service. With no endpoints named, the check doesn't run.
+    /// </summary>
+    public LaminaBuilder ExpectRuntime(params string[] endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        _runtimeCheck.Add(endpoints);
+        foreach (var endpoint in endpoints)
+        {
+            _requiredEndpoints.Add(endpoint);
+        }
+
+        return this;
+    }
+
     internal async Task<LaminaRun> StartAsync(CancellationToken cancellationToken)
     {
         var channels = new ChannelSet(
@@ -118,13 +139,20 @@ public sealed class LaminaBuilder
         try
         {
             var started = TimeProvider.System.GetTimestamp();
+            var runtimeSecret = _runtimeCheck.Secret(_configuration);
             var (providerName, provider) = _sut.Select(services);
             system = await provider.StartAsync(cancellationToken).ConfigureAwait(false);
             accessor.Sut = system;
             _requiredEndpoints.Check(providerName, system, services);
             _requiredConnectionStrings.Check(providerName, system, services);
             await system.WaitUntilReadyAsync(cancellationToken).ConfigureAwait(false);
-            var startLine = RunDiagnostics.StartLine(providerName, system, TimeProvider.System.GetElapsedTime(started));
+            if (runtimeSecret is not null)
+            {
+                var timeout = system.ReadyTimeout ?? _sut.ReadyTimeout(DefaultReadyTimeout);
+                await _runtimeCheck.RunAsync(system, services, runtimeSecret, timeout, cancellationToken).ConfigureAwait(false);
+            }
+
+            var startLine = RunDiagnostics.StartLine(providerName, system, TimeProvider.System.GetElapsedTime(started), _runtimeCheck.Services);
             foreach (var hook in services.GetServices<IRunStartHook>())
             {
                 await hook.OnRunStartAsync(system, cancellationToken).ConfigureAwait(false);
