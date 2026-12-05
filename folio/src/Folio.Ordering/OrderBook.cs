@@ -7,6 +7,7 @@ internal sealed class OrderBook(
     CustomersClient customers,
     CatalogueClient catalogue,
     PaymentsClient payments,
+    OrderEventPublisher events,
     TimeProvider time)
 {
     internal async Task<Placement> PlaceAsync(string subject, string? customerEmail, Guid bookId, int quantity, string cardToken, CancellationToken cancellationToken)
@@ -63,11 +64,21 @@ internal sealed class OrderBook(
 
     private async Task<Order> ApplyOutcomeAsync(Order order, PaymentOutcome outcome, CancellationToken cancellationToken)
     {
-        if (order.Status != OrderStatus.Pending)
+        var settled = order.Status == OrderStatus.Pending ? await SettleAsync(order, outcome, cancellationToken) : order;
+
+        // OrderCompleted is published with no outbox, so every confirmation publishes it, even for an order that's already
+        // Confirmed: if an earlier publish was lost after the status update, a repeat closes the gap. Consumers deduplicate by
+        // order ID. A rejected order emits nothing.
+        if (settled.Status == OrderStatus.Confirmed && outcome == PaymentOutcome.Confirmed)
         {
-            return order;
+            await events.PublishCompletedAsync(settled, cancellationToken);
         }
 
+        return settled;
+    }
+
+    private async Task<Order> SettleAsync(Order order, PaymentOutcome outcome, CancellationToken cancellationToken)
+    {
         var (status, reason) = outcome switch
         {
             PaymentOutcome.Confirmed => (OrderStatus.Confirmed, default(RejectionReason?)),

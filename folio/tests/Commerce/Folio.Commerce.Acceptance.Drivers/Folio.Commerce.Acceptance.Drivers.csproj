@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\packages\src\Lamina.Drivers.Http\Lamina.Drivers.Http.csproj" />
+    <ProjectReference Include="..\..\..\..\packages\src\Lamina.Drivers.Kafka\Lamina.Drivers.Kafka.csproj" />
     <ProjectReference Include="..\Folio.Commerce.Acceptance.Dsl\Folio.Commerce.Acceptance.Dsl.csproj" />
   </ItemGroup>
 

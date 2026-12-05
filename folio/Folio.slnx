@@ -3,6 +3,7 @@
     <Project Path="src/Folio.AppHost/Folio.AppHost.csproj" />
     <Project Path="src/Folio.Catalogue/Folio.Catalogue.csproj" />
     <Project Path="src/Folio.Customers/Folio.Customers.csproj" />
+    <Project Path="src/Folio.Events/Folio.Events.csproj" />
     <Project Path="src/Folio.Ordering/Folio.Ordering.csproj" />
     <Project Path="src/Folio.Payments/Folio.Payments.csproj" />
     <Project Path="src/Folio.ServiceDefaults/Folio.ServiceDefaults.csproj" />

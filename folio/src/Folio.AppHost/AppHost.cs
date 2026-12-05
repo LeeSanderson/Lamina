@@ -4,63 +4,90 @@ const string healthPath = "/health";
 
 var builder = DistributedApplication.CreateBuilder(args);
 FolioProfile.EnsureSupported(builder.Configuration);
+var units = FolioUnits.From(builder.Configuration);
 
-// Four services share this server, and each pools up to 100 connections. Postgres's default of 100 runs out when the
-// acceptance suite runs 50 copies of each spec at once ("53300: sorry, too many clients already").
-var postgres = builder.AddPostgres("postgres")
-    .WithArgs("-c", "max_connections=500");
-var catalogueDb = postgres.AddDatabase("catalogue-db");
-var customersDb = postgres.AddDatabase("customers-db");
-var orderingDb = postgres.AddDatabase("ordering-db");
-var paymentsDb = postgres.AddDatabase("payments-db");
+var kafka = units.NeedKafka ? builder.AddFolioKafka("kafka") : null;
 
-var paymentProvider = builder.AddPaymentProviderStub("payment-provider");
-
-var catalogue = builder.AddDotnetProject("catalogue", "../Folio.Catalogue")
-    .WithReference(catalogueDb)
-    .WaitFor(catalogueDb)
-    .WithLaminaRuntime()
-    .WithHttpHealthCheck(healthPath);
-
-var customers = builder.AddDotnetProject("customers", "../Folio.Customers")
-    .WithReference(customersDb)
-    .WaitFor(customersDb)
-    .WithLaminaRuntime()
-    .WithHttpHealthCheck(healthPath);
-
-var payments = builder.AddDotnetProject("payments", "../Folio.Payments")
-    .WithReference(paymentsDb)
-    .WaitFor(paymentsDb)
-    .WithReference(paymentProvider.GetEndpoint("http"))
-    .WaitFor(paymentProvider)
-    .WithEnvironment("PaymentProvider__Retry__FirstBackOff", builder.Configuration["Acceptance:PaymentRetryFirstBackOff"])
-    .WithLaminaRuntime()
-    .WithHttpHealthCheck(healthPath);
-
-var ordering = builder.AddDotnetProject("ordering", "../Folio.Ordering")
-    .WithReference(orderingDb)
-    .WaitFor(orderingDb)
-    .WithReference(customers)
-    .WaitFor(customers)
-    .WithReference(catalogue)
-    .WaitFor(catalogue)
-    .WithReference(payments)
-    .WaitFor(payments)
-    .WithLaminaRuntime()
-    .WithHttpHealthCheck(healthPath);
-
-// Payments sends payment outcomes to Ordering, and Ordering waits for Payments, so this reference has no WaitFor.
-payments.WithReference(ordering);
-
-var identity = builder.AddOidcIssuer("identity");
-
-builder.AddDotnetProject("web-bff", "../Folio.WebBff")
-    .WithReference(catalogue)
-    .WaitFor(catalogue)
-    .WithReference(ordering)
-    .WaitFor(ordering)
-    .WithSignInThrough(identity)
-    .WithLaminaRuntime()
-    .WithHttpHealthCheck(healthPath);
+if (units.Has(FolioUnits.Commerce))
+{
+    var commerce = AddCommerce(builder, kafka!);
+    if (units.Has(FolioUnits.Edge))
+    {
+        AddEdge(builder, commerce);
+    }
+}
 
 await builder.Build().RunAsync();
+
+static CommerceServices AddCommerce(IDistributedApplicationBuilder builder, IResourceBuilder<KafkaServerResource> kafka)
+{
+    // Four services share this server, and each pools up to 100 connections. Postgres's default of 100 runs out when the
+    // acceptance suite runs 50 copies of each spec at once ("53300: sorry, too many clients already").
+    var postgres = builder.AddPostgres("postgres")
+        .WithArgs("-c", "max_connections=500");
+    var catalogueDb = postgres.AddDatabase("catalogue-db");
+    var customersDb = postgres.AddDatabase("customers-db");
+    var orderingDb = postgres.AddDatabase("ordering-db");
+    var paymentsDb = postgres.AddDatabase("payments-db");
+
+    var paymentProvider = builder.AddPaymentProviderStub("payment-provider");
+
+    var catalogue = builder.AddDotnetProject("catalogue", "../Folio.Catalogue")
+        .WithReference(catalogueDb)
+        .WaitFor(catalogueDb)
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+
+    var customers = builder.AddDotnetProject("customers", "../Folio.Customers")
+        .WithReference(customersDb)
+        .WaitFor(customersDb)
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+
+    var payments = builder.AddDotnetProject("payments", "../Folio.Payments")
+        .WithReference(paymentsDb)
+        .WaitFor(paymentsDb)
+        .WithReference(paymentProvider.GetEndpoint("http"))
+        .WaitFor(paymentProvider)
+        .WithEnvironment("PaymentProvider__Retry__FirstBackOff", builder.Configuration["Acceptance:PaymentRetryFirstBackOff"])
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+
+    // Ordering publishes OrderCompleted, so it waits for the broker and its topics.
+    var ordering = builder.AddDotnetProject("ordering", "../Folio.Ordering")
+        .WithReference(orderingDb)
+        .WaitFor(orderingDb)
+        .WithReference(customers)
+        .WaitFor(customers)
+        .WithReference(catalogue)
+        .WaitFor(catalogue)
+        .WithReference(payments)
+        .WaitFor(payments)
+        .WithReference(kafka)
+        .WaitFor(kafka)
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+
+    // Payments sends payment outcomes to Ordering, and Ordering waits for Payments, so this reference has no WaitFor.
+    payments.WithReference(ordering);
+
+    return new CommerceServices(catalogue, ordering);
+}
+
+static void AddEdge(IDistributedApplicationBuilder builder, CommerceServices commerce)
+{
+    var identity = builder.AddOidcIssuer("identity");
+
+    builder.AddDotnetProject("web-bff", "../Folio.WebBff")
+        .WithReference(commerce.Catalogue)
+        .WaitFor(commerce.Catalogue)
+        .WithReference(commerce.Ordering)
+        .WaitFor(commerce.Ordering)
+        .WithSignInThrough(identity)
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+}
+
+internal sealed record CommerceServices(
+    IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> Catalogue,
+    IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource> Ordering);
