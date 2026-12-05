@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Lamina.Runtime.AspNetCore" />
+    <InternalsVisibleTo Include="Lamina.Runtime.Kafka" />
     <InternalsVisibleTo Include="Lamina.Runtime.Tests" />
   </ItemGroup>
 

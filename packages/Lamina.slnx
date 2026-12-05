@@ -4,6 +4,7 @@
     <Project Path="src/Lamina.Drivers.Http/Lamina.Drivers.Http.csproj" />
     <Project Path="src/Lamina.Dsl/Lamina.Dsl.csproj" />
     <Project Path="src/Lamina.Runtime.AspNetCore/Lamina.Runtime.AspNetCore.csproj" />
+    <Project Path="src/Lamina.Runtime.Kafka/Lamina.Runtime.Kafka.csproj" />
     <Project Path="src/Lamina.Runtime/Lamina.Runtime.csproj" />
     <Project Path="src/Lamina.Stubs.WireMock/Lamina.Stubs.WireMock.csproj" />
     <Project Path="src/Lamina.Stubs/Lamina.Stubs.csproj" />
@@ -21,6 +22,7 @@
     <Project Path="tests/Lamina.IntegrationTests.AppHost/Lamina.IntegrationTests.AppHost.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.Service/Lamina.IntegrationTests.Service.csproj" />
     <Project Path="tests/Lamina.Runtime.AspNetCore.Tests/Lamina.Runtime.AspNetCore.Tests.csproj" />
+    <Project Path="tests/Lamina.Runtime.Kafka.Tests/Lamina.Runtime.Kafka.Tests.csproj" />
     <Project Path="tests/Lamina.Runtime.Tests/Lamina.Runtime.Tests.csproj" />
     <Project Path="tests/Lamina.Stubs.Tests/Lamina.Stubs.Tests.csproj" />
     <Project Path="tests/Lamina.Stubs.WireMock.Tests/Lamina.Stubs.WireMock.Tests.csproj" />
