@@ -1,17 +1,18 @@
 name: soak
 
-# Run by hand. The evidence for Plan.md §10 phase 1, criterion 1: the Commerce suite with
-# 50 copies of each spec, run in parallel through Sut.Aspire, passes 20 runs in a row.
+# Run by hand. Every suite with 50 copies of each spec, run in parallel through Sut.Aspire,
+# passes 20 runs in a row. It began as the evidence for Plan.md §10 phase 1, criterion 1; it
+# isn't phase 2 evidence, but it keeps the 20-run check meaningful now there is more than one suite.
 
 on:
   workflow_dispatch:
     inputs:
       runs:
-        description: Consecutive runs (criterion 1 needs 20)
+        description: Consecutive runs, each running every suite (the check needs 20)
         type: number
         default: 20
       copies:
-        description: Copies of each spec per run (Lamina__Repeat; criterion 1 needs 50)
+        description: Copies of each spec per suite per run (Lamina__Repeat; the check needs 50)
         type: number
         default: 50
 
@@ -26,12 +27,15 @@ env:
 jobs:
   soak:
     runs-on: ubuntu-latest
-    # A run takes about two minutes, start-up included.
-    timeout-minutes: 150
+    # The GitHub-hosted maximum. Each run starts the Folio AppHost once per suite.
+    timeout-minutes: 360
     env:
       TEST_RESULTS: ${{ github.workspace }}/test-results
-      SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
-      # Seconds. The first run pulls the Postgres and WireMock images during start-up.
+      # Each suite starts only the deployable units its own configuration asks for, so a suite
+      # gaining a unit changes nothing here. A new suite is a project here and a <suite>=<project> below.
+      COMMERCE_SPECS: folio/tests/Commerce/Folio.Commerce.Acceptance.Specs
+      FULFILMENT_SPECS: folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Specs
+      # Seconds. The first run pulls the Postgres, Kafka and WireMock images during start-up.
       Lamina__Sut__ReadyTimeout: "300"
     steps:
       - uses: actions/checkout@v7
@@ -39,14 +43,19 @@ jobs:
         with:
           global-json-file: global.json
       - name: Build
-        run: dotnet build "$SPECS" -c Release
-      - name: Run the Commerce specs ${{ inputs.runs }} times in a row
-        # Each run starts the Folio AppHost itself. Stops at the first failing run, keeps only
-        # that run's results and logs, and writes "N/${{ inputs.runs }} passed" to the summary.
+        run: |
+          dotnet build "$COMMERCE_SPECS" -c Release
+          dotnet build "$FULFILMENT_SPECS" -c Release
+      - name: Install Chromium
+        # The Commerce suite's web channel drives Folio.Web through Playwright. Lamina never installs a browser itself.
+        run: pwsh "$COMMERCE_SPECS/bin/Release/net10.0/playwright.ps1" install --with-deps --only-shell chromium
+      - name: Run every suite ${{ inputs.runs }} times in a row
+        # Stops at the first run in which a suite fails, keeps only that run's results, logs and
+        # evidence, and writes "N/${{ inputs.runs }} passed" to the summary.
         env:
           RUNS: ${{ inputs.runs }}
           COPIES: ${{ inputs.copies }}
-        run: dotnet run .github/scripts/soak.cs -- "$SPECS" "$RUNS" "$COPIES"
+        run: dotnet run .github/scripts/soak.cs -- "$RUNS" "$COPIES" "commerce=$COMMERCE_SPECS" "fulfilment=$FULFILMENT_SPECS"
       - name: Upload the failing run's results and logs
         # Passing runs delete their folders, so this uploads nothing when every run passed.
         # always(): a run cut off by the job timeout still leaves its logs so far.
