@@ -22,6 +22,8 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <!-- Lifts the analyzer tests off the vulnerable 9.0.6 that the testing package's NuGet.Packaging brings (NU1902, NU1903). -->
