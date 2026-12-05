@@ -67,4 +67,14 @@ public sealed class JournalEntry
     }
 
     public override string ToString() => _entry.ToJsonString();
+
+    internal string? Id => _entry["Guid"]?.ToString();
+
+    internal IEnumerable<string?> Headers(string name) =>
+        (Request?["Headers"] as JsonObject)?
+            .Where(h => string.Equals(h.Key, name, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(h => h.Value is JsonArray values ? values.Select(v => v?.ToString()) : [h.Value?.ToString()])
+        ?? [];
+
+    internal JsonNode ToJson() => _entry.DeepClone();
 }

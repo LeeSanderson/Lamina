@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Lamina.Stubs.WireMock;
@@ -15,6 +16,7 @@ public abstract class WireMockStub : LaminaStub
     private const int RulePriority = 5;
     private const int DefaultPriority = 1000;
     private const string Spent = "lamina:spent";
+    private const string BaggageHeader = "baggage";
 
     private readonly Lock _scenarioGate = new();
     private readonly List<string> _scenarios = [];
@@ -40,12 +42,38 @@ public abstract class WireMockStub : LaminaStub
     [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "Named by the stub abstraction design (Plan.md §6.5).")]
     protected async Task<IReadOnlyList<JournalEntry>> Journal(StubRequest request)
     {
-        var matcher = request.ToJson();
-        RequireKeyedToSpec($"journal query {request}", matcher.ToJsonString());
-        using var response = await Http.PostAsync(Admin("requests/find"), Json(matcher)).ConfigureAwait(false);
-        var found = await ReadSuccessAsync(response, "search the journal").ConfigureAwait(false);
-        var entries = JsonNode.Parse(found) as JsonArray ?? [];
-        return [.. entries.OfType<JsonObject>().Select(e => new JournalEntry(e)).OrderBy(e => e.ReceivedAt)];
+        var found = await FindAsync($"journal query {request}", request.ToJson()).ConfigureAwait(false);
+        return [.. found.OrderBy(e => e.ReceivedAt)];
+    }
+
+    /// <summary>
+    /// Attaches the requests whose URL, body or <c>baggage</c> header holds this spec's test ID, each once, oldest first. A
+    /// request with baggage counts only when its baggage carries this test ID, so an uncorrelated request still shows when
+    /// its URL or body holds an aliased value. Rules never key on baggage; this is a diagnostic.
+    /// </summary>
+    protected override async Task CollectAsync(IEvidenceSink sink)
+    {
+        var pattern = new JsonObject { ["Name"] = "WildcardMatcher", ["Pattern"] = $"*{TestId}*" };
+        var byUrl = await FindAsync("journal evidence by URL", new JsonObject { ["Url"] = new JsonObject { ["Matchers"] = new JsonArray(pattern.DeepClone()) } }).ConfigureAwait(false);
+        var byBody = await FindAsync("journal evidence by body", new JsonObject { ["Body"] = new JsonObject { ["Matcher"] = pattern.DeepClone() } }).ConfigureAwait(false);
+        var byBaggage = await FindAsync("journal evidence by baggage", new JsonObject
+        {
+            ["Headers"] = new JsonArray(new JsonObject { ["Name"] = BaggageHeader, ["Matchers"] = new JsonArray(pattern.DeepClone()) }),
+        }).ConfigureAwait(false);
+
+        var journal = byUrl
+            .Concat(byBody)
+            .Concat(byBaggage.Where(e => string.Equals(LaminaBaggage.TestId(e.Headers(BaggageHeader)), TestId, StringComparison.Ordinal)))
+            .DistinctBy(e => e.Id)
+            .OrderBy(e => e.ReceivedAt)
+            .Select(e => e.ToJson());
+        using var buffer = new MemoryStream();
+        await using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
+        {
+            new JsonArray([.. journal]).WriteTo(writer);
+        }
+
+        sink.AddFile($"{Resource}-journal.json", buffer.ToArray(), "application/json");
     }
 
     /// <summary>
@@ -135,6 +163,15 @@ public abstract class WireMockStub : LaminaStub
         return response.IsSuccessStatusCode
             ? body
             : throw new InvalidOperationException($"WireMock refused to {what} ({response.StatusCode:D}): {body}");
+    }
+
+    private async Task<IReadOnlyList<JournalEntry>> FindAsync(string what, JsonObject matcher)
+    {
+        RequireKeyedToSpec(what, matcher.ToJsonString());
+        using var response = await Http.PostAsync(Admin("requests/find"), Json(matcher)).ConfigureAwait(false);
+        var found = await ReadSuccessAsync(response, "search the journal").ConfigureAwait(false);
+        var entries = JsonNode.Parse(found) as JsonArray ?? [];
+        return [.. entries.OfType<JsonObject>().Select(e => new JournalEntry(e))];
     }
 
     private async Task PostMappingAsync(JsonObject mapping)
