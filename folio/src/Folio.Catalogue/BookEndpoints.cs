@@ -16,26 +16,43 @@ internal static class BookEndpoints
         if (request.IsInvalid)
         {
             return Results.ValidationProblem(
-                new Dictionary<string, string[]>(StringComparer.Ordinal) { ["book"] = ["A book needs a title, a price of zero or more, and stock of zero or more."] });
+                new Dictionary<string, string[]>(StringComparer.Ordinal) { ["book"] = ["A book needs a title, an ISBN, a price of zero or more, and stock of zero or more."] });
         }
 
-        var book = new Book { Id = Guid.CreateVersion7(), Title = request.Title, Price = request.Price, OnHand = request.Stock };
+        if (await db.Books.AnyAsync(b => b.Isbn == request.Isbn, cancellationToken))
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "ISBN in use", detail: $"Another book has the ISBN {request.Isbn}.");
+        }
+
+        var book = new Book { Id = Guid.CreateVersion7(), Title = request.Title, Isbn = request.Isbn, Price = request.Price, OnHand = request.Stock };
         db.Books.Add(book);
         await db.SaveChangesAsync(cancellationToken);
         return Results.Created(new Uri($"/books/{book.Id}", UriKind.Relative), new BookAdded(book.Id));
     }
 
-    private static async Task<IResult> GetBookAsync(Guid id, CatalogueDbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult> GetBookAsync(Guid id, CatalogueDbContext db, BookCache cache, CancellationToken cancellationToken)
     {
+        if (await cache.FreshAsync(id) is { } cached)
+        {
+            var stock = await db.Books.Where(b => b.Id == id).Select(b => new { Available = b.OnHand - b.Reserved }).SingleOrDefaultAsync(cancellationToken);
+            return stock is null
+                ? Results.NotFound()
+                : Results.Ok(new BookView(id, cached.Title, cached.Price, stock.Available));
+        }
+
         var book = await db.Books.AsNoTracking().SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
-        return book is null
-            ? Results.NotFound()
-            : Results.Ok(new BookView(book.Id, book.Title, book.Price, book.Available));
+        if (book is null)
+        {
+            return Results.NotFound();
+        }
+
+        await cache.StoreAsync(book.Id, book.Title, book.Price);
+        return Results.Ok(new BookView(book.Id, book.Title, book.Price, book.Available));
     }
 
-    internal sealed record AddBookRequest(string Title, decimal Price, int Stock)
+    internal sealed record AddBookRequest(string Title, string Isbn, decimal Price, int Stock)
     {
-        internal bool IsInvalid => string.IsNullOrWhiteSpace(Title) || Price < 0 || Stock < 0;
+        internal bool IsInvalid => string.IsNullOrWhiteSpace(Title) || string.IsNullOrWhiteSpace(Isbn) || Price < 0 || Stock < 0;
     }
 
     internal sealed record BookAdded(Guid Id);

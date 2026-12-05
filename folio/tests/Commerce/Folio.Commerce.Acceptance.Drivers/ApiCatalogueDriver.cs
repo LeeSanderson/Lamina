@@ -15,9 +15,9 @@ internal sealed class ApiCatalogueDriver(WebBffClient bff) : ICatalogueDriver
         _user = user;
     }
 
-    public async Task<string> AddBookAsync(string title, int stock, decimal price)
+    public async Task<string> AddBookAsync(string title, string isbn, int stock, decimal price)
     {
-        var added = await bff.PostAsync<BookAdded>(User, "api/staff/books", new AddBookRequest(title, price, stock));
+        var added = await bff.PostAsync<BookAdded>(User, "api/staff/books", new AddBookRequest(title, isbn, price, stock));
         return added.Id.ToString();
     }
 
@@ -27,7 +27,7 @@ internal sealed class ApiCatalogueDriver(WebBffClient bff) : ICatalogueDriver
         return new CatalogueBook(book.Title, book.Price, book.AvailableQuantity);
     }
 
-    private sealed record AddBookRequest(string Title, decimal Price, int Stock);
+    private sealed record AddBookRequest(string Title, string Isbn, decimal Price, int Stock);
 
     private sealed record BookAdded(Guid Id);
 

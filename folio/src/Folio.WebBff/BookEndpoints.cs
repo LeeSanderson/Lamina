@@ -20,6 +20,12 @@ internal static class BookEndpoints
             return Results.ValidationProblem(problem?.Errors ?? new Dictionary<string, string[]>(StringComparer.Ordinal));
         }
 
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>(cancellationToken);
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: problem?.Title, detail: problem?.Detail);
+        }
+
         response.EnsureSuccessStatusCode();
         var added = await response.Content.ReadFromJsonAsync<BookAdded>(cancellationToken);
         return Results.Created(new Uri($"/api/books/{added!.Id}", UriKind.Relative), added);
@@ -38,4 +44,4 @@ internal static class BookEndpoints
     internal sealed record BookView(Guid Id, string Title, decimal Price, int AvailableQuantity);
 }
 
-internal sealed record AddBookRequest(string Title, decimal Price, int Stock);
+internal sealed record AddBookRequest(string Title, string Isbn, decimal Price, int Stock);

@@ -22,6 +22,14 @@ internal sealed class ApiShoppingDriver(WebBffClient bff, ApiSession session) : 
         return new PlacedOrder(order.Status, order.Reason);
     }
 
+    public async Task<decimal> ReadPriceAsync(string bookId)
+    {
+        var book = await bff.GetAsync<BookView>(session.User, $"api/books/{bookId}");
+        return book.Price;
+    }
+
+    private sealed record BookView(decimal Price);
+
     private sealed record PlaceOrderRequest(Guid BookId, int Quantity, string CardToken);
 
     private sealed record OrderView(Guid Id, string Status, string? Reason);

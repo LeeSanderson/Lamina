@@ -43,6 +43,14 @@ internal sealed class WebShoppingDriver(WebSessions sessions) : IShoppingDriver
         return new PlacedOrder(ShownText.Status(status), reasonText is null ? null : ShownText.Reason(reasonText));
     }
 
+    public async Task<decimal> ReadPriceAsync(string bookId)
+    {
+        var page = sessions.Page;
+        await page.GotoAsync($"books/{bookId}");
+        var shown = await page.GetByTestId("book-price").TextContentAsync();
+        return ShownText.Price(shown);
+    }
+
     private static string? OrderShownOn(IPage page)
     {
         var segments = new Uri(page.Url).Segments;

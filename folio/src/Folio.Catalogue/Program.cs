@@ -8,6 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddLaminaRuntime();
 builder.AddNpgsqlDbContext<CatalogueDbContext>("catalogue-db");
+builder.AddRedisClient("catalogue-cache");
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<BookCache>();
+builder.Services.AddScoped<BookPrices>();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
@@ -15,6 +19,7 @@ app.MapDefaultEndpoints();
 app.MapLaminaEndpoints();
 app.MapBookEndpoints();
 app.MapReservationEndpoints();
+app.MapPublisherWebhook();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

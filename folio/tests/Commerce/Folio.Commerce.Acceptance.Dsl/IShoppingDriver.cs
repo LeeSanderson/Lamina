@@ -9,4 +9,7 @@ public interface IShoppingDriver
     Task<string> PlaceOrderAsync(string bookId, int quantity, string cardToken);
 
     Task<PlacedOrder> ReadOrderAsync(string orderId);
+
+    // The price the customer is shown now, read afresh on every call.
+    Task<decimal> ReadPriceAsync(string bookId);
 }
