@@ -22,6 +22,21 @@ public sealed class RuleTests
     }
 
     [Fact]
+    public async Task ARuleCanKeyOnAFieldNestedInTheBodyByItsDottedPath()
+    {
+        await using var server = new ProviderServer();
+        await using var run = await server.StartRunAsync();
+        await using var scope = run.CreateScope(channel: null, specName: "spec");
+        var stub = scope.Services.GetRequiredService<PaymentProviderStub>();
+
+        await stub.WillDeclinePayer(stub.Card("alice@folio.test"));
+
+        (await server.CreatePaymentForPayerAsync(stub.Card("alice@folio.test"))).ShouldBe(HttpStatusCode.PaymentRequired);
+        (await server.CreatePaymentForPayerAsync(stub.Card("bob@folio.test"))).ShouldBe(HttpStatusCode.Created);
+        (await stub.CreatesForPayer(stub.Card("alice@folio.test"))).ShouldHaveSingleItem().Status.ShouldBe(402);
+    }
+
+    [Fact]
     public async Task ARuleWithoutTheTestIdIsRefusedBeforeItReachesWireMock()
     {
         await using var server = new ProviderServer();
