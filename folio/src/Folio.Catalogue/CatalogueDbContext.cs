@@ -5,6 +5,7 @@ namespace Folio.Catalogue;
 public sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> options) : DbContext(options)
 {
     private const int TitleMaxLength = 500;
+    private const int IsbnMaxLength = 200;
     private const int PricePrecision = 10;
     private const int PriceScale = 2;
     private const int StatusMaxLength = 20;
@@ -20,6 +21,8 @@ public sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> opti
         book.HasKey(b => b.Id);
         book.Property(b => b.Id).HasColumnName("id").ValueGeneratedNever();
         book.Property(b => b.Title).HasColumnName("title").HasMaxLength(TitleMaxLength);
+        book.Property(b => b.Isbn).HasColumnName("isbn").HasMaxLength(IsbnMaxLength);
+        book.HasIndex(b => b.Isbn).IsUnique();
         book.Property(b => b.Price).HasColumnName("price").HasPrecision(PricePrecision, PriceScale);
         book.Property(b => b.OnHand).HasColumnName("on_hand");
         book.Property(b => b.Reserved).HasColumnName("reserved");

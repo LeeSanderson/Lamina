@@ -43,8 +43,10 @@ public sealed class CatalogueDsl(ICatalogueDriver driver, IdentityStub identity)
     private async Task AddBookCore(BookBuilder book)
     {
         await SignInArranger();
-        var bookId = await driver.AddBookAsync(Alias(book.Title), book.Stock, book.Price);
+        var isbn = Alias(book.Isbn);
+        var bookId = await driver.AddBookAsync(Alias(book.Title), isbn, book.Stock, book.Price);
         Remember(CommerceKeys.BookId(book.Title), bookId);
+        Remember(CommerceKeys.Isbn(book.Title), isbn);
     }
 
     private async Task SignInArranger()

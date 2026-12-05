@@ -27,6 +27,7 @@ public sealed class FolioSuite : LaminaSuite
             .AddWebDrivers(FolioChannels.Web)
             .AddKafka("kafka", kafka => kafka.Probe("folio.commerce.orders"))
             .AddOrderEventsProbe()
+            .AddPublisherFeed()
             .AddStub<PaymentProviderStub>()
             .AddStub<IdentityStub>()
             .RequireEndpoint("payments") // The payment provider stub's webhooks go to Payments.

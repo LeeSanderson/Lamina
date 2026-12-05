@@ -6,7 +6,7 @@ public interface ICatalogueDriver
     // Signs in through the real sign-in flow; the identity provider must already expect the user.
     Task SignInAsync(string user);
 
-    Task<string> AddBookAsync(string title, int stock, decimal price);
+    Task<string> AddBookAsync(string title, string isbn, int stock, decimal price);
 
     Task<CatalogueBook> ReadBookAsync(string bookId);
 }

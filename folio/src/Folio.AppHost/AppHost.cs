@@ -1,6 +1,7 @@
 using Folio.AppHost;
 
 const string healthPath = "/health";
+const int catalogueHostPort = 5181;
 const int paymentProviderPort = 5185;
 const int carrierPort = 5188;
 const int emailGatewayPort = 5190;
@@ -47,11 +48,16 @@ static CommerceServices AddCommerce(
     var orderingDb = postgres.AddDatabase("ordering-db");
     var paymentsDb = postgres.AddDatabase("payments-db");
 
+    var catalogueCache = builder.AddFolioRedis("catalogue-cache");
     var paymentProvider = builder.AddWireMockStub("payment-provider", paymentProviderPort);
 
+    // Pinned so the suites' committed Deployed settings can name it: the publisher's webhook goes straight to Catalogue.
     var catalogue = builder.AddDotnetProject("catalogue", "../Folio.Catalogue")
+        .WithEndpoint("http", endpoint => endpoint.Port = catalogueHostPort)
         .WithReference(catalogueDb)
         .WaitFor(catalogueDb)
+        .WithReference(catalogueCache)
+        .WaitFor(catalogueCache)
         .WithLaminaRuntime()
         .WithHttpHealthCheck(healthPath);
 

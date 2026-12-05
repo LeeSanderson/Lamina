@@ -131,6 +131,7 @@ jobs:
       BROKEN_WEB_SPEC: OrderNeverConfirmsWithoutThePaymentWebhook
       C1: OrderIsRejectedAndStockReleasedWhenPaymentDeclined
       C2: OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook
+      C5: PublisherPriceChangeShowsInTheCatalogueBeforeTheCachedPriceExpires
       C8_STAFF: StaffOverrideAPriceAndCustomersSeeIt
       C8_CUSTOMER: CustomersCannotOverrideAPrice
       # Failing specs write their evidence (stub journals) here, so it uploads with the results.
@@ -156,10 +157,10 @@ jobs:
         run: |
           dotnet run .github/scripts/run-xunit.cs -- "$SPECS" "$SUITE-aspire"
           dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/$SUITE-aspire.xml" 50
-      - name: Check that C1, C2 and C8 passed on both channels
+      - name: Check that C1, C2, C5 and C8 passed on both channels
         # Plan.md §10 phase 2 criterion 1: one source file, [Channels(Api, Web)], covers both.
         if: matrix.suite == 'commerce'
-        run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-aspire.xml" api,web "$C1" "$C2" "$C8_STAFF" "$C8_CUSTOMER"
+        run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-aspire.xml" api,web "$C1" "$C2" "$C5" "$C8_STAFF" "$C8_CUSTOMER"
       - name: Run the Broken spec on its own and check its failure message
         # Plan.md §10 criterion 2: the one permanent Broken spec, which fails in Eventually.
         if: ${{ matrix.suite == 'commerce' && (success() || failure()) }}
@@ -205,6 +206,7 @@ jobs:
       APPHOST: folio/src/Folio.AppHost
       C1: OrderIsRejectedAndStockReleasedWhenPaymentDeclined
       C2: OrderIsConfirmedWhenTheProviderConfirmsPaymentByWebhook
+      C5: PublisherPriceChangeShowsInTheCatalogueBeforeTheCachedPriceExpires
       C8_STAFF: StaffOverrideAPriceAndCustomersSeeIt
       C8_CUSTOMER: CustomersCannotOverrideAPrice
       Lamina__Evidence__Path: ${{ github.workspace }}/test-results/evidence
@@ -236,9 +238,9 @@ jobs:
         run: |
           dotnet run .github/scripts/run-xunit.cs -- "$SPECS" "$SUITE-deployed"
           dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/$SUITE-deployed.xml" 50
-      - name: Check that C1, C2 and C8 passed on both channels
+      - name: Check that C1, C2, C5 and C8 passed on both channels
         if: matrix.suite == 'commerce'
-        run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-deployed.xml" api,web "$C1" "$C2" "$C8_STAFF" "$C8_CUSTOMER"
+        run: dotnet run .github/scripts/check-results.cs -- channels "$TEST_RESULTS/commerce-deployed.xml" api,web "$C1" "$C2" "$C5" "$C8_STAFF" "$C8_CUSTOMER"
       - name: Collect container logs
         if: ${{ failure() }}
         run: dotnet run .github/scripts/collect-logs.cs -- containers "$TEST_RESULTS"
