@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Net.Sockets;
 using WireMock.Server;
 using WireMock.Settings;
 
@@ -10,10 +9,11 @@ namespace Lamina.Stubs.WireMock.Tests;
 public sealed class ProviderServer : IAsyncDisposable
 {
     // Bound to loopback only. WireMock's default listens on every interface (http://*:port),
-    // which makes the Windows firewall prompt for each new test executable path.
+    // which makes the Windows firewall prompt for each new test executable path. Port 0 lets Kestrel pick a free port
+    // as it binds; a port probed beforehand can be taken by a parallel test before WireMock binds it.
     private readonly WireMockServer _server = WireMockServer.Start(new WireMockServerSettings
     {
-        Urls = [$"http://127.0.0.1:{FreeLoopbackPort()}"],
+        Urls = ["http://127.0.0.1:0"],
         StartAdminInterface = true,
     });
 
@@ -75,22 +75,6 @@ public sealed class ProviderServer : IAsyncDisposable
         _server.Stop();
         _server.Dispose();
         return ValueTask.CompletedTask;
-    }
-
-    private static int FreeLoopbackPort()
-    {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        try
-        {
-            return listener.LocalEndpoint is IPEndPoint endpoint
-                ? endpoint.Port
-                : throw new InvalidOperationException("The loopback listener has no IP endpoint.");
-        }
-        finally
-        {
-            listener.Stop();
-        }
     }
 
     private sealed class WireMockSuite(Uri provider) : LaminaSuite

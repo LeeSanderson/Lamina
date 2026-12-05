@@ -184,7 +184,7 @@ jobs:
       - name: Start the Folio AppHost in the background
         run: |
           mkdir -p "$TEST_RESULTS"
-          nohup dotnet run --project "$APPHOST" --launch-profile acceptance --no-build > "$TEST_RESULTS/apphost.log" 2>&1 &
+          nohup dotnet run --project "$APPHOST" --launch-profile acceptance --no-build -- --Profile acceptance --Units commerce,edge > "$TEST_RESULTS/apphost.log" 2>&1 &
           echo "APPHOST_PID=$!" >> "$GITHUB_ENV"
       - name: Run the Commerce specs 50 times over through Sut.Deployed
         env:

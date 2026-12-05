@@ -10,6 +10,8 @@ builder.AddLaminaRuntime();
 builder.AddNpgsqlDbContext<OrderingDbContext>("ordering-db");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.AddServiceClients();
+builder.AddKafkaProducer<string, byte[]>("kafka");
+builder.Services.AddSingleton<OrderEventPublisher>();
 builder.Services.AddScoped<OrderBook>();
 
 var app = builder.Build();

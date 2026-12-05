@@ -9,7 +9,9 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.Kafka" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Confluent.Kafka" />
   </ItemGroup>
 
   <!-- AppHost.cs adds these by path (AddDotnetProject); the references only make them build first. -->

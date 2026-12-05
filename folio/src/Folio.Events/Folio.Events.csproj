@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Folio's event records, topic names and header names. Services reference it; acceptance suites never do (Plan.md §7.4):
+       each keeps its own copy of the events it reads, so a breaking change fails a spec as it would fail a real consumer. -->
+
+</Project>

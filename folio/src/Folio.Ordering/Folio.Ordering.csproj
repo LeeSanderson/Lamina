@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Confluent.Kafka" />
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\packages\src\Lamina.Runtime.AspNetCore\Lamina.Runtime.AspNetCore.csproj" />
+    <ProjectReference Include="..\Folio.Events\Folio.Events.csproj" />
     <ProjectReference Include="..\Folio.ServiceDefaults\Folio.ServiceDefaults.csproj" />
   </ItemGroup>
 

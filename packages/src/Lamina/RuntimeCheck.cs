@@ -118,7 +118,12 @@ internal sealed class RuntimeCheck
     }
 
     // Status is null when the service never answered; Problem says what was wrong with an answer that wasn't an echo.
-    private sealed record ProbeOutcome(Route Route, string Sent, HttpStatusCode? Status, string? Echoed, string? Problem);
+    private sealed record ProbeOutcome(Route Route, string Sent, HttpStatusCode? Status, string? Echoed, string? Problem)
+    {
+        internal const string StillWaiting = "the request was still waiting when the time ran out.";
+
+        internal bool CutShort => Status is null && string.Equals(Problem, StillWaiting, StringComparison.Ordinal);
+    }
 
     private sealed class Prober(HttpClient http, string secret, TimeProvider clock, TimeSpan timeout)
     {
@@ -128,12 +133,11 @@ internal sealed class RuntimeCheck
         {
             var started = clock.GetTimestamp();
             var delay = FirstDelay;
-            while (true)
+            var outcome = await ProbeAsync(echo, route, timeout, ct).ConfigureAwait(false);
+            while (!IsAnswer(outcome))
             {
                 var left = timeout - clock.GetElapsedTime(started);
-                var outcome = await ProbeAsync(echo, route, left, ct).ConfigureAwait(false);
-                left = timeout - clock.GetElapsedTime(started);
-                if (IsAnswer(outcome) || left <= TimeSpan.Zero)
+                if (left <= TimeSpan.Zero)
                 {
                     return outcome;
                 }
@@ -144,8 +148,22 @@ internal sealed class RuntimeCheck
                 {
                     delay = MaxDelay;
                 }
+
+                left = timeout - clock.GetElapsedTime(started);
+                if (left <= TimeSpan.Zero)
+                {
+                    return outcome;
+                }
+
+                outcome = Latest(outcome, await ProbeAsync(echo, route, left, ct).ConfigureAwait(false));
             }
+
+            return outcome;
         }
+
+        // An attempt the deadline cut short says less than the failure before it, such as a refused connection.
+        private static ProbeOutcome Latest(ProbeOutcome previous, ProbeOutcome next) =>
+            next.CutShort && previous.Status is null && !previous.CutShort ? previous : next;
 
         // A service that isn't listening yet, or is failing on its way up, is asked again; any other answer settles it.
         private static bool IsAnswer(ProbeOutcome outcome) => outcome.Status is { } status && status < HttpStatusCode.InternalServerError;
@@ -186,7 +204,7 @@ internal sealed class RuntimeCheck
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                return new ProbeOutcome(route, testId, Status: null, Echoed: null, "the request was still waiting when the time ran out.");
+                return new ProbeOutcome(route, testId, Status: null, Echoed: null, ProbeOutcome.StillWaiting);
             }
         }
 

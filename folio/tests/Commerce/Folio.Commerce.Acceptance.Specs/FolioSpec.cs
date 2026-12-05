@@ -11,5 +11,7 @@ public abstract class FolioSpec : LaminaSpec<FolioSuite>
 
     protected PaymentProviderDsl PaymentProvider => Dsl<PaymentProviderDsl>();
 
+    protected FulfilmentDsl Fulfilment => Dsl<FulfilmentDsl>();
+
     protected static BookBuilder ABook(string title) => new(title);
 }
