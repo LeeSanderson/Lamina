@@ -70,6 +70,8 @@ namespace Folio.Fulfilment.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CarrierShipmentId");
+
                     b.HasIndex("OrderId")
                         .IsUnique();
 

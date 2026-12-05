@@ -3,6 +3,7 @@ using Folio.AppHost;
 const string healthPath = "/health";
 const int paymentProviderPort = 5185;
 const int carrierPort = 5188;
+const int emailGatewayPort = 5190;
 
 var builder = DistributedApplication.CreateBuilder(args);
 FolioProfile.EnsureSupported(builder.Configuration);
@@ -27,6 +28,11 @@ if (units.Has(FolioUnits.Commerce))
 if (units.Has(FolioUnits.Fulfilment))
 {
     AddFulfilment(builder, postgres, kafka!);
+}
+
+if (units.Has(FolioUnits.Notifications))
+{
+    AddNotifications(builder, postgres, kafka!);
 }
 
 await builder.Build().RunAsync();
@@ -115,6 +121,28 @@ static void AddFulfilment(
         .WaitFor(kafka)
         .WithEnvironment("Carrier__Booking__FirstBackOff", builder.Configuration["Acceptance:CarrierBookingFirstBackOff"])
         .WithEnvironment("Carrier__Booking__MaxBackOff", builder.Configuration["Acceptance:CarrierBookingMaxBackOff"])
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+}
+
+static void AddNotifications(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<PostgresServerResource> postgres,
+    IResourceBuilder<KafkaServerResource> kafka)
+{
+    var notificationsDb = postgres.AddDatabase("notifications-db");
+    var emailGateway = builder.AddWireMockStub("email-gateway", emailGatewayPort);
+
+    builder.AddDotnetProject("notifications", "../Folio.Notifications")
+        .WithReference(notificationsDb)
+        .WaitFor(notificationsDb)
+        .WithReference(emailGateway.GetEndpoint("http"))
+        .WaitFor(emailGateway)
+        .WithReference(kafka)
+        .WaitFor(kafka)
+        .WithEnvironment("EmailGateway__Dispatch__PollInterval", builder.Configuration["Acceptance:EmailDispatchPollInterval"])
+        .WithEnvironment("EmailGateway__Dispatch__FirstBackOff", builder.Configuration["Acceptance:EmailDispatchFirstBackOff"])
+        .WithEnvironment("EmailGateway__Dispatch__MaxBackOff", builder.Configuration["Acceptance:EmailDispatchMaxBackOff"])
         .WithLaminaRuntime()
         .WithHttpHealthCheck(healthPath);
 }

@@ -18,12 +18,13 @@ public sealed class FulfilmentSuite : LaminaSuite
 {
     protected override void Configure(LaminaBuilder builder) =>
         builder
-            .UseSut(sut => sut.Aspire<Projects.Folio_AppHost>("--Profile", "acceptance", "--Units", "fulfilment").OrDeployed())
-            .ExpectRuntime("fulfilment")
+            .UseSut(sut => sut.Aspire<Projects.Folio_AppHost>("--Profile", "acceptance", "--Units", "fulfilment,notifications").OrDeployed())
+            .ExpectRuntime("fulfilment", "notifications")
             .AddChannel(FolioChannels.Api, isDefault: true)
             .AddApiDrivers(FolioChannels.Api)
             .AddKafka("kafka")
             .AddOrderEventsFeed()
             .AddStub<CarrierStub>()
+            .AddStub<EmailGatewayStub>()
             .AddDslsFromAssemblyOf<CommerceDsl>();
 }

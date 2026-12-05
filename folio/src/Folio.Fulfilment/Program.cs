@@ -11,12 +11,15 @@ builder.AddNpgsqlDbContext<FulfilmentDbContext>("fulfilment-db");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.AddShipmentBooking();
 builder.AddOrderCompletedConsumer();
+builder.AddKafkaProducer<string, byte[]>("kafka");
+builder.Services.AddSingleton<ShipmentEventPublisher>();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
 app.MapDefaultEndpoints();
 app.MapLaminaEndpoints();
 app.MapShipmentEndpoints();
+app.MapCarrierWebhookEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
