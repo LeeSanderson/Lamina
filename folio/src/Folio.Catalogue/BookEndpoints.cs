@@ -9,6 +9,7 @@ internal static class BookEndpoints
         var books = app.MapGroup("/books");
         books.MapPost("/", AddBookAsync);
         books.MapGet("/{id:guid}", GetBookAsync);
+        books.MapPut("/{id:guid}/price", SetPriceAsync);
     }
 
     private static async Task<IResult> AddBookAsync(AddBookRequest request, CatalogueDbContext db, CancellationToken cancellationToken)
@@ -32,6 +33,25 @@ internal static class BookEndpoints
             ? Results.NotFound()
             : Results.Ok(new BookView(book.Id, book.Title, book.Price, book.Available));
     }
+
+    // The book's current price, whoever sets it: the last write wins.
+    private static async Task<IResult> SetPriceAsync(Guid id, SetPriceRequest request, CatalogueDbContext db, CancellationToken cancellationToken)
+    {
+        if (request.Price < 0)
+        {
+            return Results.ValidationProblem(
+                new Dictionary<string, string[]>(StringComparer.Ordinal) { ["price"] = ["A price must be zero or more."] });
+        }
+
+        var priced = await db.Books
+            .Where(b => b.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.Price, request.Price), cancellationToken);
+        return priced == 0 ? Results.NotFound() : Results.Ok(new BookPriced(id, request.Price));
+    }
+
+    internal sealed record SetPriceRequest(decimal Price);
+
+    internal sealed record BookPriced(Guid Id, decimal Price);
 
     internal sealed record AddBookRequest(string Title, decimal Price, int Stock)
     {

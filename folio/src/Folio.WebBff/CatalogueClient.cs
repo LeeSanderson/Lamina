@@ -7,6 +7,9 @@ internal sealed class CatalogueClient(HttpClient http)
     internal async Task<HttpResponseMessage> AddBookAsync(AddBookRequest request, CancellationToken cancellationToken) =>
         await http.PostAsJsonAsync(new Uri("books", UriKind.Relative), request, cancellationToken);
 
+    internal async Task<HttpResponseMessage> SetPriceAsync(Guid id, decimal price, CancellationToken cancellationToken) =>
+        await http.PutAsJsonAsync(new Uri($"books/{id}/price", UriKind.Relative), new { price }, cancellationToken);
+
     internal async Task<CatalogueBook?> GetBookAsync(Guid id, CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync(new Uri($"books/{id}", UriKind.Relative), cancellationToken);
