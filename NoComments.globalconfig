@@ -1,0 +1,7 @@
+is_global = true
+# Above the package's own NoComments config (level 0), so these severities win.
+global_level = 1
+
+# CODING_STANDARDS.md allows a short // for a why the code can't express, and /// on public package APIs.
+dotnet_diagnostic.NOC0001.severity = suggestion
+dotnet_diagnostic.NOC0003.severity = suggestion

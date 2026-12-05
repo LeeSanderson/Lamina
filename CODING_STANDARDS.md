@@ -23,6 +23,8 @@ Code should explain itself. Before writing a comment, try these in order:
 
 Write a comment only when none of these can carry the meaning. That is usually a **why** the code can't express: a workaround for an external bug, a non-obvious constraint, or a deliberate choice that looks wrong. Keep it short and link to the issue, ADR or doc that holds the detail.
 
+The package's NoComments rules for `//` (NOC0001) and `///` (NOC0003) are suggestions here, not build errors (`NoComments.globalconfig`), so the IDE still flags every comment for this check.
+
 ### Don't write
 
 - Comments that restate what the code does.
