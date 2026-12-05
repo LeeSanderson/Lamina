@@ -16,7 +16,7 @@ using System.Diagnostics;
 
 if (Parse(args) is not var (runs, copies, suites))
 {
-    Console.WriteLine("::error::usage: soak.cs <runs> <copies> <suite>=<project> [<suite>=<project>...]");
+    Console.WriteLine("::error::usage: soak.cs <runs> <copies (2 or more)> <suite>=<project> [<suite>=<project>...]");
     return 2;
 }
 
@@ -93,9 +93,10 @@ if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 }
 return passed == runs ? 0 : 1;
 
 // Null unless args are <runs> <copies> and at least one <suite>=<project>, with distinct suite names.
+// Copies must be at least 2: Lamina names copies "[copy k/n]" only when it repeats, which check-results repeat needs.
 static (int Runs, int Copies, List<(string Suite, string Project)> Suites)? Parse(string[] args)
 {
-    if (args.Length < 3 || !int.TryParse(args[0], out var runs) || runs < 1 || !int.TryParse(args[1], out var copies) || copies < 1)
+    if (args.Length < 3 || !int.TryParse(args[0], out var runs) || runs < 1 || !int.TryParse(args[1], out var copies) || copies < 2)
     {
         return null;
     }
