@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -12,6 +13,8 @@ public abstract class LaminaSpec<TSuite> : IAsyncLifetime
     where TSuite : LaminaSuite, new()
 {
     private const string ChannelTrait = "Channel";
+    private const string EvidencePathSetting = "Lamina:Evidence:Path";
+    private const string DefaultEvidencePath = "TestResults/lamina";
 
     private SpecScope? _scope;
 
@@ -35,8 +38,9 @@ public abstract class LaminaSpec<TSuite> : IAsyncLifetime
 
     /// <summary>
     /// Writes the spec's footer (test ID, channel and aliases) to the test output and disposes the scope. When the test has
-    /// failed, it also throws the footer as a <see cref="LaminaDiagnosticsException"/>, so the footer joins the failure's message
-    /// whatever failed.
+    /// failed, it first collects the spec's failure evidence, attaching it to the result and writing its files under
+    /// <c>Lamina:Evidence:Path</c> (default <c>TestResults/lamina</c>) in a folder named for the test ID. It then throws the
+    /// footer as a <see cref="LaminaDiagnosticsException"/>, so the footer joins the failure's message whatever failed.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -47,12 +51,24 @@ public abstract class LaminaSpec<TSuite> : IAsyncLifetime
         }
 
         var context = TestContext.Current;
-        var footer = _scope.Summary;
-        context.TestOutputHelper?.WriteLine(footer);
-        await _scope.DisposeAsync().ConfigureAwait(false);
-        if (context.TestState?.Result == TestResult.Failed)
+        var failed = context.TestState?.Result == TestResult.Failed;
+        try
         {
-            throw new LaminaDiagnosticsException(footer);
+            if (failed)
+            {
+                await _scope.CollectEvidenceAsync(new XunitEvidenceSink(context, EvidenceFolder(_scope))).ConfigureAwait(false);
+            }
+
+            var footer = _scope.Summary;
+            context.TestOutputHelper?.WriteLine(footer);
+            if (failed)
+            {
+                throw new LaminaDiagnosticsException(footer);
+            }
+        }
+        finally
+        {
+            await _scope.DisposeAsync().ConfigureAwait(false);
         }
     }
 
@@ -63,4 +79,10 @@ public abstract class LaminaSpec<TSuite> : IAsyncLifetime
     protected T Dsl<T>()
         where T : notnull =>
         Scope.Services.GetRequiredService<T>();
+
+    private static string EvidenceFolder(SpecScope scope)
+    {
+        var root = scope.Services.GetRequiredService<IConfiguration>()[EvidencePathSetting];
+        return Path.GetFullPath(Path.Combine(string.IsNullOrWhiteSpace(root) ? DefaultEvidencePath : root, scope.TestId));
+    }
 }

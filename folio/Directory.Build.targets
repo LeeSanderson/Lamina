@@ -1,0 +1,13 @@
+<Project>
+  <!-- Wires Lamina.Analyzers into every Folio project, as the package does for its consumers. A project reference
+       imports none of the package's props, so the CompilerVisibleProperty line is repeated here; without it every
+       layer rule would silently do nothing. Each acceptance project sets its own LaminaLayer. -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\packages\src\Lamina.Analyzers\Lamina.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"
+                      IsAspireProjectResource="false" />
+    <CompilerVisibleProperty Include="LaminaLayer" />
+  </ItemGroup>
+</Project>

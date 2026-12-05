@@ -28,6 +28,8 @@ internal sealed class RecordingStub(List<string> events) : LaminaStub
         return Task.CompletedTask;
     }
 
+    protected override Task CollectAsync(IEvidenceSink sink) => Task.CompletedTask;
+
     protected override Task DeleteRulesAsync(IReadOnlyList<string> ids)
     {
         events.Add($"delete {string.Join(",", ids)}");

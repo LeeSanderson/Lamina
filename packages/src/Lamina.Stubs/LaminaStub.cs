@@ -7,9 +7,9 @@ namespace Lamina.Stubs;
 /// <summary>
 /// Base for a team's typed stub of one external system. Take collaborators by constructor; Lamina attaches the spec's
 /// scope after construction. Rules and journal queries must be keyed to the spec, and the spec's rules are deleted when
-/// it ends.
+/// it ends. Every registered stub reports its journal when a spec fails.
 /// </summary>
-public abstract class LaminaStub : IAsyncDisposable
+public abstract class LaminaStub : IAsyncDisposable, IFailureEvidence
 {
     private readonly Lock _gate = new();
     private readonly List<string> _ruleIds = [];
@@ -54,6 +54,8 @@ public abstract class LaminaStub : IAsyncDisposable
 
         GC.SuppressFinalize(this);
     }
+
+    Task IFailureEvidence.CollectAsync(IEvidenceSink sink) => CollectAsync(sink);
 
     internal string EndpointName => Resource;
 
@@ -133,6 +135,12 @@ public abstract class LaminaStub : IAsyncDisposable
             _ruleIds.Add(id);
         }
     }
+
+    /// <summary>
+    /// Reports this spec's journal to a failing spec as <c>&lt;resource&gt;-journal.json</c>: the requests that carry the
+    /// spec's test ID. Called for every registered stub, whether or not the spec used it.
+    /// </summary>
+    protected abstract Task CollectAsync(IEvidenceSink sink);
 
     /// <summary>
     /// Deletes the given rules from the stub server in one call. Never called with an empty list.

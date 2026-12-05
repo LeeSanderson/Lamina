@@ -69,3 +69,6 @@ appsettings.local.json
 
 ## Verify snapshot runs that don't match (accepted by hand, never in CI)
 *.received.*
+
+# Lamina failure evidence (Lamina:Evidence:Path defaults to TestResults/lamina)
+TestResults/

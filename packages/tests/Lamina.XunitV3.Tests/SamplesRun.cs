@@ -36,8 +36,8 @@ public class SamplesRun : IAsyncLifetime
     {
         var options = new AssemblyRunnerOptions(PrepareAssembly())
         {
-            OnTestPassed = test => _results.Add(new(test.TypeName ?? "", test.MethodName ?? "", test.TestDisplayName, Passed: true, test.Output, FailureMessage: null, test.Traits)),
-            OnTestFailed = test => _results.Add(new(test.TypeName ?? "", test.MethodName ?? "", test.TestDisplayName, Passed: false, test.Output, test.Exception.Message, test.Traits)),
+            OnTestPassed = test => _results.Add(new(test.TypeName ?? "", test.MethodName ?? "", test.TestDisplayName, Passed: true, test.Output, FailureMessage: null, test.Traits, test.Attachments)),
+            OnTestFailed = test => _results.Add(new(test.TypeName ?? "", test.MethodName ?? "", test.TestDisplayName, Passed: false, test.Output, test.Exception.Message, test.Traits, test.Attachments)),
             OnDiagnosticMessage = message => _diagnostics.Enqueue(message.Message),
         };
         _filter(options.Filters);
@@ -53,4 +53,19 @@ public class SamplesRun : IAsyncLifetime
 
     // A subclass can copy the assembly elsewhere first, for example to add settings.
     protected virtual string PrepareAssembly() => SamplesAssembly;
+
+    // Copies the samples into folder with settingsJson as their appsettings.local.json, and returns the copy's assembly.
+    protected static string CopySamples(string folder, string settingsJson)
+    {
+        var source = Path.GetDirectoryName(SamplesAssembly)!;
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(folder, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        File.WriteAllText(Path.Combine(folder, "appsettings.local.json"), settingsJson);
+        return Path.Combine(folder, Path.GetFileName(SamplesAssembly));
+    }
 }
