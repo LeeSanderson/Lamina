@@ -1,6 +1,6 @@
 using Lamina.Stubs.WireMock;
 
-namespace Lamina.IntegrationTests;
+namespace Lamina.Aspire.IntegrationTests;
 
 public sealed class SmokeStub : WireMockStub
 {
