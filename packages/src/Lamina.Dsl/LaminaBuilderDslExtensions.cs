@@ -15,6 +15,10 @@ public static class LaminaBuilderDslExtensions
         foreach (var dslType in dslTypes)
         {
             builder.Services.AddScoped(dslType, services => Create(services, dslType));
+            if (IsArrangementDsl(dslType))
+            {
+                builder.PinToDefaultChannel($"Arrangement DSL {dslType.Name}", [.. ConstructorParameterTypes(dslType)]);
+            }
         }
 
         return builder;
@@ -22,9 +26,25 @@ public static class LaminaBuilderDslExtensions
 
     private static LaminaDsl Create(IServiceProvider services, Type dslType)
     {
-        var dsl = ActivatorUtilities.CreateInstance(services, dslType) as LaminaDsl
+        var dsl = ActivatorUtilities.CreateInstance(services, dslType, PinnedDrivers(services, dslType)) as LaminaDsl
             ?? throw new InvalidOperationException($"{dslType.Name} is not a LaminaDsl.");
         dsl.Scope = services.GetRequiredService<SpecScope>();
         return dsl;
     }
+
+    private static object[] PinnedDrivers(IServiceProvider services, Type dslType)
+    {
+        if (!IsArrangementDsl(dslType))
+        {
+            return [];
+        }
+
+        var drivers = services.GetRequiredService<ChannelDrivers>();
+        return [.. ConstructorParameterTypes(dslType).Where(drivers.IsCapability).Select(capability => drivers.DefaultChannelDriver(services, capability))];
+    }
+
+    private static bool IsArrangementDsl(Type dslType) => dslType.IsDefined(typeof(ArrangementDslAttribute), inherit: false);
+
+    private static IEnumerable<Type> ConstructorParameterTypes(Type dslType) =>
+        dslType.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType).Distinct();
 }

@@ -14,7 +14,7 @@ public sealed class LaminaBuilder
     private readonly IConfigurationRoot _configuration;
     private readonly SutBuilder _sut;
     private readonly List<string> _channels = [];
-    private readonly Dictionary<Type, List<string>> _driverChannels = [];
+    private readonly CapabilityChannels _capabilities = new();
     private readonly RequiredSutNames _requiredEndpoints = RequiredSutNames.Endpoints();
     private readonly RequiredSutNames _requiredConnectionStrings = RequiredSutNames.ConnectionStrings();
     private readonly RuntimeCheck _runtimeCheck = new();
@@ -68,15 +68,19 @@ public sealed class LaminaBuilder
         where TCapability : class
         where TDriver : class, TCapability
     {
-        Services.AddKeyedScoped<TCapability, TDriver>(channel);
-        if (!_driverChannels.TryGetValue(typeof(TCapability), out var driverChannels))
-        {
-            driverChannels = [];
-            _driverChannels.Add(typeof(TCapability), driverChannels);
-            Services.AddScoped(services => DriverResolver.For<TCapability>(services, driverChannels));
-        }
+        _capabilities.Add<TCapability, TDriver>(Services, channel);
+        return this;
+    }
 
-        driverChannels.Add(channel);
+    /// <summary>
+    /// Declares that <paramref name="consumer"/>, such as an arrangement DSL, always uses the default channel's driver for each
+    /// of <paramref name="dependencies"/> that is a capability. The run fails at start, before the SUT starts, when one of those
+    /// capabilities has no default channel driver; the message begins with <paramref name="consumer"/>. Resolve the drivers
+    /// with <see cref="ChannelDrivers"/>.
+    /// </summary>
+    public LaminaBuilder PinToDefaultChannel(string consumer, params Type[] dependencies)
+    {
+        _capabilities.Pin(consumer, dependencies);
         return this;
     }
 
@@ -132,8 +136,9 @@ public sealed class LaminaBuilder
         var channels = new ChannelSet(
             _channels,
             _defaultChannel ?? throw new InvalidOperationException("No default channel. Call AddChannel(name, isDefault: true) in the suite's Configure."));
+        _capabilities.CheckPins(channels.Default);
         var accessor = new SutAccessor();
-        RunServices.Add(Services, _configuration, accessor, channels);
+        RunServices.Add(Services, _configuration, accessor, channels, _capabilities.Capabilities);
         var services = Services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         ISystemUnderTest? system = null;
         try

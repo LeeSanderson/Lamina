@@ -2,19 +2,23 @@ using Folio.Commerce.Acceptance.Dsl;
 
 namespace Folio.Commerce.Acceptance.Drivers;
 
-internal sealed class ApiShoppingDriver(WebBffClient bff) : IShoppingDriver
+internal sealed class ApiShoppingDriver(WebBffClient bff, ApiSession session) : IShoppingDriver
 {
-    public Task SignInAsync(string user) => bff.SignInAsync(user);
+    public async Task SignInAsync(string user)
+    {
+        await bff.SignInAsync(user);
+        session.ActAs(user);
+    }
 
     public async Task<string> PlaceOrderAsync(string bookId, int quantity, string cardToken)
     {
-        var order = await bff.PostAsync<OrderView>("/api/orders", new PlaceOrderRequest(Guid.Parse(bookId), quantity, cardToken));
+        var order = await bff.PostAsync<OrderView>(session.User, "api/orders", new PlaceOrderRequest(Guid.Parse(bookId), quantity, cardToken));
         return order.Id.ToString();
     }
 
     public async Task<PlacedOrder> ReadOrderAsync(string orderId)
     {
-        var order = await bff.GetAsync<OrderView>($"/api/orders/{orderId}");
+        var order = await bff.GetAsync<OrderView>(session.User, $"api/orders/{orderId}");
         return new PlacedOrder(order.Status, order.Reason);
     }
 
