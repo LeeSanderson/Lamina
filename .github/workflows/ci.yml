@@ -28,6 +28,12 @@ jobs:
         run: dotnet build packages/Lamina.slnx -c Release -warnaserror
       - name: Build Folio solution
         run: dotnet build folio/Folio.slnx -c Release -warnaserror
+      - name: Build Folio.Violations, expecting the analyzers to fail it
+        # Plan.md §10 phase 2 criterion 3. The project is outside Folio.slnx and holds one violation per rule.
+        # %2C is an escaped comma, which -p would otherwise read as a separator.
+        run: "! dotnet build folio/tests/Violations -c Release -p:ErrorLog=$RUNNER_TEMP/violations.sarif%2Cversion=2.1"
+      - name: Check that exactly LAM001-LAM004 failed it
+        run: dotnet run .github/scripts/check-results.cs -- violations "$RUNNER_TEMP/violations.sarif"
 
   outdated:
     runs-on: ubuntu-latest

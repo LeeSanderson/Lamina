@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Deliberate violations, one file per analyzer rule LAM001-LAM004, kept out of Folio.slnx. CI builds this project
+       expecting failure and checks that exactly those four rules were reported (Plan.md §10, phase 2 criterion 3).
+       One Dsl project carries every rule: LAM001 and LAM003 need Spec or Dsl code (LAM003 only Dsl), LAM002 any layer,
+       and LAM004 a reference to Lamina.Runtime. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <LaminaLayer>Dsl</LaminaLayer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\packages\src\Lamina.Dsl\Lamina.Dsl.csproj" />
+    <ProjectReference Include="..\..\..\packages\src\Lamina.Runtime\Lamina.Runtime.csproj" />
+  </ItemGroup>
+
+</Project>

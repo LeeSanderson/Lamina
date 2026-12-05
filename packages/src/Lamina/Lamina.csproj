@@ -11,4 +11,10 @@
     <InternalsVisibleTo Include="Lamina.Tests" />
   </ItemGroup>
 
+  <!-- Brings the analyzers, and their buildTransitive props, to every project that uses Lamina. -->
+  <ItemGroup>
+    <!-- Not ReferenceOutputAssembly="false": pack leaves such references out of the package's dependencies. -->
+    <ProjectReference Include="..\Lamina.Analyzers\Lamina.Analyzers.csproj" PrivateAssets="none" Private="false" ExcludeAssets="compile;runtime" />
+  </ItemGroup>
+
 </Project>

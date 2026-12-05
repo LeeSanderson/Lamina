@@ -1,4 +1,4 @@
-// Checks an xUnit.net v2+ XML result file written by a CI test step (-result-xml).
+// Checks a result file written by a CI step: an xUnit.net v2+ XML file (-result-xml) or a compiler SARIF log.
 //
 //   dotnet run .github/scripts/check-results.cs -- repeat <results.xml> <copies>
 //       Fails unless at least one test ran, none failed, and every test that ran is a
@@ -10,8 +10,14 @@
 //       evidence dir (Lamina:Evidence:Path), it also fails unless <dir>/<test id>/ holds
 //       the payment provider's journal as a JSON array.
 //
+//   dotnet run .github/scripts/check-results.cs -- violations <log.sarif>
+//       Fails unless the rule IDs of the errors and warnings in the SARIF log (-p:ErrorLog=<log>,version=2.1)
+//       are exactly LAM001-LAM004: each analyzer rule failed the Folio.Violations build, and nothing else did
+//       (Plan.md §10, phase 2 criterion 3).
+//
 // Every mode fails when the file holds no matching result, so a check can't pass vacuously.
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -19,6 +25,7 @@ using System.Xml.Linq;
 const string Usage = """
     usage: check-results.cs repeat <results.xml> <copies>
            check-results.cs broken <results.xml> <test method> [<evidence dir>]
+           check-results.cs violations <log.sarif>
     """;
 
 return args switch
@@ -26,6 +33,7 @@ return args switch
     ["repeat", var path, var copies] => CheckRepeat(path, copies),
     ["broken", var path, var method] => CheckBroken(path, method, evidence: null),
     ["broken", var path, var method, var evidence] => CheckBroken(path, method, evidence),
+    ["violations", var path] => CheckViolations(path),
     _ => Fail(Usage),
 };
 
@@ -109,6 +117,31 @@ static int CheckJournal(string evidence, string testId)
     }
 
     Console.WriteLine($"The Broken spec carries its payment-provider journal ({requests.Count} requests).");
+    return 0;
+}
+
+static int CheckViolations(string path)
+{
+    string[] expected = ["LAM001", "LAM002", "LAM003", "LAM004"];
+    using var log = JsonDocument.Parse(File.ReadAllText(path));
+    var reported = log.RootElement.GetProperty("runs").EnumerateArray()
+        .SelectMany(run => run.TryGetProperty("results", out var results) ? results.EnumerateArray() : Enumerable.Empty<JsonElement>())
+        .Where(result => result.TryGetProperty("level", out var level) && level.GetString() is "error" or "warning")
+        .Select(result => result.GetProperty("ruleId").GetString() ?? "")
+        .Distinct()
+        .Order(StringComparer.Ordinal)
+        .ToList();
+    if (reported.Count == 0)
+    {
+        return Fail($"The SARIF log reports no errors or warnings ({path}).");
+    }
+
+    if (!reported.SequenceEqual(expected))
+    {
+        return Fail($"Expected the violations build to report exactly [{string.Join(", ", expected)}], but it reported [{string.Join(", ", reported)}].");
+    }
+
+    Console.WriteLine($"Folio.Violations failed the build with exactly {string.Join(", ", expected)}.");
     return 0;
 }
 

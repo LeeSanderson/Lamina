@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Brings the analyzers, and their buildTransitive props, to every SUT project that uses the runtime (LAM004). -->
+  <ItemGroup>
+    <!-- Not ReferenceOutputAssembly="false": pack leaves such references out of the package's dependencies. -->
+    <ProjectReference Include="..\Lamina.Analyzers\Lamina.Analyzers.csproj" PrivateAssets="none" Private="false" ExcludeAssets="compile;runtime" />
+  </ItemGroup>
+
+</Project>
