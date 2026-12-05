@@ -18,17 +18,5 @@ public sealed class RepeatedApiChannelRun() : SamplesRun(filters => filters.AddI
         }
     }
 
-    protected override string PrepareAssembly()
-    {
-        var source = Path.GetDirectoryName(SamplesAssembly)!;
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-        {
-            var target = Path.Combine(_folder, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target);
-        }
-
-        File.WriteAllText(Path.Combine(_folder, "appsettings.local.json"), """{ "Lamina": { "Repeat": 3 } }""");
-        return Path.Combine(_folder, Path.GetFileName(SamplesAssembly));
-    }
+    protected override string PrepareAssembly() => CopySamples(_folder, """{ "Lamina": { "Repeat": 3 } }""");
 }

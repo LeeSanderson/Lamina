@@ -1,3 +1,5 @@
+using Xunit.Sdk;
+
 namespace Lamina.XunitV3.Tests;
 
 public sealed record SampleResult(
@@ -7,4 +9,5 @@ public sealed record SampleResult(
     bool Passed,
     string Output,
     string? FailureMessage,
-    IReadOnlyDictionary<string, IReadOnlyCollection<string>> Traits);
+    IReadOnlyDictionary<string, IReadOnlyCollection<string>> Traits,
+    IReadOnlyDictionary<string, TestAttachment> Attachments);
