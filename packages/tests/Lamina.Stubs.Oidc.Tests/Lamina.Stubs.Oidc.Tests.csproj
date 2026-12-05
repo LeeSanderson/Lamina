@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!-- Keeps the OpenIdConnect handler's IdentityModel on the issuer's version: mixed Microsoft.IdentityModel versions fail at run time. -->
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Shouldly" />
+    <Using Include="Xunit" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lamina.Drivers.Http\Lamina.Drivers.Http.csproj" />
+    <ProjectReference Include="..\..\src\Lamina.Stubs.Oidc\Lamina.Stubs.Oidc.csproj" />
+    <ProjectReference Include="..\..\src\Lamina.Stubs.Oidc.Issuer\Lamina.Stubs.Oidc.Issuer.csproj" />
+  </ItemGroup>
+
+</Project>

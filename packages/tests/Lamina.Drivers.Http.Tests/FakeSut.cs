@@ -24,7 +24,12 @@ internal sealed class FakeSut : ISystemUnderTest, ISutProvider
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         _app = builder.Build();
-        _app.MapGet("/{**path}", (HttpRequest request) => Results.Ok(new Echo(request.Path, request.Headers["baggage"].ToArray())));
+        _app.MapGet("/{**path}", (HttpRequest request) => Results.Ok(new Echo(request.Path, request.Headers["baggage"].ToArray(), request.Headers.Cookie.ToString())));
+        _app.MapPost("/{endpoint}/cookies/{name}", (string name, HttpResponse response) =>
+        {
+            response.Cookies.Append(name, "set");
+            return Results.Redirect("echo");
+        });
         _app.MapGet("/{endpoint}/problem", () => Results.Problem(
             title: "Out of stock",
             detail: "Dune has no stock left.",
@@ -47,4 +52,4 @@ internal sealed class FakeSut : ISystemUnderTest, ISutProvider
     }
 }
 
-public sealed record Echo(string Path, string?[] Baggage);
+public sealed record Echo(string Path, string?[] Baggage, string Cookie);

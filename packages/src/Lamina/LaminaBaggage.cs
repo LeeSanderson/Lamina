@@ -14,6 +14,11 @@ public static class LaminaBaggage
     /// </summary>
     public static string TestIdKey => "lamina.test";
 
+    /// <summary>
+    /// The baggage key whose value is the aliased user a session acts as, which a pre-arranged sign-in keys on.
+    /// </summary>
+    public static string UserKey => "lamina.user";
+
     private const string HeaderName = "baggage";
 
     private static readonly DistributedContextPropagator W3C = DistributedContextPropagator.CreateW3CPropagator();

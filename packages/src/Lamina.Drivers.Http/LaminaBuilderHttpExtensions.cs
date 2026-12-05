@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Lamina.Drivers.Http;
 
 /// <summary>
-/// Registers <see cref="HttpClient"/>s named by SUT endpoint, and the test JWT minter.
+/// Registers <see cref="HttpClient"/>s named by SUT endpoint.
 /// </summary>
 public static class LaminaBuilderHttpExtensions
 {
@@ -40,15 +40,5 @@ public static class LaminaBuilderHttpExtensions
         var client = builder.AddHttpClient(endpoint);
         builder.Services.AddScoped(sp => ActivatorUtilities.CreateInstance<TClient>(sp, sp.GetRequiredService<SutHttpClients>().For(endpoint)));
         return client;
-    }
-
-    /// <summary>
-    /// Registers <see cref="TestJwt"/>, which mints tokens signed with the suite's test key.
-    /// </summary>
-    public static LaminaBuilder AddTestJwt(this LaminaBuilder builder)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-        builder.Services.TryAddSingleton<TestJwt>();
-        return builder;
     }
 }
