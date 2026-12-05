@@ -16,6 +16,9 @@ internal sealed class TestSuite(Action<LaminaBuilder> configure) : LaminaSuite
     // The endpoint names the fake SUT lists; none unless a test sets them.
     public IReadOnlyCollection<string> Endpoints { get; init; } = [];
 
+    // The connection strings the fake SUT has; none unless a test sets them.
+    public IReadOnlyDictionary<string, string> ConnectionStrings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
     protected override string SettingsDirectory => Settings ?? base.SettingsDirectory;
 
     public static Task<LaminaRun> StartAsync() => new TestSuite().StartAsync(TestContext.Current.CancellationToken);
@@ -26,7 +29,7 @@ internal sealed class TestSuite(Action<LaminaBuilder> configure) : LaminaSuite
     protected override void Configure(LaminaBuilder builder)
     {
         builder
-            .UseSut(sut => sut.AddProvider("fake", _ => new FakeSut(Events) { EndpointNames = Endpoints }))
+            .UseSut(sut => sut.AddProvider("fake", _ => new FakeSut(Events) { EndpointNames = Endpoints, ConnectionStrings = ConnectionStrings }))
             .AddChannel("api", isDefault: true)
             .Services.AddSingleton(Events);
         configure(builder);

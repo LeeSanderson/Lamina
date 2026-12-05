@@ -13,7 +13,8 @@ public sealed class LaminaBuilder
     private readonly SutBuilder _sut;
     private readonly List<string> _channels = [];
     private readonly Dictionary<Type, List<string>> _driverChannels = [];
-    private readonly RequiredEndpoints _requiredEndpoints = new();
+    private readonly RequiredSutNames _requiredEndpoints = RequiredSutNames.Endpoints();
+    private readonly RequiredSutNames _requiredConnectionStrings = RequiredSutNames.ConnectionStrings();
     private string? _defaultChannel;
 
     internal LaminaBuilder(IConfigurationRoot configuration)
@@ -95,6 +96,16 @@ public sealed class LaminaBuilder
         return this;
     }
 
+    /// <summary>
+    /// Declares that the suite uses the SUT connection string <paramref name="name"/>, such as <c>kafka</c>. The run fails at
+    /// start-up, before readiness, when the started SUT doesn't have it. Extension packages call it for the resources they use.
+    /// </summary>
+    public LaminaBuilder RequireConnectionString(string name)
+    {
+        _requiredConnectionStrings.Add(name);
+        return this;
+    }
+
     internal async Task<LaminaRun> StartAsync(CancellationToken cancellationToken)
     {
         var channels = new ChannelSet(
@@ -111,6 +122,7 @@ public sealed class LaminaBuilder
             system = await provider.StartAsync(cancellationToken).ConfigureAwait(false);
             accessor.Sut = system;
             _requiredEndpoints.Check(providerName, system, services);
+            _requiredConnectionStrings.Check(providerName, system, services);
             await system.WaitUntilReadyAsync(cancellationToken).ConfigureAwait(false);
             var startLine = RunDiagnostics.StartLine(providerName, system, TimeProvider.System.GetElapsedTime(started));
             foreach (var hook in services.GetServices<IRunStartHook>())

@@ -24,11 +24,5 @@ public sealed class CorrelationTests
         return (await client.GetFromJsonAsync<Echo>("api/books", TestContext.Current.CancellationToken)).ShouldNotBeNull();
     }
 
-    // W3C baggage allows whitespace around '=' and ',', so it's parsed, never compared as a string. See docs/spikes/s2-correlation.md.
-    private static List<KeyValuePair<string, string>> Baggage(Echo echo) =>
-        echo.Baggage
-            .SelectMany(header => (header ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Select(member => member.Split('=', 2, StringSplitOptions.TrimEntries))
-            .Select(pair => new KeyValuePair<string, string>(Uri.UnescapeDataString(pair[0]), Uri.UnescapeDataString(pair[1])))
-            .ToList();
+    private static IReadOnlyList<KeyValuePair<string, string?>> Baggage(Echo echo) => LaminaBaggage.Parse(echo.Baggage);
 }

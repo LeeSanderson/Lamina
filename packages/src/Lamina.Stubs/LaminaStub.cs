@@ -11,9 +11,6 @@ namespace Lamina.Stubs;
 /// </summary>
 public abstract class LaminaStub : IAsyncDisposable
 {
-    // The same baggage key Lamina.Drivers.Http puts on a spec's requests.
-    private const string TestIdBaggageKey = "lamina.test";
-
     private readonly Lock _gate = new();
     private readonly List<string> _ruleIds = [];
     private SpecScope? _scope;
@@ -114,7 +111,7 @@ public abstract class LaminaStub : IAsyncDisposable
         using var content = JsonContent.Create(body);
 
         // HttpClient's diagnostics handler writes the current Activity's baggage as the W3C baggage header.
-        using (new Activity("Lamina.Spec").SetBaggage(TestIdBaggageKey, TestId).Start())
+        using (new Activity("Lamina.Spec").SetBaggage(LaminaBaggage.TestIdKey, TestId).Start())
         {
             using var response = await Http.PostAsync(target, content).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
