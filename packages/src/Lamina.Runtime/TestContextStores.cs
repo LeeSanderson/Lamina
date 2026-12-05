@@ -13,14 +13,15 @@ internal static class TestContextStores
 
     internal static string? CurrentTestId() => Baggage.Current.GetBaggage(TestIdKey) ?? Activity.Current?.GetBaggageItem(TestIdKey);
 
-    internal static IDisposable Enter(string testId, ILogger? logger)
+    // A null test ID clears the context, so work with none never inherits the context it runs inside.
+    internal static IDisposable Enter(string? testId, ILogger? logger)
     {
         var previousBaggage = Baggage.Current;
         var activity = Activity.Current;
         var previousActivityTestId = activity?.GetBaggageItem(TestIdKey);
-        Baggage.Current = previousBaggage.SetBaggage(TestIdKey, testId);
+        Baggage.Current = testId is null ? previousBaggage.RemoveBaggage(TestIdKey) : previousBaggage.SetBaggage(TestIdKey, testId);
         activity?.SetBaggage(TestIdKey, testId);
-        var logScope = logger?.BeginScope(new TestIdLogScope(testId));
+        var logScope = testId is null ? null : logger?.BeginScope(new TestIdLogScope(testId));
         return new Entered(previousBaggage, activity, previousActivityTestId, logScope);
     }
 
