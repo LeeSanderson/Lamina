@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Folio.Catalogue\Folio.Catalogue.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Folio.Customers\Folio.Customers.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Folio.Fulfilment\Folio.Fulfilment.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Folio.Ordering\Folio.Ordering.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Folio.Payments\Folio.Payments.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Folio.WebBff\Folio.WebBff.csproj" ReferenceOutputAssembly="false" />

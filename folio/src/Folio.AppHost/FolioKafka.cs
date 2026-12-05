@@ -10,7 +10,7 @@ internal static class FolioKafka
 
     // The topics, created before any service that waits for the broker starts. Literal names, not Folio.Events: the acceptance
     // suites reference this AppHost, and they must never see Folio.Events. One partition each, keyed by order ID.
-    private static readonly string[] Topics = ["folio.commerce.orders"];
+    private static readonly string[] Topics = ["folio.commerce.orders", "folio.fulfilment.shipments"];
 
     // apache/kafka ignores its built-in KRaft defaults once any KAFKA_ variable is set, and Aspire's AddKafka sets the listeners,
     // so the node settings go here too (docs/spikes/skeleton.md). Auto-create stays on, since Aspire's health check produces to its

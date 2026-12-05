@@ -2,6 +2,8 @@ using Folio.AppHost;
 
 const string healthPath = "/health";
 const int catalogueHostPort = 5181;
+const int paymentProviderPort = 5185;
+const int carrierPort = 5188;
 
 var builder = DistributedApplication.CreateBuilder(args);
 FolioProfile.EnsureSupported(builder.Configuration);
@@ -9,30 +11,39 @@ var units = FolioUnits.From(builder.Configuration);
 
 var kafka = units.NeedKafka ? builder.AddFolioKafka("kafka") : null;
 
+// Every unit's services share this server, and each pools up to 100 connections. Postgres's default of 100 runs out when an
+// acceptance suite runs 50 copies of each spec at once ("53300: sorry, too many clients already").
+var postgres = builder.AddPostgres("postgres")
+    .WithArgs("-c", "max_connections=500");
+
 if (units.Has(FolioUnits.Commerce))
 {
-    var commerce = AddCommerce(builder, kafka!);
+    var commerce = AddCommerce(builder, postgres, kafka!);
     if (units.Has(FolioUnits.Edge))
     {
         AddEdge(builder, commerce);
     }
 }
 
+if (units.Has(FolioUnits.Fulfilment))
+{
+    AddFulfilment(builder, postgres, kafka!);
+}
+
 await builder.Build().RunAsync();
 
-static CommerceServices AddCommerce(IDistributedApplicationBuilder builder, IResourceBuilder<KafkaServerResource> kafka)
+static CommerceServices AddCommerce(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<PostgresServerResource> postgres,
+    IResourceBuilder<KafkaServerResource> kafka)
 {
-    // Four services share this server, and each pools up to 100 connections. Postgres's default of 100 runs out when the
-    // acceptance suite runs 50 copies of each spec at once ("53300: sorry, too many clients already").
-    var postgres = builder.AddPostgres("postgres")
-        .WithArgs("-c", "max_connections=500");
     var catalogueDb = postgres.AddDatabase("catalogue-db");
     var customersDb = postgres.AddDatabase("customers-db");
     var orderingDb = postgres.AddDatabase("ordering-db");
     var paymentsDb = postgres.AddDatabase("payments-db");
 
     var catalogueCache = builder.AddFolioRedis("catalogue-cache");
-    var paymentProvider = builder.AddPaymentProviderStub("payment-provider");
+    var paymentProvider = builder.AddWireMockStub("payment-provider", paymentProviderPort);
 
     // Pinned so the suites' committed Deployed settings can name it: the publisher's webhook goes straight to Catalogue.
     var catalogue = builder.AddDotnetProject("catalogue", "../Folio.Catalogue")
@@ -89,6 +100,27 @@ static void AddEdge(IDistributedApplicationBuilder builder, CommerceServices com
         .WithReference(commerce.Ordering)
         .WaitFor(commerce.Ordering)
         .WithSignInThrough(identity)
+        .WithLaminaRuntime()
+        .WithHttpHealthCheck(healthPath);
+}
+
+static void AddFulfilment(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<PostgresServerResource> postgres,
+    IResourceBuilder<KafkaServerResource> kafka)
+{
+    var fulfilmentDb = postgres.AddDatabase("fulfilment-db");
+    var carrier = builder.AddWireMockStub("carrier", carrierPort);
+
+    builder.AddDotnetProject("fulfilment", "../Folio.Fulfilment")
+        .WithReference(fulfilmentDb)
+        .WaitFor(fulfilmentDb)
+        .WithReference(carrier.GetEndpoint("http"))
+        .WaitFor(carrier)
+        .WithReference(kafka)
+        .WaitFor(kafka)
+        .WithEnvironment("Carrier__Booking__FirstBackOff", builder.Configuration["Acceptance:CarrierBookingFirstBackOff"])
+        .WithEnvironment("Carrier__Booking__MaxBackOff", builder.Configuration["Acceptance:CarrierBookingMaxBackOff"])
         .WithLaminaRuntime()
         .WithHttpHealthCheck(healthPath);
 }

@@ -42,6 +42,15 @@ public sealed class ProviderServer : IAsyncDisposable
         return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
+    public async Task<HttpStatusCode> CreatePaymentForPayerAsync(string email)
+    {
+        using var response = await _http.PostAsJsonAsync(
+            new Uri(Url, "payments"),
+            new { amount = 999, currency = "GBP", cardToken = "visa", payer = new { email, name = "A Payer" } },
+            TestContext.Current.CancellationToken);
+        return response.StatusCode;
+    }
+
     // Sends any request, as the SUT would, optionally carrying a W3C baggage header. WireMock journals it whether or not a rule matches.
     public async Task SendAsync(HttpMethod method, string pathAndQuery, object? body, string? baggage)
     {
