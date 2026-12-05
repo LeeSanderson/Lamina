@@ -40,6 +40,10 @@ _Avoid_: channel DSL, behaviour DSL
 A DSL pinned to the default channel, whatever the spec's channel: it puts the system into the state a spec starts from, and may check outcomes the spec's channel needn't show. It acts as its own arranging user, never as the actor the spec signed in as.
 _Avoid_: setup DSL, fixture DSL, pinned DSL
 
+**External-party DSL**:
+A DSL that speaks as a system outside the system under test, such as a publisher or another deployable unit, sending it what that party would send. It belongs to no channel, because the outside party never uses one.
+_Avoid_: upstream DSL, stub DSL
+
 **Arrangement pinning**:
 Running every step of an arrangement DSL through the default channel, so setup stays fast and the spec's channel is spent only on the behaviour under test.
 _Avoid_: channel override
