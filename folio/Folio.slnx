@@ -5,6 +5,7 @@
     <Project Path="src/Folio.Customers/Folio.Customers.csproj" />
     <Project Path="src/Folio.Events/Folio.Events.csproj" />
     <Project Path="src/Folio.Fulfilment/Folio.Fulfilment.csproj" />
+    <Project Path="src/Folio.Notifications/Folio.Notifications.csproj" />
     <Project Path="src/Folio.Ordering/Folio.Ordering.csproj" />
     <Project Path="src/Folio.Payments/Folio.Payments.csproj" />
     <Project Path="src/Folio.ServiceDefaults/Folio.ServiceDefaults.csproj" />
@@ -25,6 +26,7 @@
   <Folder Name="/tests/unit/">
     <Project Path="../packages/src/Lamina.Analyzers/Lamina.Analyzers.csproj" />
     <Project Path="tests/unit/Folio.Fulfilment.Tests/Folio.Fulfilment.Tests.csproj" />
+    <Project Path="tests/unit/Folio.Notifications.Tests/Folio.Notifications.Tests.csproj" />
     <Project Path="tests/unit/Folio.Payments.Tests/Folio.Payments.Tests.csproj" />
     <Project Path="tests/unit/Folio.WebBff.Tests/Folio.WebBff.Tests.csproj" />
   </Folder>

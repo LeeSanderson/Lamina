@@ -23,6 +23,18 @@ public sealed class Shipment
 
     internal Booking Booking => new(OrderId, CustomerEmail, Items);
 
+    // False unless the carrier has booked it: a collection can only follow a booking. Collecting again changes nothing.
+    internal bool Collect()
+    {
+        if (Status is not (ShipmentStatus.Booked or ShipmentStatus.Collected))
+        {
+            return false;
+        }
+
+        Status = ShipmentStatus.Collected;
+        return true;
+    }
+
     internal void Record(CarrierReply reply)
     {
         switch (reply.Answer)

@@ -184,7 +184,7 @@ jobs:
             units: commerce,edge
           - suite: fulfilment
             specs: folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Specs
-            units: fulfilment
+            units: fulfilment,notifications
     name: acceptance-deployed (${{ matrix.suite }})
     env:
       TEST_RESULTS: ${{ github.workspace }}/test-results

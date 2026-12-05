@@ -24,6 +24,7 @@ public sealed class FulfilmentDbContext(DbContextOptions<FulfilmentDbContext> op
         shipment.Property(s => s.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(EnumMaxLength);
         shipment.HasIndex(s => s.Status);
         shipment.Property(s => s.CarrierShipmentId).HasColumnName("carrier_shipment_id").HasMaxLength(TextMaxLength);
+        shipment.HasIndex(s => s.CarrierShipmentId);
         shipment.Property(s => s.TrackingReference).HasColumnName("tracking_reference").HasMaxLength(TextMaxLength);
         shipment.Property(s => s.TestContext).HasColumnName("test_context").HasMaxLength(BaggageMaxLength);
         shipment.Property(s => s.CreatedAt).HasColumnName("created_at");

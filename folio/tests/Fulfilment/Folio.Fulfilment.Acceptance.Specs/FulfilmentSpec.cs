@@ -10,4 +10,6 @@ public abstract class FulfilmentSpec : LaminaSpec<FulfilmentSuite>
     protected ShipmentsDsl Shipments => Dsl<ShipmentsDsl>();
 
     protected CarrierDsl Carrier => Dsl<CarrierDsl>();
+
+    protected EmailDsl Email => Dsl<EmailDsl>();
 }
