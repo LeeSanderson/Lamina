@@ -1,0 +1,90 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Security.Claims;
+using Folio.ServiceDefaults;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Folio.WebBff.Tests;
+
+public sealed class OrderingClientTests : IAsyncDisposable
+{
+    private readonly FakeOrdering _ordering = new();
+    private readonly WebApplication _app;
+
+    public OrderingClientTests()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["Clients:Catalogue"] = "http://catalogue",
+            ["Clients:Ordering"] = "http://ordering",
+        });
+        builder.AddServiceDefaults();
+        builder.AddFolioServiceClients();
+        builder.Services.AddHttpClient<OrderingClient>().ConfigurePrimaryHttpMessageHandler(() => _ordering);
+        _app = builder.Build();
+        _app.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(BffAuthentication.SubjectClaim, "chris"), new Claim(BffAuthentication.EmailClaim, "chris@folio.test")],
+                authenticationType: "test")),
+        };
+    }
+
+    [Fact]
+    public async Task APlacementOrderingFailsIsNotRetriedSoItCannotPlaceASecondOrder()
+    {
+        _ordering.Answers.Enqueue(HttpStatusCode.ServiceUnavailable);
+        _ordering.Answers.Enqueue(HttpStatusCode.Created);
+
+        using var response = await Client().PlaceOrderAsync(new PlaceOrderRequest(Guid.NewGuid(), 1, "visa"), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        _ordering.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ARetriedReadNamesTheUserOnce()
+    {
+        _ordering.Answers.Enqueue(HttpStatusCode.ServiceUnavailable);
+        _ordering.Answers.Enqueue(HttpStatusCode.OK);
+
+        using var response = await Client().GetOrderAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        _ordering.Requests.Select(r => r.Subject).ShouldBe([["chris"], ["chris"]]);
+        _ordering.Requests.Select(r => r.Email).ShouldBe([["chris@folio.test"], ["chris@folio.test"]]);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        _ordering.Dispose();
+    }
+
+    private OrderingClient Client() => _app.Services.GetRequiredService<OrderingClient>();
+
+    private sealed class FakeOrdering : HttpMessageHandler
+    {
+        private readonly ConcurrentQueue<(string[] Subject, string[] Email)> _requests = new();
+
+        internal ConcurrentQueue<HttpStatusCode> Answers { get; } = new();
+
+        internal IReadOnlyList<(string[] Subject, string[] Email)> Requests => [.. _requests];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            _requests.Enqueue((Values(request, FolioServiceClients.SubjectHeader), Values(request, FolioServiceClients.CustomerEmailHeader)));
+            return Task.FromResult(new HttpResponseMessage(Answers.TryDequeue(out var status) ? status : HttpStatusCode.OK)
+            {
+                Content = new StringContent("{}"),
+            });
+        }
+
+        private static string[] Values(HttpRequestMessage request, string header) =>
+            request.Headers.TryGetValues(header, out var values) ? [.. values] : [];
+    }
+}
