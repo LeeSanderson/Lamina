@@ -8,7 +8,6 @@ public abstract class FulfilmentSpecs : FolioSpec
     [Fact]
     public async Task PlacingAnOrderEmitsOrderCompletedWithTheRightTotal()
     {
-        await Shopping.AsStaff("Sam");
         await Catalogue.AddBook(ABook("Dune").WithPrice(12.50m));
 
         await Shopping.AsCustomer("Chris");
