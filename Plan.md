@@ -93,11 +93,18 @@ The gap Lamina fills: **nothing composes these into the four layers, and nothing
 | **Capability** | The interface a DSL needs from a driver, such as `IShoppingDriver`. One capability has one driver per channel. |
 | **Channel** | A route into the system: `api`, `web`, `mobile`, or any name a team defines. |
 | **Default channel** | The fastest channel, used for arrangement and for capabilities that have no driver on the current channel. |
-| **Actor DSL / arrangement DSL** | An actor DSL follows the spec's channel. An arrangement DSL is pinned to the default channel, so setup is always fast. |
+| **Actor DSL / arrangement DSL** | An actor DSL follows the spec's channel. An arrangement DSL is pinned to the default channel, so setup is always fast. A domain area with both setup and behaviour under test is split into one of each. |
+| **Arranging user** | The privileged user an arrangement DSL signs in as, separate from the actor the spec signed in as. |
+| **External-party DSL** | A DSL that speaks for a party on the far side of a boundary (the payment provider, the publisher, the Commerce unit seen from Fulfilment). It has no channel and isn't pinned. |
+| **Layer** | Spec, DSL or driver, set per project with `LaminaLayer` so the analyzers can enforce the layer rules. |
 | **Spec scope** | Lamina's per-test context: test ID, aliases, remembered state, a DI scope. Called `SpecScope` to avoid clashing with frameworks' `TestContext`. |
 | **Alias** | A test-unique version of a name: `"Dune"` becomes `"Dune-k3f9"`. |
 | **Test ID** | A short random ID per spec run. It's the alias suffix and the correlation key. |
 | **Correlation** | Carrying the test ID (and time offset) through every hop of the system as W3C baggage, so logs, traces and stub journals can be filtered by test. |
+| **Test context** | The test ID (and, from phase 3, the time offset) as a SUT process holds it while handling one piece of work. |
+| **Context carry** | Capturing the test context with a work item and restoring it when the work runs later, on another thread or after a restart. |
+| **Runtime check** | The opt-in run-start probe that proves correlation reaches each named SUT endpoint. |
+| **Failure evidence** | Files and text attached to a failing spec: browser traces, screenshots, page URLs, stub journals. |
 | **External system stub** | A stand-in for a third party (or for a service outside the current bounded context), controlled by the suite. |
 | **System under test (SUT) provider** | The code that starts or locates the deployed system and reports its endpoints. |
 | **Runtime packages** | Optional Lamina packages referenced by the SUT's own services. Inert unless enabled. |
@@ -145,19 +152,19 @@ Twenty-three packages in total. Version 1 (end of phase 3) needs sixteen of them
 
 | Package | Layer | Purpose | Phase |
 |---|---|---|---|
-| `Lamina` | core | Spec scope, aliases, remembered state, channel model, driver resolution, `Eventually`, correlation context, test-infrastructure DI host | 1 |
+| `Lamina` | core | Spec scope, aliases, remembered state, channel model, driver resolution, `Eventually`, correlation context, test-infrastructure DI host; the runtime check, the failure evidence hook and `LaminaBaggage` (phase 2) | 1 |
 | `Lamina.XunitV3` | 1 | Adapter plus channel source generator for xUnit v3 | 1 |
 | `Lamina.TUnit` | 1 | Adapter plus generator for TUnit | 4 |
 | `Lamina.NUnit` | 1 | Adapter plus generator for NUnit | 4 |
 | `Lamina.Reqnroll` | 1 | Use Lamina DSLs and scopes from Reqnroll step definitions | 4 |
 | `Lamina.Dsl` | 2 | DSL base types, arrangement pinning (phase 2), built-in `TimeDsl` (phase 3) | 1 |
-| `Lamina.Drivers.Http` | 3 | `HttpClient` set up with correlation, endpoint lookup, ProblemDetails helpers, test JWT minting | 1 |
-| `Lamina.Drivers.Playwright` | 3 | Browser lifecycle, correlation on browser traffic, trace capture on failure | 2 |
+| `Lamina.Drivers.Http` | 3 | `HttpClient` set up with correlation, endpoint lookup, ProblemDetails helpers, a cookie-jar session per user (phase 2). Test JWT minting in phase 1 only | 1 |
+| `Lamina.Drivers.Playwright` | 3 | One browser per run, a context per signed-in actor, correlation on browser traffic, trace, screenshot and URL as failure evidence | 2 |
 | `Lamina.Drivers.Appium` | 3 | Device session pool, correlation via launch arguments | 4 |
-| `Lamina.Drivers.Kafka` | 3 | Publish with headers and historic timestamps; probe for emitted events by correlation | 2 |
+| `Lamina.Drivers.Kafka` | 3 | Publish with correlation and a historic `occurred-at` header; probe for emitted events by correlation | 2 |
 | `Lamina.Stubs` | 3 | External system stub abstraction: alias-keyed rules, per-test journals, fault injection | 1 |
 | `Lamina.Stubs.WireMock` | 3 | `Lamina.Stubs` over WireMock.Net (container or in-process) | 1 |
-| `Lamina.Stubs.Oidc` | 3 | Minimal fake OpenID Connect issuer for aliased users and roles | 2 |
+| `Lamina.Stubs.Oidc` | 3 | Thin client for a minimal OpenID Connect issuer (`Lamina.Stubs.Oidc.Issuer`, shipped as a container image): pre-arranged sign-ins for aliased users and roles | 2 |
 | `Lamina.Sut.Aspire` | 4 | Start the SUT from an Aspire AppHost in an acceptance profile | 1 |
 | `Lamina.Sut.Deployed` | 4 | Use an already-deployed SUT from configuration (the pipeline case) | 1 |
 | `Lamina.Sut.Compose` | 4 | Start the SUT with Docker Compose | 5 |
@@ -165,7 +172,7 @@ Twenty-three packages in total. Version 1 (end of phase 3) needs sixteen of them
 | `Lamina.Runtime.AspNetCore` | SUT | Middleware, admin endpoints, cookie-to-baggage bridge | 2 |
 | `Lamina.Runtime.Kafka` | SUT | Restore baggage from Kafka headers in consumers; opt-in producer inject | 2 |
 | `Lamina.Runtime.Jobs` | SUT | Trigger scheduled jobs with an effective date; scheduler on `TimeProvider` | 3 |
-| `Lamina.Analyzers` | build | Layering, sleep and wall-clock rules | 2 |
+| `Lamina.Analyzers` | build | Layering, sleep and wall-clock rules; flows to consumers through `Lamina` and `Lamina.Runtime` | 2 |
 | `Lamina.Templates` | build | `dotnet new` templates for a suite and for runtime wiring | 4 |
 | `Lamina.Tool` | tooling | `lamina` command: lanes, shards, flake tracking, doctor | 4 |
 
@@ -201,7 +208,7 @@ public sealed class Aliases
 
 **Channels and driver resolution.** Channels are strings with typed constants the team declares. A capability resolves to the driver registered for the current channel; if there is none, it falls back to the default channel and records that in the test output, so "this spec silently ran on API" can't happen unnoticed. `AddDriver<TCapability, TDriver>(channel)` registers the driver as a keyed scoped service (the key is the channel), plus an un-keyed factory for the capability that reads the spec scope's channel and falls back to the default channel ([Spec-side wiring](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/20)).
 
-**`Eventually`.** Lamina's own polling helper, built into core with no third-party dependency. Lamina's packages use it wherever they wait (stub journals, and later the Kafka probe). DSLs and drivers are encouraged to use it, not required to. It's a scoped service that gets the spec scope by injection, with no `AsyncLocal`. `LaminaDsl` exposes it as a `protected Eventually Eventually` property, and a driver or stub that must wait injects it.
+**`Eventually`.** Lamina's own polling helper, built into core with no third-party dependency. Lamina's packages use it wherever they wait (stub journals, the Kafka probe). DSLs and drivers are encouraged to use it, not required to. It's a scoped service that gets the spec scope by injection, with no `AsyncLocal`. `LaminaDsl` exposes it as a `protected Eventually Eventually` property, and a driver or stub that must wait injects it.
 
 ```csharp
 // Predicate shape
@@ -243,8 +250,9 @@ See [Eventually and failure diagnostics](https://gh.ali360.cloudns.ch/LeeSanders
 public sealed class FolioSuite : LaminaSuite
 {
     protected override void Configure(LaminaBuilder b) => b
-        .UseSut(sut => sut.Aspire<Projects.Folio_AppHost>("--Profile", "acceptance")
+        .UseSut(sut => sut.Aspire<Projects.Folio_AppHost>("--Profile", "acceptance", "--Units", "commerce,edge")
                           .OrDeployed())
+        .ExpectRuntime("web-bff", "payments")    // phase 2 runtime check (§6.7)
         .AddChannel(FolioChannels.Api, isDefault: true)
         .AddChannel(FolioChannels.Web)
         .AddChannel(FolioChannels.Mobile, lane: "mobile")
@@ -258,6 +266,8 @@ public sealed class FolioSuite : LaminaSuite
 ```
 
 Built on `Microsoft.Extensions.DependencyInjection` and `Microsoft.Extensions.Configuration`, nothing more. The suite is the one type in the Specs project that names drivers; the phase 2 layering analyzer exempts `LaminaSuite` subclasses.
+
+**Failure evidence** (phase 2). Core defines `IFailureEvidence` (`Task CollectAsync(IEvidenceSink sink)`) and `IEvidenceSink` (`AddFile(name, bytes, contentType)`, `AddText(name, value)`), still with no test-framework types. A source enlists itself in the spec scope only when it has something to report, so collecting never builds services the spec didn't use: a Playwright session enlists when it opens its first context, and every registered stub enlists. A source that throws adds a line to the footer instead of hiding the spec's own failure. The adapter supplies the sink (§6.2). See [Playwright driver and web channel wiring](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/62).
 
 **Suite configuration.** Every `Lamina:*` key comes from the Specs project's `appsettings.json`, then a git-ignored `appsettings.local.json`, then environment variables (`Lamina__Sut__Provider=deployed`). Later sources override earlier ones ([SUT providers: Aspire and Deployed](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/23)).
 
@@ -274,6 +284,7 @@ Each adapter does three things:
 - **Run.** `LaminaFixture<TSuite>` is an assembly fixture, registered once with `[assembly: AssemblyFixture(typeof(LaminaFixture<FolioSuite>))]`. It builds the container and starts or locates the SUT (§6.7).
 - **Spec scope.** `LaminaSpec<TSuite> : IAsyncLifetime` is the base of every spec class (`FolioSpec : LaminaSpec<FolioSuite>`). It creates the scope in `InitializeAsync` and disposes it in `DisposeAsync`. The constructor can't create it, because xUnit's `GetFixture` is async, so a spec mustn't use DSLs from its constructor; the scope accessor throws and says why.
 - **Diagnostics.** `DisposeAsync` writes a footer to the test output on every run: the test ID, the channel, the aliases and any driver-fallback notes. If the test failed, it also throws that footer as an exception, which joins the test's failures, so the footer is in the message for **any** failure: `Eventually`, a plain assertion, or anything else. Accepted cost: xUnit reports an `AggregateException`, so each message appears twice. A custom test framework would avoid that, and was rejected.
+- **Failure evidence** (phase 2). When xUnit's `TestState` is Failed, `DisposeAsync` runs the enlisted evidence sources, then writes the footer, then disposes the scope (which closes browser contexts and discards passing specs' traces). The sink calls `TestContext.Current.AddAttachment` and also writes each file under `Lamina:Evidence:Path` (default `TestResults/lamina` under the test project's working directory), one folder per spec named `<test id>/`, because under xUnit's native runner TRX attachments otherwise land in the system temp folder `[spike]`. A web failure adds the current actor's page URL to the footer (`· page: /orders/…`). See [Playwright for .NET on xUnit v3](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/52) and [Playwright driver and web channel wiring](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/62).
 - **Repeat.** A run-level setting, `Lamina:Repeat=N`, off by default, expands each spec at discovery into N cases named `<spec name> [copy k/N]`. Each copy has its own test ID and spec scope, and traits carry over. It proves phase 1's 50-copy criterion (§10).
 
 The spec author writes:
@@ -312,11 +323,17 @@ Small on purpose. DSL methods have no optional parameters (S2360 stays on). The 
 
 - `LaminaDsl` base class: `Alias`, `Remember` and `Recall`, and the `Eventually` property (§6.1).
 - DSLs take their capabilities by primary-constructor injection. `AddDslsFromAssemblyOf<T>()` registers each one as scoped, builds it with `ActivatorUtilities` and then attaches the spec scope, so team DSLs never pass the scope to a base constructor. A DSL over a stub takes the team's typed stub directly: stubs don't vary by channel, so they aren't capabilities.
-- `[ArrangementDsl]`: pins every capability the DSL resolves to the default channel. **Phase 2**, when a second channel can test it.
+- `[ArrangementDsl]` (phase 2) pins a whole DSL to the default channel ([Arrangement pinning](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/56)):
+  - A spec tells arrangement from behaviour by which DSL a step calls. A domain area with both kinds of step is **split** into an arrangement DSL (setup, plus checks the spec's channel needn't make) and an actor DSL that follows the channel. In Folio, catalogue setup and `ConfirmStock` stay in the pinned `CatalogueDsl`, and C8's staff price override is the actor DSL `PricingDsl`. Rejected: pinning per capability (the spec can't see which steps are pinned) and a per-spec opt-out (every spec has to think about channels).
+  - When Lamina builds an `[ArrangementDsl]`, each constructor parameter whose type is a registered capability resolves to the default channel's keyed driver, bypassing the fallback. Other parameters (typed stubs, services) resolve as usual. On the default channel the attribute changes nothing, and a DSL over stubs only needs none.
+  - A pinned capability with no driver on the default channel fails the run at start, before readiness, naming the DSL, the capability and the channel.
+  - The pin always targets the default channel; there's no channel argument. Pinned resolutions add no footer note; fallback notes stay for actor DSLs.
+  - Arrangement signs in as its own **arranging user**, never as the spec's actor, so `Shopping.AsStaff(...)` before `Catalogue.AddBook(...)` disappears from specs. On the default channel, pinned and actor DSLs share scoped driver instances, so the arrangement's session must not overwrite the actor's. In Folio, each spec gets an arranging user `arranger` with role `staff` and its own cookie-jar session, signed in lazily on the arrangement DSL's first call ([Identity in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/60)).
+- **External-party DSLs** (phase 2) speak for a party on the far side of a boundary: `PaymentProvider`, `Publisher.ChangesPrice(...)`, `Fulfilment.ConfirmOrderReceived(...)` in the Commerce suite, `Commerce.CompletesOrder(...)` in the Fulfilment suite. They have no channel and aren't pinned. One over a stub takes the typed stub. One over Kafka or a plain HTTP push takes an interface declared in the suite's Dsl project (`IOrderEventsProbe`, `IOrderEventsFeed`, `IPublisherFeed`) whose methods take domain arguments and return small DSL-side types, never wire records. The Drivers project implements it and registers it as a plain scoped service, not keyed by channel. That avoids a Dsl→Drivers reference and keeps `Lamina.Drivers.*` out of DSL projects (LAM001). See [Lamina.Drivers.Kafka API](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/63) and [Sharing code between the Commerce and Fulfilment suites](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/69).
 - `TimeDsl`, the built-in, domain-neutral time vocabulary: `time.Is(date)`, `time.Advance(TimeSpan)`, `time.MoveTo(DateTimeOffset)`. What it does depends on the spec's temporal strategy (§6.6).
 
 ```csharp
-[ArrangementDsl]   // from phase 2
+[ArrangementDsl]
 public sealed class CatalogueDsl(ICatalogueDriver driver) : LaminaDsl
 {
     public Task AddBook(string title) => AddBook(new BookBuilder(title));
@@ -336,30 +353,37 @@ await Catalogue.AddBook(ABook("Dune").WithStock(1));
 
 ### 6.4 Drivers
 
-**`Lamina.Drivers.Http`.** Gives drivers `HttpClient`s that are named by SUT endpoint, add the correlation baggage to every request, and use the configured timeout multiplier. Includes ProblemDetails parsing and JSON helpers. This package is thin, because .NET 10's default propagator already speaks W3C baggage `[official docs]`. It also mints test JWTs: a small helper signs a token with a subject and roles using a test signing key from suite configuration, through Microsoft.IdentityModel.JsonWebTokens (MIT). Folio's api driver uses it in phase 1, and `Lamina.Stubs.Oidc` replaces it in Folio from phase 2 ([Folio Commerce behaviour for C1–C3](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/16), [Package test strategy](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/25)).
+**`Lamina.Drivers.Http`.** Gives drivers `HttpClient`s that are named by SUT endpoint, add the correlation baggage to every request, and use the configured timeout multiplier. Includes ProblemDetails parsing and JSON helpers. This package is thin, because .NET 10's default propagator already speaks W3C baggage `[official docs]`. In phase 1 it also minted test JWTs (`TestJwt`) for Folio's api driver. Phase 2 deletes `TestJwt` and its tests: the api driver signs in through the real code flow instead ([Identity in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/60)). Phase 2 adds a cookie-jar session: an `HttpClient` with a cookie container per user, whose requests carry the extra baggage entry `lamina.user=<alias>` that pre-arranged sign-ins key on (§6.5).
 
-**`Lamina.Drivers.Playwright`.**
+**`Lamina.Drivers.Playwright`** (phase 2; [Playwright for .NET on xUnit v3](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/52), [Playwright driver and web channel wiring](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/62)). It uses `Microsoft.Playwright` (MIT) directly, not its xUnit v3 base classes, which pool one browser per running test, close a browser after any failure and can't be mixed with `LaminaSpec` `[spike]`.
 
-- One browser per worker, one browser context per spec.
-- Correlation on all browser traffic, by two routes: extra HTTP headers on the context, plus a `lamina-test` cookie. The cookie survives navigation, WebSocket handshakes and server-side rendering paths where headers get lost. The runtime turns either into baggage.
-- On failure, attach the Playwright trace, a screenshot and the page URL.
-- `data-testid` selector helpers, so page objects stay inside the driver.
+- **Browser.** One Chromium browser per run, a run-level service launched the first time a context is needed, so a run of only api specs never starts it. No pool, no launch at run start; "one browser per worker" has no meaning on xUnit v3. If the browser isn't installed, the launch fails with one message giving the `playwright.ps1 install` command; Lamina never installs browsers. Chromium only in phase 2.
+- **Contexts.** One browser context per signed-in actor, not per spec, because each actor's sign-in carries its own `lamina.user` and C8 has two actors. The latest context is the current actor; earlier ones stay open until the spec scope is disposed. A context costs 6–16 ms `[spike]`.
+- **Correlation**, by two routes. Extra HTTP headers on every context: `baggage: lamina.test=<id>,lamina.user=<alias>`. And a `lamina-test` cookie, set with `AddCookiesAsync` on the origin of the context's base endpoint before the first navigation, which covers older branded Chrome and requests to another origin, where a `baggage` header would trigger a CORS preflight. On bundled Chromium the headers reach page loads, `fetch` and WebSocket handshakes `[spike]`. The runtime turns either into baggage.
+- **API.** `builder.AddPlaywright()` registers the browser and a scoped `BrowserSessions`. `BrowserSessions.OpenAsync(endpoint, user)` returns a plain Playwright `IPage` after creating a context whose base URL is the endpoint, adding the headers and cookie, starting tracing, applying timeouts and enlisting as failure evidence. No wrapper over `IPage`, no page-object base class, and no selector helpers: Playwright's `GetByTestId` already uses `data-testid`, and page logic stays inside the driver by convention.
+- **Timeouts and headed runs.** Playwright's default action and navigation timeouts are scaled by `Lamina:TimeoutMultiplier`. `Lamina:Playwright:Headless` (default true) lets a developer watch a run.
+- **Failure evidence.** For each context: `trace-<alias>.zip` (screenshots, snapshots, sources), `screenshot-<alias>.png` of its current page, and the page URL. Tracing starts per context and the trace is saved only on failure; a passing spec's trace is discarded (about 10 ms) `[spike]`. There's no option to keep traces from passing specs.
 
 **`Lamina.Drivers.Appium`.** Session pool per device type. Passes the test ID as a launch argument that the app's acceptance build reads and forwards as baggage. Readiness checks for emulators.
 
-**`Lamina.Drivers.Kafka`.**
+**`Lamina.Drivers.Kafka`** (phase 2; [Kafka probe mechanics](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/54), [Lamina.Drivers.Kafka API](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/63)). Built on Confluent.Kafka 2.16.0, not the 4.4.0 alpha that shares its package ID.
 
-- `PublishAsync(topic, message, at: timestamp)` with correlation headers. Setting the Kafka timestamp and an `occurred-at` header is what makes **event backdating** work (§6.6).
-- `ExpectAsync<T>(topic, predicate)`: a probe that consumes from the topic and matches only messages carrying this spec's test ID, through `Eventually`.
+- **Registration.** `builder.AddKafka("kafka", k => k.Probe("folio.commerce.orders"))` names the SUT connection string (§6.7), declares the probe topics up front, and sets the JSON options and the `occurred-at` header name (default `occurred-at`). The connection string becomes required, and a declared topic that doesn't exist fails the run at start, naming the topic.
+- **One probe consumer per run.** A run-start hook takes the declared topics' end offsets with `QueryWatermarkOffsets`, assigns from them (manual `Assign`, random `group.id`, auto-commit off, `auto.offset.reset=earliest`) and starts a background loop. Never `Offset.End` or `latest`: both resolve lazily and lose messages produced straight after `[spike]`. The loop buffers every record by the `lamina.test` value in its `baggage` and counts records with no test ID per topic. A fatal reader error is kept and rethrown from every later `ExpectAsync`. One producer per run. Both are disposed when the run ends.
+- **`SutKafka`**, the scoped, one-per-spec service (named after `SutHttpClients`; Kafka isn't a channel, so it isn't a driver).
+- **`PublishAsync<T>(topic, key, message, headers?, at?)`**, plus a raw-bytes overload. System.Text.Json with the registered options. It writes a W3C `baggage` header with `lamina.test` only, no `traceparent` and no secret. `at:` sets only the `occurred-at` header (ISO 8601 `"O"`); Lamina never backdates the broker timestamp in phase 2, because backdated records are deleted at the next retention check `[spike]`. Other headers (Folio's `event-type`, `event-id`) come from the caller. `acks=all` with idempotence, awaiting the delivery report. Publishing to a probed topic throws, so spec-published records never match the spec's own probe.
+- **`ExpectAsync<T>(topic, match, within, because)`** returns `KafkaRecord<T>` (`Key`, `Value`, ordered `Headers` with `Header(name)`, `Partition`, `Offset`, `Timestamp`). It polls the spec's slice of the buffer through `Eventually`, filtering by test ID before deserialising (STJ by default, overridable per call). An undeclared topic throws at once, naming the fix. There's no `ExpectNone` and no assertion overload: `match` finds the record and the DSL asserts on it, so "never emitted" fails as a timeout and "wrong total" fails at once. Records that aren't a `T` don't match and are listed as such.
+- **Diagnostics.** On timeout, the failure lists every record on that topic for this test ID (key, headers, truncated value, why it didn't match), then one hint line when records have arrived with no `lamina.test` baggage: correlation may have been lost before produce (§6.8).
+- Specs never see it: Folio reaches it through external-party DSLs over interfaces (§6.3).
 
-**Reading baggage.** Anything in Lamina that reads the test ID or offset from baggage parses it as W3C baggage, never as a string: the format allows optional whitespace around `=` and `,`, and real propagators produce both spellings `[spike]`. This applies to the Kafka probe, stub journals, any stub rule keyed on baggage (none in phase 1, §6.5), and the readiness echo (§6.7).
+**Reading baggage.** Anything in Lamina that reads the test ID or offset from baggage parses it as W3C baggage, never as a string: the format allows optional whitespace around `=` and `,`, and real propagators produce both spellings `[spike]`. From phase 2 there's one parser: core's public `LaminaBaggage` holds the key and a W3C parse (the BCL `DistributedContextPropagator`, joining repeated `baggage` headers with `,`), used by `Drivers.Http`, `Stubs`, the Kafka probe and the runtime check. `Lamina.Runtime` keeps its own copy of the key, because a SUT never references the test-side core ([Lamina.Runtime correlation](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/57)).
 
 ### 6.5 External system stubs (`Lamina.Stubs`, `.WireMock`, `.Oidc`)
 
 The abstraction exists for three behaviours WireMock doesn't give on its own:
 
-1. **Alias-keyed rules.** A rule always matches on an aliased value in the request (a card token, a customer reference), so parallel specs never see each other's rules. A guard enforces it: every rule and journal query must contain the spec's test ID, which any alias does, or it throws at once and says why. In phase 1, rules never key on baggage: Folio's retry worker runs without baggage (there's no `Lamina.Runtime` yet), so a baggage key would miss C3's retry.
-2. **Per-test journals.** "What did the payment provider receive?" returns only this spec's requests. One request description serves both the rule's matcher and the journal query, so what was stubbed and what's asked can't drift apart. The journal is never cleaned: aliased keys keep specs apart.
+1. **Alias-keyed rules.** A rule always matches on an aliased value in the request (a card token, a customer reference), so parallel specs never see each other's rules. A guard enforces it: every rule and journal query must contain the spec's test ID, which any alias does, or it throws at once and says why. Rules never key on baggage, because principle 5 ("Black box first") says stubs must work against a SUT with no runtime. Folio's C3 retry worker, for one, still runs without baggage: it's a hop the runtime doesn't reach unless the SUT stores a snapshot ([Lamina.Runtime correlation](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/57)).
+2. **Per-test journals.** "What did the payment provider receive?" returns only this spec's requests. One request description serves both the rule's matcher and the journal query, so what was stubbed and what's asked can't drift apart. The journal is never cleaned: aliased keys keep specs apart. From phase 2 every registered stub (each `AddStub<T>`, not only those the spec touched) attaches its journal to a failing spec as `<resource>-journal.json` failure evidence (§6.1): the requests whose URL, body or `baggage` header contains the test ID, one server-side query per field, de-duplicated, oldest first. That's a diagnostic, not a rule, so reading baggage here doesn't break the rule above, and an uncorrelated request such as C3's retry still shows when its body holds an aliased value ([Playwright driver and web channel wiring](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/62)).
 3. **Per-test cleanup.** On dispose, a spec removes only the rules and scenarios it created, deleting its rules by their IDs in one call. An empty ID list is never sent, because an empty-bodied delete wipes every rule. Nothing global is ever reset.
 
 See [Stub abstraction over WireMock](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/22) and [WireMock.Net capabilities](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/19).
@@ -381,7 +405,13 @@ See [Stub abstraction over WireMock](https://gh.ali360.cloudns.ch/LeeSanderson/L
 
 **`Lamina.Stubs.WireMock`** pins the WireMock container image tag with `WithImageTag`. `WireMock.Net.Aspire` defaults to an unpinned `:latest` image, so start-up time and behaviour could change without a code change `[spike]`. The image also lags NuGet (`latest` was 2.30.0 when NuGet had 2.31.0) `[spike]`, so an integration test checks the admin client against the pinned image.
 
-**`Lamina.Stubs.Oidc`.** A minimal OpenID Connect issuer: discovery document, JWKS, token endpoint. Issues tokens for aliased users with given roles and claims. Also published as a container image so the AppHost can run it. Tokens are signed with a test key the acceptance profile trusts.
+**`Lamina.Stubs.Oidc`** (phase 2; [A minimal OIDC issuer for tests](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/53), [Identity in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/60)). Two parts, so no issuer dependency reaches users' test projects:
+
+- **`Lamina.Stubs.Oidc.Issuer`**, an ASP.NET Core host built from scratch on Microsoft.IdentityModel (MIT), shipped as a container image with no in-process mode. Duende IdentityServer is out: its licence forbids redistribution `[spike]`. OpenIddict (Apache-2.0) was the fallback and wasn't needed. In phase 2 Folio's AppHost runs the issuer from source with `AddProject`; publishing the image waits for phase 5. It supports discovery and JWKS; `/authorize` with code, S256 PKCE and `form_post`; `/token` with `authorization_code`; and `end_session` with `id_token_hint` and a checked `post_logout_redirect_uri`, keeping no server session. Tokens are signed with an RSA key generated in memory at start-up, which the SUT trusts through discovery and JWKS, so there's no shared key. It serves plain HTTP. Clients (`client_id`, secret, exact redirect URIs) are configured by the AppHost at start-up, never per test, and a mismatch fails with an error naming it. No refresh grant until phase 3.
+- **`Lamina.Stubs.Oidc`**, a thin client: `OidcStub : LaminaStub` drives the issuer's admin API with raw HTTP. The admin API needs the `Lamina-Secret` header (§6.8); the protocol endpoints stay open.
+- **Pre-arranged sign-in.** `OidcStub.WillSignIn(alias, roles, claims?)` registers `(testId, alias) → roles/claims`, under the usual alias guard and per-test cleanup. Each session (a Playwright context or a cookie-jar `HttpClient`) carries the extra baggage entry `lamina.user=<alias>`, and `/authorize` approves at once when the `(testId, user)` pair is registered, otherwise it shows an error page. No login UI and no SUT change. The id token carries `sub` and `name` (the alias), `email` (`<alias>@folio.test` by default) and one `role` claim per role; `claims` can override or add.
+- **Journal.** The issuer records its `/authorize` and `/token` attempts by test ID with their outcomes and serves them through the admin API, so `OidcStub` attaches `<resource>-journal.json` like any stub ([Phase 2 package test strategy](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/66)).
+- A test-only grant for real bearer APIs waits for phase 4 (Mobile BFF). The password grant is never offered `[spike]`.
 
 ### 6.6 Time and temporal isolation (`Lamina.Dsl` `TimeDsl`, `Lamina.Runtime`, `Lamina.Runtime.Jobs`)
 
@@ -390,7 +420,7 @@ Four strategies, from most to least preferred, matching the earlier analysis. A 
 | Strategy | How it works | Needs runtime? | Lane |
 |---|---|---|---|
 | **Effective-date operations** | The domain accepts historic data through real interfaces: imports, corrections, jobs run "as at" a date | Only `Runtime.Jobs` for job triggers | Parallel |
-| **Event backdating** | Publish upstream events with historic timestamps into the context's inputs | No | Parallel |
+| **Event backdating** | Publish upstream events with a historic `occurred-at` header into the context's inputs | No | Parallel |
 | **Per-test offset** | The spec's time offset travels as baggage; the SUT's `TimeProvider` applies it per request and per message | Yes | Parallel |
 | **Shared clock** | Move a global controllable clock | Yes | **Serial**, enforced |
 
@@ -402,9 +432,9 @@ Four strategies, from most to least preferred, matching the earlier analysis. A 
 
 - **Redis TTLs** expire on real time. Folio stores `fetchedAt` with cached values and checks freshness with `TimeProvider`. Never compute an absolute expiry (`EXPIREAT`) from `TimeProvider`: under a forward offset the key lives far too long, and under a backward one it's deleted at once `[spike]`. A relative TTL is only a real-time memory bound.
 - **Database `now()` defaults.** Folio sets timestamps in application code.
-- **Kafka broker timestamps.** Consumers use the `occurred-at` header, not broker time. Never set the message timestamp from `TimeProvider`: the broker rejects timestamps more than 1 hour ahead by default, and backdated records fall under time-based retention `[spike]`.
-- **Token lifetimes.** `[spike]` Cookie authentication honours the DI `TimeProvider` (every ASP.NET Core handler takes one since .NET 8). JWT bearer and OIDC lifetime validation don't: they delegate to Microsoft.IdentityModel, whose `TimeProvider` is internal, so they run on real time. The workaround is a custom `TokenValidationParameters.LifetimeValidator` that reads the app's `TimeProvider`, but only for tokens issued on the offset clock, such as those from `Lamina.Stubs.Oidc`. Tokens from a real identity provider keep real-time validation.
-- **In-process queues and hosted services.** Work handed to a `Channel` and drained by a `BackgroundService` runs in the worker's own execution context, so it loses the offset **and the test ID** `[spike]`. `Lamina.Runtime` provides a helper that captures the ambient context with the work item on enqueue and restores it on dequeue (§6.8). Folio's Fulfilment service uses it (§7.1).
+- **Kafka broker timestamps.** Consumers use the `occurred-at` header, not broker time. Never set the message timestamp from `TimeProvider`: the broker rejects timestamps more than 1 hour ahead by default, and a backdated record forces a segment roll and is deleted at the next retention check, within 5 minutes by default `[spike]`. So `Lamina.Drivers.Kafka`'s `at:` sets only `occurred-at` (§6.4), and Folio never sets the broker timestamp ([Kafka probe mechanics](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/54)).
+- **Token lifetimes.** `[spike]` Cookie authentication honours the DI `TimeProvider` (every ASP.NET Core handler takes one since .NET 8). JWT bearer and OIDC lifetime validation don't: they delegate to Microsoft.IdentityModel, whose `TimeProvider` is internal, so they run on real time. The workaround is a custom `TokenValidationParameters.LifetimeValidator` that reads the app's `TimeProvider`, but only for tokens issued on the offset clock, such as those from `Lamina.Stubs.Oidc`. Tokens from a real identity provider keep real-time validation. Under Folio's cookie BFF (phase 2), session lifetime follows the cookie handler's `TimeProvider`, so the workaround matters only for bearer-API expiry. Phase 2 has no refresh: a session lasts as long as its cookie. The refresh grant, the BFF's token refresher under an offset, and the `LifetimeValidator` move to phase 3 ([Identity in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/60)).
+- **In-process queues and hosted services.** Work handed to a `Channel` and drained by a `BackgroundService` runs in the worker's own execution context, so it loses the offset **and the test ID** `[spike]`. `Lamina.Runtime` provides **context carry**: `LaminaTestContext.Capture()` on enqueue, `snapshot.Restore()` on dequeue (§6.8). The snapshot round-trips as a W3C baggage string, so a stored row can carry it across a restart. Folio's Fulfilment booking queue and Notifications' outbox rows use it (§7.1).
 - **Browser clock.** `[reasoning]` Blazor WebAssembly code that reads the clock runs on the browser's real time; baggage never reaches it. Render times the server sends, or set the browser clock per context with Playwright's clock API.
 - **Third-party schedulers** with their own clocks. Folio's scheduler is built on `TimeProvider` (`Lamina.Runtime.Jobs`).
 
@@ -418,6 +448,8 @@ Analyzer rule LAM004 (§6.9) catches direct wall-clock reads in SUT code.
 public interface ISystemUnderTest : IAsyncDisposable
 {
     Uri Endpoint(string name);                 // "web-bff", "payments", "payment-provider"; an unknown name throws, listing the known ones
+    string ConnectionString(string name);      // phase 2: "kafka"; non-HTTP resources
+    IReadOnlyCollection<string> ConnectionStringNames { get; }  // phase 2; checked at run start like endpoints
     IReadOnlyDictionary<string, string> Metadata { get; }  // provider, versions, environment
     Task WaitUntilReadyAsync(CancellationToken ct);
 }
@@ -437,52 +469,67 @@ See [SUT providers: Aspire and Deployed](https://gh.ali360.cloudns.ch/LeeSanders
 
 **Choosing the provider.** `Lamina:Sut:Provider` names it: `aspire` or `deployed`. Each package registers a named provider (`.Aspire<T>(args)`, `.OrDeployed()`, or `.Deployed()` for a team without Aspire), and neither package references the other. With only one provider registered, it's the default; with Aspire registered, `aspire` is. Nothing is inferred from which configuration is present. A name that isn't registered fails the run with a message listing the ones that are.
 
-- **`Lamina.Sut.Aspire`.** Starts the AppHost through `DistributedApplicationTestingBuilder` `[official docs]`, passing the suite's arguments straight through. Lamina doesn't know the AppHost's conventions, so Folio passes `--Profile acceptance`. In that profile the AppHost swaps every external system for a WireMock or OIDC stub container and, from phase 2, enables the runtime packages through configuration. Because Aspire testing is closed-box `[official docs]`, all substitution happens in the AppHost, which suits the model: the SUT really runs as separate processes. An endpoint name is an Aspire resource name, resolved to that resource's `http` endpoint. Ports are random, so it can run while an `aspire run` is going.
-- **`Lamina.Sut.Deployed`.** Reads `Lamina:Sut:Deployed:Endpoints:<name>` (URLs, named like the Aspire resources), `Readiness:<name>` (a path polled until it answers 2xx) and `Metadata:*`. A needed endpoint that's missing fails the run at once. A name with no readiness path isn't checked; there's no `/health` default, because the service-defaults template maps it only in Development. This is the pipeline mode: deploy with the real deployment mechanism, then point the suite at it. It's also the fast local loop: keep `aspire run` going and set `Lamina__Sut__Provider=deployed`, rather than starting the system per run.
+- **`Lamina.Sut.Aspire`.** Starts the AppHost through `DistributedApplicationTestingBuilder` `[official docs]`, passing the suite's arguments straight through. Lamina doesn't know the AppHost's conventions, so Folio passes `--Profile acceptance`. In that profile the AppHost swaps every external system for a WireMock or OIDC stub container and, from phase 2, enables the runtime packages through configuration. Because Aspire testing is closed-box `[official docs]`, all substitution happens in the AppHost, which suits the model: the SUT really runs as separate processes. An endpoint name is an Aspire resource name, resolved to that resource's `http` endpoint. A connection string (phase 2) is resolved with `GetConnectionStringAsync` while the run starts, and cached; Aspire's Kafka resource exposes only a `tcp` endpoint `[spike]`. Ports are random, so it can run while an `aspire run` is going.
+- **`Lamina.Sut.Deployed`.** Reads `Lamina:Sut:Deployed:Endpoints:<name>` (URLs, named like the Aspire resources), `Readiness:<name>` (a path polled until it answers 2xx), `ConnectionStrings:<name>` (phase 2) and `Metadata:*`. A needed endpoint or connection string that's missing fails the run at once ([Lamina.Drivers.Kafka API](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/63)). A name with no readiness path isn't checked; there's no `/health` default, because the service-defaults template maps it only in Development. This is the pipeline mode: deploy with the real deployment mechanism, then point the suite at it. It's also the fast local loop: keep `aspire run` going and set `Lamina__Sut__Provider=deployed`, rather than starting the system per run.
 - **`Lamina.Sut.Compose`.** Later, for teams not on Aspire.
 
 `[spike]` The acceptance profile of the phase 0 skeleton (Kafka, Postgres, Redis, a WireMock stub and three services) is healthy in 22–23 s on a fresh GitHub-hosted runner with no images present, and in 5–13 s warm. So `Sut.Aspire` per run is the default in CI, and `Sut.Deployed` against `aspire run` is a convenience, not a necessity. Don't cache container images in CI: pulling them is faster than restoring a cache.
 
-**Readiness.** In phase 1, `Sut.Aspire` waits until every resource is healthy, through Aspire's resource notifications, and `Sut.Deployed` polls its configured paths. `Lamina:Sut:ReadyTimeout` defaults to 120 s for Aspire and 60 s for Deployed, scaled by `Lamina:TimeoutMultiplier`. From phase 2, readiness adds a **correlation round trip**: a probe request with baggage goes to a runtime echo endpoint, which confirms that propagation and time control work before any spec runs.
+**Readiness.** In phase 1, `Sut.Aspire` waits until every resource is healthy, through Aspire's resource notifications, and `Sut.Deployed` polls its configured paths. `Lamina:Sut:ReadyTimeout` defaults to 120 s for Aspire and 60 s for Deployed, scaled by `Lamina:TimeoutMultiplier`.
 
-**Run start and failure.** The adapter builds DI, calls `ISutProvider.StartAsync`, waits for readiness, then runs every `IRunStartHook` in turn. If any step throws, every spec fails with that one error; under Aspire, the message names each unhealthy resource with its state and its last ~20 log lines. Start-up is never retried. Teardown disposes in reverse order; Deployed does nothing. One diagnostic line at run start gives the provider, each endpoint name and URL, the metadata and the time to ready. Under Aspire, Lamina also logs the teardown time.
+**Runtime check** (phase 2; [Lamina.Runtime correlation](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/57)). Built once in core and opt-in: `.ExpectRuntime("web-bff", "payments")`. A suite against a black-box SUT names nothing and the check doesn't run. It runs after `WaitUntilReadyAsync` and before run-start hooks, under the same `ReadyTimeout`, retrying probes until they answer. Each named endpoint gets a header probe and a cookie probe to `GET /_lamina/echo` with `lamina.test=readiness-<guid>`. A failure gives one line per service: 404 means the runtime isn't enabled or mapped, 401 means the secret doesn't match, and a missing or wrong ID means baggage was lost. The run-start line lists the services checked, and their time counts toward time-to-ready. Suites name only endpoints they already address (Commerce: `web-bff` and `payments`; Fulfilment: `fulfilment` and `notifications`); inner services are proved by the specs, such as C7 through Ordering's produce. Time control joins the check in phase 3.
+
+**Run start and failure.** The adapter builds DI, calls `ISutProvider.StartAsync`, waits for readiness, runs the runtime check if the suite asked for one, then runs every `IRunStartHook` in turn. If any step throws, every spec fails with that one error; under Aspire, the message names each unhealthy resource with its state and its last ~20 log lines. Start-up is never retried. Teardown disposes in reverse order; Deployed does nothing. One diagnostic line at run start gives the provider, each endpoint name and URL, the metadata and the time to ready. Under Aspire, Lamina also logs the teardown time.
 
 ### 6.8 Runtime packages (inside the SUT)
 
 ```csharp
 // Program.cs of every Folio service
-builder.Services.AddLaminaRuntime(builder.Configuration);  // inert unless Lamina:Runtime:Enabled = true
+builder.AddLaminaRuntime();  // on IHostApplicationBuilder: inert unless Lamina:Runtime:Enabled = true
 ...
-app.UseLaminaRuntime();      // no-op when disabled
+app.UseLaminaRuntime();      // first in the pipeline, before authentication; no-op when disabled
 app.MapLaminaEndpoints();    // maps nothing when disabled
 ```
 
+`builder.AddLaminaRuntime()` takes the whole builder, not just `Services`, because the fence needs the environment. Phase 2 is correlation only; per-test time arrives in phase 3. The design is on [Lamina.Runtime correlation](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/57).
+
+**Where the test context lives.** In OpenTelemetry's `Baggage.Current`, mirrored onto `Activity.Current` when there is one. Every place Lamina sets the context writes both, so `Lamina.Runtime` depends on `OpenTelemetry.Api` (Apache-2.0). Aspire's Kafka producer writes `baggage` from `Baggage.Current`, not `Activity.Baggage`, so baggage set only on the `Activity` is dropped on produce `[spike]` ([ADR 0005](docs/adr/0005-test-context-lives-in-opentelemetry-baggage.md)).
+
 When enabled:
 
-- **Ambient test context.** Reads `lamina.test` and `lamina.offset` from W3C baggage, or from the `lamina-test` and `lamina-offset` cookies and turns them into baggage, so the rest of the system sees one mechanism. The offset is an ISO 8601 duration (`P730D`, `-PT15M`): an offset rather than an absolute time, so time keeps flowing within a spec, and it needs no escaping in baggage `[spike]`.
-- **Logging scope.** Adds `TestId` to every log entry.
-- **Time.** Registers `LaminaTimeProvider`. It **replaces** any existing `TimeProvider` registration, because service defaults have usually registered `TimeProvider.System` already, so `AddLaminaRuntime` must be called after them `[spike]`.
-- **Endpoints**, protected by a shared-secret header: `/_lamina/echo`, `/_lamina/clock` (shared clock), `/_lamina/jobs/{name}`.
-- **In-process work.** A helper that carries the ambient context with a work item through a `Channel` or other in-process queue: captured on enqueue, restored on dequeue before the worker runs (§6.6). Without it, a `BackgroundService` loses the test ID and the offset `[spike]`.
-- **Kafka** (`Lamina.Runtime.Kafka`): the **consumer restore** always ships; it restores baggage from headers as the ambient context before the handler runs. Nothing else does this. Producer inject is an **opt-in** helper for producers with no OpenTelemetry Kafka instrumentation, such as plain Confluent.Kafka. Aspire's Kafka client already writes `traceparent` and `baggage` on produce, so using the helper there would write a second pair `[spike]`. Folio doesn't use it.
+- **Inbound context.** Reads `lamina.test` (and, from phase 3, `lamina.offset`) from W3C baggage. If ASP.NET Core didn't extract the `baggage` header, which happens when no OpenTelemetry listener is registered, the middleware parses it itself with the BCL W3C propagator. A cookie bridge in every service turns the `lamina-test` cookie into the same context (`lamina-offset` waits for phase 3); the `baggage` header wins over the cookie. Outbound propagation needs the SUT's own OpenTelemetry tracing, a documented prerequisite; Lamina registers no `ActivityListener`. From phase 3 the offset is an ISO 8601 duration (`P730D`, `-PT15M`): an offset rather than an absolute time, so time keeps flowing within a spec, and it needs no escaping in baggage `[spike]`.
+- **Logging scope.** A `TestId` `ILogger` scope opens wherever Lamina sets the context (the middleware, the Kafka restore, context carry), only when a test ID is present.
+- **Time** (phase 3). Registers `LaminaTimeProvider`. It **replaces** any existing `TimeProvider` registration, because service defaults have usually registered `TimeProvider.System` already, so `AddLaminaRuntime` must be called after them `[spike]`.
+- **Endpoints**, `AllowAnonymous` and guarded only by the secret filter: `GET /_lamina/echo` (phase 2) answers 200 with `{ "service": "<ApplicationName>", "testId": "<id or null>" }` and calls nothing onward. `/_lamina/clock` (shared clock) and `/_lamina/jobs/{name}` come in phase 3.
+- **Context carry.** `LaminaTestContext.Capture()` returns a `TestContextSnapshot`, empty when the runtime is disabled or there's no context. `snapshot.Restore()` returns an `IDisposable` that sets both baggage stores and the log scope, and puts back the previous context when disposed. The snapshot round-trips as a W3C baggage string, so a stored row can carry it. There's no channel wrapper: a queue holds `(item, snapshot)` (§6.6). Without it, a `BackgroundService` loses the test ID and the offset `[spike]`.
+- **Kafka** (`Lamina.Runtime.Kafka`). The **consumer restore** always ships: `using var _ = result.Message.Headers.RestoreLaminaContext();` before the handler runs. It starts an `Activity` on a `Lamina.Runtime` `ActivitySource`, parented from `traceparent` or as a root, sets both baggage stores even when no listener creates the `Activity`, and opens the log scope. Repeated `baggage` headers are joined with `,`, and nothing leaks into the next message. Producer inject (`headers.InjectLaminaContext()`, `baggage` only) is an **opt-in** helper for producers with no OpenTelemetry Kafka instrumentation, such as plain Confluent.Kafka. Aspire's Kafka client already writes `traceparent` and `baggage` on produce, so using the helper there would write a second pair `[spike]`. Folio doesn't use it.
 
 **Safety fence.**
 
-- Disabled unless `Lamina:Runtime:Enabled` is `true`.
-- If enabled while `IHostEnvironment.IsProduction()` is true, startup fails. There's no override. Synthetic monitoring in production uses the black-box route and needs no runtime.
-- Endpoints require the shared secret and aren't mapped at all when disabled.
+- Disabled unless `Lamina:Runtime:Enabled` is `true`. When disabled, `Use` and `Map` do nothing and the context API returns empty.
+- When enabled, `AddLaminaRuntime` throws if `IHostEnvironment.IsProduction()` is true or `Lamina:Runtime:Secret` is missing or empty. There's no override. Synthetic monitoring in production uses the black-box route and needs no runtime.
+- **Shared secret.** The SUT and the suite both read `Lamina:Runtime:Secret`, and requests carry it in the `Lamina-Secret` header, checked with a constant-time comparison. `Sut.Aspire` doesn't inject it. Folio commits a non-secret value in the AppHost's appsettings, passes it to every project with `WithEnvironment`, and commits it in the suites' appsettings: the fence, not the secret, keeps the runtime out of production. A real deployed environment sets it from pipeline secrets.
 
 ### 6.9 `Lamina.Analyzers`
 
 | Rule | Severity | Catches |
 |---|---|---|
-| LAM001 | Error | A spec or DSL project references infrastructure namespaces (Playwright, `System.Net.Http`, WireMock, Confluent.Kafka, Appium) |
-| LAM002 | Error | `Thread.Sleep` or `Task.Delay` in spec, DSL or driver code. Use `Eventually` |
-| LAM003 | Warning | A public DSL method exposes a driver-level type (`IPage`, `HttpResponseMessage`) |
-| LAM004 | Warning | `DateTime.Now`/`UtcNow` or `DateTimeOffset.Now`/`UtcNow` in a SUT project that references `Lamina.Runtime` |
-| LAM005 | Error | A shared-clock spec without the serial lane, if generated code was suppressed |
+| LAM000 | Warning | `LaminaLayer` is set to a value other than `Spec`, `Dsl` or `Driver` (phase 2) |
+| LAM001 | Error | Spec or DSL code uses an infrastructure namespace: `Microsoft.Playwright`, `System.Net.Http`, `System.Net.WebSockets`, `WireMock`, `Confluent.Kafka`, `OpenQA.Selenium` (covers Appium) or `Lamina.Drivers` |
+| LAM002 | Error | `Thread.Sleep`, any `Task.Delay` overload or Playwright's `WaitForTimeoutAsync` in spec, DSL or driver code. Use `Eventually` |
+| LAM003 | Warning | A public member of a `LaminaDsl` subclass exposes a capability or an infrastructure type (`IPage`, `HttpResponseMessage`) |
+| LAM004 | Warning | `DateTime.Now`/`UtcNow`/`Today` or `DateTimeOffset.Now`/`UtcNow` in any project that references `Lamina.Runtime` |
+| LAM005 | Error | A shared-clock spec without the serial lane, if generated code was suppressed (phase 3) |
 
-Projects are classified by an MSBuild property (`<LaminaLayer>Spec</LaminaLayer>`), set by the templates.
+Projects are classified by an MSBuild property (`<LaminaLayer>Spec</LaminaLayer>`), set by the templates. Phase 2 ships LAM000–LAM004; the design is on [Roslyn analyzer mechanics for layer rules](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/55) and [Lamina.Analyzers in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/65).
+
+- **Layers.** `Spec`, `Dsl` or `Driver`, compared case-insensitively and read through `CompilerVisibleProperty`. With no value the project isn't a layer and every layer rule is silent; SUT projects get none. Generated code is skipped.
+- **LAM001** checks symbol uses and declarations (fields, parameters, returns, locals, base types, generic arguments), never `using` directives, because the SDK's implicit usings include `System.Net.Http` `[spike]`. Namespaces match by whole-segment prefix from a fixed list that can't be configured in phase 2, so `Lamina.Stubs.WireMock` passes. In Spec projects everything inside a `LaminaSuite` subclass is exempt, nested types and lambdas included. Nothing in DSL projects is exempt, stubs included. A suite's own driver namespace isn't on the list, so "specs reference DSLs only" stays a convention.
+- **LAM002** has no exemptions. Package code has no layer, so `Eventually` and the readiness probe are unaffected.
+- **LAM003** checks only `LaminaDsl` subclasses' public members, recursing into generic arguments and arrays, and skipping overrides, explicit implementations and accessors. A capability is any constructor-parameter type of a `LaminaDsl` subclass in the compilation. LAM001 doesn't check those signatures, so each location is reported once.
+- **LAM004** applies whatever the layer. `TimeProvider.System` isn't flagged, because registering it is the right pattern.
+- **Packaging.** `Lamina.Analyzers` ships its props under `buildTransitive/`, and `Lamina` and `Lamina.Runtime` depend on it with `PrivateAssets="none"`, so every layer project and every SUT using the runtime gets the rules without its own reference `[spike]`. Release tracking needs `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` (RS2008). Tests use Microsoft.CodeAnalysis.CSharp.Analyzer.Testing (MIT) under xUnit v3.
+- **Folio in-repo.** `folio/Directory.Build.targets` adds the analyzer `ProjectReference` (`OutputItemType="Analyzer"`, `ReferenceOutputAssembly="false"`) and `<CompilerVisibleProperty Include="LaminaLayer" />` to every Folio project, and each acceptance csproj sets its own `LaminaLayer`. Folio builds with warnings as errors, so all five rules fail its build. When a packaging stage builds Folio against the local feed, the transitive props prove the package route.
 
 `[reasoning]` Analyzers also give coding agents fast, local feedback on layering mistakes, which matters as more spec and driver code is written with agents.
 
@@ -493,7 +540,7 @@ A `dotnet tool` that orchestrates `dotnet test`. It doesn't run tests itself.
 - `lamina run`: run the parallel lane, then the serial lane, then optional lanes such as `mobile`, using framework filters. One summary at the end. Microsoft.Testing.Platform exits with code 8 when no tests ran; `lamina run` treats that as success when a channel or lane filter excludes a whole project.
 - `lamina shard --index 2 --total 8`: deterministic partitioning by stable hash of test class name, output as a filter.
 - `lamina flakes`: ingest TRX or JUnit results over many runs, compute flake rate per spec, maintain a quarantine file that the adapters honour. Quarantined specs still run and report, but don't fail the build. There's no automatic retry.
-- `lamina doctor`: check SUT readiness, the correlation round trip and runtime configuration, and print what's wrong in plain words.
+- `lamina doctor`: check SUT readiness, the runtime check (§6.7) and runtime configuration, and print what's wrong in plain words.
 
 ---
 
@@ -505,13 +552,13 @@ Folio is an online bookshop with a loyalty scheme. The domain is deliberately fa
 
 | Deployable unit | Services | Stores | Notes |
 |---|---|---|---|
-| **Commerce** | Catalogue, Ordering, Payments, Customers | Postgres per service; Redis for catalogue and price cache (from phase 2) | Stock reservations expire after 15 minutes |
-| **Fulfilment** | Fulfilment | Postgres | Booking is queued in-process and sent by a background worker, which retries with back-off when the carrier is down |
+| **Commerce** | Catalogue, Ordering, Payments, Customers | Postgres per service; Redis for Catalogue's title and price cache (from phase 2) | Stock reservations expire after 15 minutes |
+| **Fulfilment** | Fulfilment | Postgres | Booking is queued in-process with a stored context snapshot and sent by a background worker, which retries with back-off when the carrier is down |
 | **Loyalty** | Loyalty | Postgres | Points, tiers, statements, legacy migration import |
-| **Notifications** | Notifications | Postgres (outbox) | Email via an external gateway |
-| **Edge** | Web BFF (hosts the Blazor WebAssembly app from phase 2), Mobile BFF | none | Authentication via external OIDC |
+| **Notifications** | Notifications | Postgres (outbox, with a stored context snapshot per row) | Email via an external gateway |
+| **Edge** | Web BFF (a cookie BFF hosting the Blazor WebAssembly app from phase 2), Mobile BFF | none | Authentication via external OIDC |
 
-Services talk over HTTP inside a unit and over Kafka between units. Locally Kafka is the `apache/kafka` image (Apache-2.0), one KRaft node. The broker image is one AppHost setting: `apache/kafka-native` is a faster-starting drop-in, and Redpanda also works but starts slowest cold and is under a source-available licence `[spike]`.
+Services talk over HTTP inside a unit and over Kafka between units. Locally Kafka is the `apache/kafka` image (Apache-2.0), one KRaft node, pinned to `apache/kafka:4.4.0` because `latest` lags `[spike]`. Swapping the broker image is a one-line AppHost edit, with no setting for it: `apache/kafka-native` is a faster-starting drop-in, and Redpanda also works but starts slowest cold and is under a source-available licence `[spike]`.
 
 **Phase 1 shape.** Phase 1 builds only Commerce and the Web BFF's API, which is the `api` channel. The detail is on [Folio Commerce behaviour for C1–C3](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/16) and [Folio phase 1 tech shape](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/17). In short:
 
@@ -520,8 +567,20 @@ Services talk over HTTP inside a unit and over Kafka between units. Locally Kafk
 - **Stock** is reserved at placement, then released on rejection or committed on confirmation.
 - **Payments** records the payment before calling the provider. An unknown outcome leaves the order Pending, and a `TimeProvider`-driven worker retries with the same `Idempotency-Key`. The provider client has no resilience handler and a 5 s timeout. Every internal call is idempotent, so Aspire's resilience defaults stay on for them.
 - **The webhook** goes straight to Payments, which tells Ordering over idempotent HTTP.
-- **Identity.** The BFF trusts a fixed test JWT signing key from configuration, and refuses to start if one is configured in Production. It passes the subject to services in a header.
+- **Identity.** The BFF trusts a fixed test JWT signing key from configuration, and refuses to start if one is configured in Production. It passes the subject to services in a header. Phase 2 replaces this (below).
 - **AppHost.** The `Profile` setting is required, and `acceptance` is its only value in phase 1. The payment provider stub is the resource `payment-provider`. The AppHost pins host ports for `web-bff`, `payments` and `payment-provider`, so `aspire run` matches the suite's committed `Sut.Deployed` configuration ([SUT providers: Aspire and Deployed](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/23)).
+
+**Phase 2 shape.** Phase 2 adds the web front end, Kafka, Redis, Fulfilment, Notifications, the publisher push and OIDC. The design is on the [Phase 2: channels, messaging and correlation fully specified](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/51) map. In short:
+
+- **AppHost.** One AppHost with a `Units` setting next to `Profile` (`--Profile acceptance --Units commerce,edge`), which adds only those deployable units' projects and what they need; with no `Units`, every unit starts. The acceptance profile enables `Lamina.Runtime` on every Folio project and passes the committed non-secret `Lamina:Runtime:Secret` (§6.8). It pins host ports for whatever a suite addresses, now including `catalogue`, `fulfilment`, `notifications`, `carrier`, `email-gateway` and Kafka ([Folio Fulfilment and Notifications for F1 and F2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/64)).
+- **Kafka** ([Folio messaging shape](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/58)). One `AddFolioKafka` extension: `apache/kafka:4.4.0`, KRaft single node, `KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0`. Topics are created explicitly before any service starts, and services wait for that step. Two topics, one partition each, keyed by order ID: `folio.commerce.orders` (`OrderCompleted`; `OrderRefunded` in phase 3) and `folio.fulfilment.shipments` (`ShipmentCollected`).
+  - **Events.** JSON via System.Text.Json, camelCase, with `RespectNullableAnnotations` and `RespectRequiredConstructorParameters`. Records, topic names and header names live in `Folio.Events`, referenced by services only, never by acceptance suites (§7.4). Evolution is additive only; a breaking change is a new event type. Every event carries `event-type`, `event-id` (Guid v7) and `occurred-at` (ISO 8601 `"O"`, from `TimeProvider` at the business fact), plus `traceparent` and `baggage` from Aspire's producer. Time lives only in `occurred-at`, and Folio never sets the broker timestamp.
+  - **`OrderCompleted`.** Ordering publishes it directly when payment is confirmed, with no outbox. It re-publishes on every Confirmed outcome it receives, including for an order already Confirmed, so delivery is at least once and consumers deduplicate by order ID. A rejected order emits nothing. Payload: `orderId`, `customerId`, `customerEmail`, `lines: [{ bookId, quantity, unitPrice }]`, `total` (at the placement price, after any override or publisher change) and `currency` (always `GBP`). No delivery address.
+- **Catalogue cache and publisher push** ([Folio catalogue cache and publisher push for C5](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/59)). Catalogue owns a read-through Redis cache of each book's title and price (Aspire StackExchange.Redis client, pinned image). Stock is never cached. Every price write commits to Postgres, then removes the cache entry. An entry stores `fetchedAt` and counts as fresh for 5 minutes on `TimeProvider`, a backstop for a missed removal; a longer relative Redis TTL is only a memory bound. Books gain an opaque, unique ISBN given at `AddBook`. Catalogue receives `POST /webhooks/publisher` (`{ type: "price.changed", isbn, price, currency: "GBP" }`) synchronously, with no authentication: commit, remove, 204. An unknown ISBN is logged and answered 204, another currency 400, another `type` 204 and ignored. The last push received wins, and staff override and publisher push are last-write-wins on the same current price. Placed orders keep their placement price.
+- **Identity** ([Identity in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/60)). The Web BFF becomes a cookie BFF: a confidential client with code + PKCE, tokens in the encrypted cookie, `/login` and `/logout`, and `staff` still a role policy. There's no test-only auth code in the SUT: the acceptance profile points `Authority` at `Lamina.Stubs.Oidc.Issuer` and sets `Authentication:RequireHttpsMetadata=false`, and the BFF refuses to start with that setting in Production (replacing the phase 1 test-key fence). The `email` claim becomes `customerEmail`. `TestJwt` and Folio's `TestTokenAuthentication` are deleted. The api driver signs in through the same code flow headlessly, so api and web share one auth path.
+- **Web front end** ([Folio web front end](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/61)). `Folio.Web` is a standalone Blazor WebAssembly project served by the BFF as static files, with a fallback to `index.html` for every route but `/api/*`, `/login` and `/logout`. No prerendering and no server render mode (D13). Plain components, no component library. Pages, each reached by URL: a header (`header-sign-in` or `header-user`, plus a staff-only link), `/books/{id}` (title, price, order form; a 400, 404 or 409 shows in `book-order-error`), `/orders/{id}` (status, reason, amount; polls about once a second while Pending), `/staff/books/{id}` (price override) and a not-authorised view for non-staff on `/staff`. No catalogue listing. Signed-in state comes from `GET /api/me`. The session cookie is `HttpOnly` and `SameSite=Lax`, and `/api` takes no anti-forgery header, a deliberate demo simplification. Test IDs are kebab-case `data-testid` named `<page>-<thing>`, only on elements the driver reads or acts on, rendered only once their data has loaded so Playwright's auto-wait is the readiness check, and written as literals in both app and driver. Prices use a fixed `en-GB` culture. The app shows no times, holds no business rules, keeps nothing a spec depends on in browser storage and calls no origin but the BFF.
+- **Fulfilment** ([Folio Fulfilment and Notifications for F1 and F2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/64)). Consumes `OrderCompleted` (group `fulfilment`, `RestoreLaminaContext()`) and inserts a `Shipment` row as `Queued`, unique on order ID and storing the context snapshot, then enqueues `(Booking, TestContextSnapshot)` on a `Channel`. A `BackgroundService` restores the snapshot and calls the carrier. On a 5xx, timeout or no answer it retries with exponential back-off on `TimeProvider` (`FirstBackOff`, ×2, capped at `MaxBackOff`; 50 ms and 1 s in the acceptance profile) and never gives up; a 4xx sets `BookingFailed`. The carrier client has no resilience handler. `Queued` rows are re-enqueued with their snapshots on start-up. `GET /shipments/{orderId}` returns `{ status, trackingReference }` (`Queued`, `Booked`, `Collected`, `BookingFailed`), unauthenticated like the other inner services. `/webhooks/carrier` acts only on `shipment.collected` (other types 200 and ignored; unknown shipment 404; not yet `Booked` 409) and emits `ShipmentCollected` (`orderId`, `shipmentId`, `trackingReference`, `customerEmail`; `occurred-at` from the carrier's `occurredAt`) on every such webhook, at least once, with no outbox.
+- **Notifications.** Consumes `ShipmentCollected` (group `notifications`, `RestoreLaminaContext()`) and, in one transaction, inserts an outbox row unique on `(orderId, kind)` with the context snapshot. A dispatcher `BackgroundService` polls the outbox on `TimeProvider`, restores each row's snapshot, sends `POST /messages { to, template: "shipment-collected", data: { orderId, trackingReference } }` to the email gateway, then marks the row sent; failures retry with the same back-off shape. There's no order confirmation email in phase 2.
 
 **Front ends.**
 
@@ -533,17 +592,17 @@ Services talk over HTTP inside a unit and over Kafka between units. Locally Kafk
 
 | External system | Direction | Interaction | Why it's in the demo |
 |---|---|---|---|
-| **Publisher feed** | Upstream | Pushes new titles and price changes to a webhook; Folio also pulls a nightly catalogue file | Upstream data entering the system; cache invalidation |
+| **Publisher feed** | Upstream | Pushes new titles and price changes to a webhook; Folio also pulls a nightly catalogue file. Phase 2 builds only the `price.changed` push; the new-title push and the nightly pull wait until a spec needs them | Upstream data entering the system; cache invalidation |
 | **FX rates provider** | Upstream | Folio polls rates and caches them with a 1-hour freshness rule | Cache plus time; Redis TTL limitation (§6.6) |
 | **Payment provider** | Downstream and callback | Folio creates a payment; the provider declines at once, or accepts it as pending and confirms by webhook | Async callbacks; declines; lost answers and retries |
-| **Carrier** | Downstream and callback | Folio books a shipment; the carrier posts tracking events | Fault injection, retries, upstream callbacks |
-| **Email gateway** | Downstream | HTTP send API | Asserting outputs at the boundary |
-| **Identity provider** | Downstream | OIDC sign-in for customers and staff | User accounts and roles; token lifetimes vs. time travel |
+| **Carrier** | Downstream and callback | Folio books a shipment (`POST /shipments` with the order ID as reference, the recipient's email and the item count, and deliberately no address); the carrier posts tracking events (`shipment.collected` in phase 2) | Fault injection, retries, upstream callbacks |
+| **Email gateway** | Downstream | HTTP send API: a template name plus data | Asserting outputs at the boundary |
+| **Identity provider** | Downstream | OIDC sign-in for customers and staff; `Lamina.Stubs.Oidc.Issuer` in the acceptance profile | User accounts and roles; token lifetimes vs. time travel |
 | **Legacy loyalty system** | Upstream (one-off) | Export file of members with years of history | Effective-date import path |
 
 When Payments loses the provider's answer (a timeout, a dropped connection, or a 2xx with an unreadable body), it treats the outcome as unknown. The order stays Pending, and the retry worker resubmits with the same `Idempotency-Key` ([Folio Commerce behaviour for C1–C3](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/16), [Stub abstraction over WireMock](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/22)).
 
-From phase 2, in the `dev` profile, the AppHost runs Keycloak and WireMock with canned data, so a developer can click around. In the `acceptance` profile, every external system is a Lamina-controlled stub and, from phase 2, the runtime packages are enabled.
+From phase 4, in the `dev` profile, the AppHost runs Keycloak and WireMock with canned data, so a developer can click around; no phase 2 spec needs it, so it moved with the adoption work. In the `acceptance` profile, every external system is a Lamina-controlled stub and, from phase 2, the runtime packages are enabled. Phase 2's stubs are `payment-provider`, `carrier` and `email-gateway` (WireMock, keyed on aliased card tokens and recipient emails) and the OIDC issuer; the publisher is a party the suite plays itself, pushing to Catalogue's webhook.
 
 ### 7.3 The temporal and data-heavy rules
 
@@ -567,10 +626,12 @@ The demo applies the scaling advice in miniature:
 |---|---|---|
 | `Folio.Commerce.Acceptance` | Commerce plus Edge | Stubbed. Emitted events are checked through the Kafka probe |
 | `Folio.Loyalty.Acceptance` | Loyalty | Commerce is replaced by injected `OrderCompleted` and `OrderRefunded` events |
-| `Folio.Fulfilment.Acceptance` | Fulfilment | Commerce events injected; carrier stubbed |
+| `Folio.Fulfilment.Acceptance` | Fulfilment plus Notifications (F1 ends at the email) | Commerce events injected through Kafka; carrier and email gateway stubbed |
 | `Folio.Journeys` | Everything | Only true third parties are stubbed. Three journeys, run after deployment |
 | `Folio.Contracts` | — | PactNet consumer contracts for BFF→service calls; schema compatibility checks for Kafka events |
 | `Folio.Naive` (optional, phase 5) | Everything | A deliberately naive suite for comparison: shared seed data, database inserts, sleeps, UI-only |
+
+Each suite starts only its own deployable units (`--Units commerce,edge`, `--Units fulfilment,notifications`). The Fulfilment suite has one channel, `api` (Fulfilment's `GET /shipments/{orderId}`), and needs no sign-in. Suites share no code in phase 2 ([Sharing code between the Commerce and Fulfilment suites](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/69)): each suite's Drivers project declares `internal` copies of the events it reads or sends, with only the fields it uses and literal topic and header names, and never references `Folio.Events`. A breaking event change then fails a spec the way it would fail a real consumer, and the test stays honest against a deployed SUT built from an older commit. `Folio.Acceptance.Shared` arrives in phase 3, when Loyalty becomes the second suite injecting `OrderCompleted`.
 
 `Folio.Naive` exists to produce evidence for talks and client work: wall-clock time and flake rate under parallelism, measured against the Lamina suites on the same specs.
 
@@ -586,12 +647,12 @@ Each spec exists to exercise something specific. Version 1 is complete when ever
 | C2 | Order is confirmed when the provider confirms payment by webhook | Commerce | api, web | Stub callback, `Eventually`, async state | 1 |
 | C3 | Order stays pending when the provider's answer is lost, then confirms on retry | Commerce | api | Fault injection, retries | 1 |
 | C4 | Unpaid reservation is released after 15 minutes | Commerce | api | Per-test time offset | 3 |
-| C5 | Publisher price change shows in the catalogue within 5 minutes | Commerce | api, web | Upstream push, Redis cache invalidation | 2 |
+| C5 | Publisher price change shows in the catalogue before the cached price expires | Commerce | api, web | Upstream push, Redis cache invalidation, external-party DSL. Proves the removal; the 5-minute freshness backstop needs time travel and is proved in phase 3 | 2 |
 | C6 | Euro price is hidden when the FX rate is more than an hour old | Commerce | api, web | Upstream poll, cache freshness via `TimeProvider`, not Redis TTL | 3 |
-| C7 | Placing an order emits `OrderCompleted` with the right total | Commerce | api | Kafka probe filtered by correlation | 2 |
-| C8 | Staff can override a price; customers can't | Commerce | web | OIDC stub, aliased users with roles | 2 |
-| F1 | Shipment is booked and the customer is emailed when the carrier confirms collection | Fulfilment | api | Downstream stub, upstream tracking webhook, email journal, in-process queue context carry | 2 |
-| F2 | Booking is retried with back-off while the carrier returns 503 | Fulfilment | api | Fault injection, `Eventually` across retries, in-process queue context carry | 2 |
+| C7 | Placing an order emits `OrderCompleted` with the right total | Commerce | api | Kafka probe filtered by correlation; asserts `total` and `currency` | 2 |
+| C8 | Staff can override a price; customers can't | Commerce | api, web | OIDC stub, aliased users with roles, an actor DSL split from an arrangement DSL | 2 |
+| F1 | Shipment is booked and the customer is emailed when the carrier confirms collection | Fulfilment | api | Event injection, downstream stub, upstream tracking webhook, email journal, context carry through an in-process queue and an outbox row | 2 |
+| F2 | Booking is retried with back-off while the carrier returns 503 | Fulfilment | api | Fault injection, `Eventually` across retries, context carry. Counts attempts, doesn't time them | 2 |
 | L1 | Gold is kept after two qualifying years | Loyalty | api | **Event backdating** plus job run "as at" 1 January | 3 |
 | L2 | Points expire 24 months after they were earned | Loyalty | api | **Per-test offset** | 3 |
 | L2s | Same as L2 | Loyalty | api | **Shared clock**, serial lane, for comparison | 3 |
@@ -599,6 +660,42 @@ Each spec exists to exercise something specific. Version 1 is complete when ever
 | L4 | Migrated member keeps tier and unexpired points | Loyalty | api | **Effective-date import** | 3 |
 | L5 | Refund within 30 days reverses earned points | Loyalty | api | Event injection, per-test offset | 3 |
 | J1–J3 | Sign up and buy; buy, ship and receive; buy, return and refund | Journeys | web | Whole system, post-deploy | 4 |
+
+In phase 2, C1 and C2 stay in `CheckoutSpecs`, now `[Channels(Api, Web)]`. C3 and "a repeated confirmation webhook commits the stock once" move to an api-only `PaymentRecoverySpecs` ([Playwright driver and web channel wiring](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/62)). The phase 2 specs read like this ([Folio catalogue cache and publisher push for C5](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/59), [Identity in phase 2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/60), [Folio Fulfilment and Notifications for F1 and F2](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/64)):
+
+```csharp
+// C5 (api, web)
+await Catalogue.AddBook(ABook("Dune").WithPrice(10.00m));
+await Shopping.AsCustomer("Chris");
+await Shopping.ConfirmPrice("Dune", 10.00m);   // the cache now holds it
+await Publisher.ChangesPrice("Dune", 8.00m);
+await Shopping.ConfirmPrice("Dune", 8.00m);    // within Eventually's 5 s
+
+// C8 (api, web): staff can override; customers can't (a 403 on api, the staff area unreachable on web)
+await Catalogue.AddBook("Dune", price: 10.00m);
+await Pricing.AsStaff("Sam");
+await Pricing.OverridePrice("Dune", 7.50m);
+await Shopping.AsCustomer("Chris");
+await Shopping.ConfirmPrice("Dune", 7.50m);
+
+await Catalogue.AddBook("Dune", price: 10.00m);
+await Pricing.AsCustomer("Chris");
+await Pricing.ConfirmOverrideRefused("Dune");
+
+// F1
+await Commerce.CompletesOrder("alice");
+await Shipments.ConfirmBooked("alice");
+await Carrier.CollectsShipment("alice");
+await Email.ConfirmShipmentCollectedSentTo("alice");
+
+// F2
+await Carrier.IsUnavailableFor("alice", attempts: 3);
+await Commerce.CompletesOrder("alice");
+await Shipments.ConfirmBooked("alice");
+await Carrier.ConfirmBookingAttempts("alice", 4);   // three 503s, then one 201
+```
+
+C7 ends with `Fulfilment.ConfirmOrderReceived(total: ...)`, which recalls the order ID and asserts `total` and `currency`. `Commerce.CompletesOrder(customer, items)` makes a fresh order ID, sets `customerEmail` to the aliased customer at `folio.test`, and publishes with `event-type`, `event-id`, `occurred-at` and the order ID as key; specs name the customer, never the order ID.
 
 ---
 
@@ -615,7 +712,7 @@ lamina/
 │  │  ├─ Lamina.TUnit/  Lamina.NUnit/  Lamina.Reqnroll/
 │  │  ├─ Lamina.Dsl/
 │  │  ├─ Lamina.Drivers.Http/  Lamina.Drivers.Playwright/  Lamina.Drivers.Appium/  Lamina.Drivers.Kafka/
-│  │  ├─ Lamina.Stubs/  Lamina.Stubs.WireMock/  Lamina.Stubs.Oidc/
+│  │  ├─ Lamina.Stubs/  Lamina.Stubs.WireMock/  Lamina.Stubs.Oidc/  Lamina.Stubs.Oidc.Issuer/  # the issuer host, shipped as an image
 │  │  ├─ Lamina.Sut.Aspire/  Lamina.Sut.Deployed/  Lamina.Sut.Compose/
 │  │  ├─ Lamina.Runtime/  Lamina.Runtime.AspNetCore/  Lamina.Runtime.Kafka/  Lamina.Runtime.Jobs/
 │  │  ├─ Lamina.Analyzers/
@@ -627,26 +724,31 @@ lamina/
 │  │  ├─ Lamina.XunitV3.Tests.Samples/  # sample specs the adapter tests run; not a test project
 │  │  ├─ Lamina.Analyzers.Tests/      # one passing and one failing case per rule
 │  │  ├─ ...
-│  │  ├─ Lamina.IntegrationTests/     # runtime, stubs and SUT providers against real containers
-│  │  └─ Lamina.IntegrationTests.AppHost/  # tiny AppHost for the Sut.Aspire tests
+│  │  ├─ Lamina.Aspire.IntegrationTests/      # Docker: SUT providers, stubs, the runtime check (renamed from Lamina.IntegrationTests in phase 2)
+│  │  ├─ Lamina.Kafka.IntegrationTests/       # Docker: the Kafka driver and the runtime relay (phase 2)
+│  │  ├─ Lamina.Playwright.IntegrationTests/  # installed Chromium, no Docker (phase 2)
+│  │  ├─ Lamina.IntegrationTests.AppHost/     # tiny AppHost shared by the Aspire and Kafka projects
+│  │  └─ Lamina.IntegrationTests.Service/
 │  └─ Lamina.slnx
 ├─ folio/                             # the demo application and its tests
 │  ├─ src/
-│  │  ├─ Folio.AppHost/               # profiles: acceptance (phase 1), dev (phase 2)
+│  │  ├─ Folio.AppHost/               # Profile: acceptance (phase 1), dev (phase 4); Units (phase 2)
 │  │  ├─ Folio.ServiceDefaults/
 │  │  ├─ Folio.Catalogue/  Folio.Ordering/  Folio.Payments/  Folio.Customers/
 │  │  ├─ Folio.Fulfilment/  Folio.Loyalty/  Folio.Notifications/
 │  │  ├─ Folio.WebBff/  Folio.Web/  Folio.MobileBff/  Folio.Mobile/
-│  │  └─ Folio.Contracts.Events/      # event schemas
+│  │  └─ Folio.Events/                # event records, topic and header names; services only, never acceptance suites
 │  ├─ tests/
 │  │  ├─ unit/                        # Folio.<Service>.Tests, where a service has logic the specs can't reach cheaply
-│  │  ├─ Folio.Acceptance.Shared/     # DSLs and drivers shared across suites
+│  │  ├─ Folio.Acceptance.Shared/     # phase 3: DSLs and drivers shared across suites, starting with CommerceDsl and its feed
 │  │  ├─ Commerce/                    # Folio.Commerce.Acceptance.{Specs,Dsl,Drivers}
 │  │  ├─ Loyalty/                     # Folio.Loyalty.Acceptance.{Specs,Dsl,Drivers}
 │  │  ├─ Fulfilment/                  # Folio.Fulfilment.Acceptance.{Specs,Dsl,Drivers}
 │  │  ├─ Journeys/
 │  │  ├─ Contracts/
-│  │  └─ Naive/
+│  │  ├─ Naive/
+│  │  └─ Violations/                  # Folio.Violations: one file per analyzer rule; outside Folio.slnx (phase 2)
+│  ├─ Directory.Build.targets         # wires Lamina.Analyzers into every Folio project (phase 2)
 │  └─ Folio.slnx
 ├─ docs/                              # internal: for people building Lamina
 │  ├─ adr/                            # architecture decision records
@@ -661,6 +763,7 @@ lamina/
 │  ├─ reference/                      # packages, configuration keys, analyzer rules LAM001–LAM005
 │  └─ troubleshooting/                # lamina doctor output, common failures
 ├─ .github/workflows/
+├─ .github/scripts/                   # CI helpers as BCL-only .NET file-based apps (*.cs), from phase 2
 ├─ Directory.Build.props
 ├─ Directory.Packages.props           # central package management; coding standards (§9.1)
 ├─ .config/dotnet-tools.json          # local tools, including dotnet-outdated-tool (§9.2)
@@ -675,7 +778,7 @@ lamina/
 
 **Test platform.** `dotnet test` runs in Microsoft.Testing.Platform (MTP) mode across the repository: `global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }`. On the .NET 10 SDK, xunit.v3 refuses the older VSTest mode and TUnit supports only MTP, and the mode is all-or-nothing per solution, so NUnit projects set `EnableNUnitRunner` too `[spike]`. This uses the platform, not a custom runner (D1).
 
-**Acceptance suite projects.** Each suite has three projects so analyzers can enforce the layers: `*.Specs` (`LaminaLayer=Spec`), `*.Dsl` (`LaminaLayer=Dsl`) and `*.Drivers` (`LaminaLayer=Driver`). Specs reference DSLs only; DSLs reference capabilities only; drivers reference everything.
+**Acceptance suite projects.** Each suite has three projects so analyzers can enforce the layers: `*.Specs` (`LaminaLayer=Spec`), `*.Dsl` (`LaminaLayer=Dsl`) and `*.Drivers` (`LaminaLayer=Driver`). Specs reference DSLs only; DSLs reference capabilities only; drivers reference everything. Capabilities, including the interfaces external-party DSLs use, are declared in the Dsl project and implemented in Drivers, so Drivers references Dsl and never the other way round (§6.3).
 
 **Tests of the packages and the demo.** Decided in [Package test strategy](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/25):
 
@@ -687,6 +790,14 @@ lamina/
 - Folio's phase 1 unit tests are `Folio.Payments.Tests` only: the retry worker, an unreadable 2xx treated as unknown, and the provider timeout.
 - Phase 1 has no coverage threshold and no mutation testing.
 
+Phase 2 keeps all of that and adds, per [Phase 2 package test strategy](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/66):
+
+- **A unit test project per new package**, with no Docker and no browser. `Lamina.Runtime.Tests` (fence, `Capture`/`Restore`, snapshot round trip), `Lamina.Runtime.AspNetCore.Tests` on `Microsoft.AspNetCore.TestHost` (middleware, cookie bridge, secret filter, echo), `Lamina.Runtime.Kafka.Tests` on Confluent `Headers` objects, `Lamina.Drivers.Playwright.Tests` and `Lamina.Drivers.Kafka.Tests` behind small internal seams (a fake launcher; a buffer fed `ConsumeResult`s), `Lamina.Stubs.Oidc.Tests` hosting the issuer in-process with a real OpenIdConnect cookie handler completing a sign-in, and `Lamina.Analyzers.Tests` (a passing and a failing case per rule, plus LAM000, layer scoping, the suite exemption, generated code and an implicit-using file).
+- **Additions to existing projects.** `Lamina.Tests`: `LaminaBaggage`, `ConnectionStringNames`, the runtime check against fake handlers. `Lamina.XunitV3.Tests`: evidence attached and written under `<Lamina:Evidence:Path>/<test id>/`, a throwing source adding a footer line, nothing collected on a pass, evidence collected before the footer and the dispose. `Lamina.Sut.Deployed.Tests`: connection strings. `Lamina.Stubs.WireMock.Tests`: journal evidence. `Lamina.Drivers.Http.Tests`: `TestJwt` tests removed, the cookie-jar session added.
+- **Integration tests split by technology**, each named `Lamina.<Technology>.IntegrationTests`, with no Folio code. `Lamina.Aspire.IntegrationTests` (renamed) adds connection-string resolution and the runtime check against `IntegrationTests.Service`. `Lamina.Kafka.IntegrationTests` covers the end-offset snapshot, a missing topic, `ExpectAsync` and `PublishAsync` against raw clients, and a relay through the Service (consume with `RestoreLaminaContext()`, produce through Aspire's client) that proves context survives the Aspire producer without Folio. Kafka and the relay join the shared AppHost only with a `--with-kafka` argument. `Lamina.Playwright.IntegrationTests` serves a test page from in-process Kestrel and checks headers on navigation, `fetch` and the WebSocket handshake, the cookie's origin, two actors' contexts, and evidence on failure.
+- **Folio unit tests.** `Folio.Fulfilment.Tests` (the booking worker's back-off, 4xx, start-up re-enqueue), `Folio.Notifications.Tests` (the dispatcher) and `Folio.WebBff.Tests` (the Production fence on `RequireHttpsMetadata`). No bUnit: C1, C2 and C8 on web cover the Blazor app.
+- Still no coverage threshold and no mutation testing.
+
 **Pipeline (GitHub Actions).** Commit stage: build both solutions, package tests, Folio unit tests, analyzers, contracts. Packaging stage: pack to a local feed and build Folio against it. Acceptance stage: start the SUT through Aspire, run the parallel lane sharded across runners, then the serial lane. Mobile lane: nightly on an Android emulator. Journeys: after deploying to a shared environment. Every build also runs the dependency check described below.
 
 **Phase 1 pipeline.** A minimal subset, decided in [Proving the phase 1 acceptance criteria](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/24) and [Package test strategy](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/25). It has no packing stage, no sharding and no lanes.
@@ -695,6 +806,16 @@ lamina/
 - `acceptance-aspire` runs the Commerce suite through `Sut.Aspire` with `Lamina__Repeat=50`, then runs the deliberately broken spec on its own and checks its failure message.
 - `acceptance-deployed` starts the AppHost in the background with `dotnet run` and runs the same suite with `Lamina__Sut__Provider=deployed`. The provider's own readiness polling does the waiting.
 - `soak.yml` runs only by hand. It loops 20 full Repeat=50 runs, stops at the first failure, uploads that run's results and writes "N/20 passed" to the job summary.
+
+**Phase 2 pipeline** ([Proving the phase 2 acceptance criteria and CI](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/67)). Still no packing stage, sharding or lanes.
+
+- `build` ends by building `Folio.Violations` with SARIF output, expecting failure, and asserting the reported rule IDs are exactly {LAM001, LAM002, LAM003, LAM004}.
+- `integration-tests` becomes a matrix over the three integration projects, each with its own results artifact; only the Playwright entry installs Chromium. `unit-tests` is unchanged, matching only `*.Tests.csproj`.
+- `acceptance-aspire` becomes a matrix over the `commerce` and `fulfilment` suites, both at `Lamina__Repeat=50`, web specs included (if the runner is overwhelmed, cap `maxParallelThreads` and record why). The Broken, `broken-web` and `channels` checks run on `commerce` only. `acceptance-deployed` is the same suite matrix: each entry starts the AppHost with `--Profile acceptance --Units <units>` and runs that suite through `Sut.Deployed`, web included.
+- Acceptance jobs set `Lamina__Evidence__Path=$TEST_RESULTS/evidence`, so evidence files are uploaded with the results.
+- Every job that needs a browser runs `pwsh <bin>/playwright.ps1 install --with-deps --only-shell chromium` after building. No cache to start with; one keyed on the Playwright version is added only if install takes more than about 60 s.
+- The soak stays `workflow_dispatch` only; each iteration runs both suites at Repeat=50. It isn't phase 2 evidence.
+- **Scripts.** Everything in `.github/scripts` (`check-results`, `run-xunit`, `soak`, `verify-exemption`) becomes a .NET 10 file-based app, one file per tool, run as `dotnet run .github/scripts/<tool>.cs -- <args>`. Python and our own `.sh` and `.ps1` files go; the only `.ps1` is Playwright's generated `playwright.ps1`. Any workflow step with branching or a loop moves into a script; one-line commands stay inline. BCL only, with no `#:package`, so the scripts stay outside central package management and `dotnet outdated`. No shared library and no tests for the scripts, but every check mode fails if it finds zero matching results. `check-results` keeps `repeat` and `broken` and gains `channels`, `broken-web` and `violations`.
 
 ### 9.1 Coding standards
 
@@ -711,7 +832,7 @@ How it's used:
 - **Generated code stays clean.** Source generator output is marked `// <auto-generated/>` so it's excluded from style analysis, and generator snapshot tests compile that output with warnings as errors. Banned-API rules still apply to generated code `[spike]`, so generator output must use only allowed APIs.
 - **Project-type exceptions.** Spec and test projects turn off S4261 (Sonar's `Async` suffix rule), because every spec is async (D4) and spec names describe behaviour. Generator and analyzer projects target `netstandard2.0` and use PolySharp for language polyfills.
 
-One useful overlap: its ban on UTC date APIs pushes Folio's services towards `TimeProvider`, which per-test time needs anyway (§6.6). `Lamina.Analyzers` (§6.9) stays separate. It enforces the four-layer rules in users' suites, which a general coding-standards package can't know about.
+One useful overlap: its ban on `DateTime.Now` and `DateTimeOffset.Now` (not `UtcNow`) pushes Folio's services towards `TimeProvider`, which per-test time needs anyway (§6.6). LAM004 closes the `UtcNow` gap in projects that use the runtime `[spike]`. `Lamina.Analyzers` (§6.9) stays separate. It enforces the four-layer rules in users' suites, which a general coding-standards package can't know about.
 
 ### 9.2 Outdated dependency check
 
@@ -774,9 +895,12 @@ Phase 1 is done ([#27](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/2
 
 ### Phase 2: Channels, messaging, correlation
 
-**Packages:** `Lamina.Drivers.Playwright`, `Lamina.Drivers.Kafka`, `Lamina.Stubs.Oidc`, `Lamina.Runtime` (correlation only), `Lamina.Runtime.AspNetCore`, `Lamina.Runtime.Kafka`, `Lamina.Analyzers`.
-**Demo:** Blazor web front end, Fulfilment, Notifications, Publisher feed, OIDC.
-**Specs:** C1–C2 on `web` as well; C5, C7, C8, F1, F2.
+**Packages:** `Lamina.Drivers.Playwright`, `Lamina.Drivers.Kafka`, `Lamina.Stubs.Oidc` (with the `Lamina.Stubs.Oidc.Issuer` host, run from source), `Lamina.Runtime` (correlation only), `Lamina.Runtime.AspNetCore`, `Lamina.Runtime.Kafka`, `Lamina.Analyzers` (LAM000–LAM004). Core gains the runtime check, the failure evidence hook, `LaminaBaggage` and connection strings.
+**Demo:** Blazor web front end, Kafka, Redis catalogue cache, Fulfilment, Notifications, publisher price push, OIDC, the `Units` setting, and the `Folio.Fulfilment.Acceptance` suite (§7.1, "Phase 2 shape").
+**Specs:** C1–C2 on `web` as well; C5, C7, C8 (api and web), F1, F2.
+**CI:** the phase 2 pipeline (§9).
+
+The design decisions are recorded on the [Phase 2: channels, messaging and correlation fully specified](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/51) map.
 
 Acceptance criteria:
 
@@ -784,10 +908,18 @@ Acceptance criteria:
 - A failing web spec attaches a Playwright trace and the stub journal for that test only.
 - Each analyzer rule fails the demo build when violated, shown by a test project of deliberate violations.
 
+How each is proved ([Proving the phase 2 acceptance criteria and CI](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/67)):
+
+1. C1 and C2 are `[Channels(Api, Web)]` in one class, so the normal `acceptance-aspire` Commerce run covers both. The `check-results channels` mode asserts each named spec ran and passed on both `Channel=api` and `Channel=web`.
+2. A second permanent `Broken` spec, web only, checks out (so it uses the payment stub) and then fails in `Eventually`. CI runs it alone at `Lamina__Repeat=5`, so five copies with their own test IDs share the stub. The `broken-web` check asserts every copy failed and carries a Playwright trace, a screenshot, a URL and a non-empty payment-stub journal holding only that copy's test ID, read from the attachments embedded in the `-result-xml` report, not the loose files.
+3. The `build` job's violations step (§9).
+
+Phase 2 is done when each criterion has a "Result" line here linking a green `ci.yml` run on `main`: the `channels` check, the `broken-web` check and the violations step. The soak isn't phase 2 evidence.
+
 ### Phase 3: Time and history (version 1)
 
-**Packages:** time support in `Lamina.Runtime`, `Lamina.Runtime.Jobs`, `TimeDsl`.
-**Demo:** Loyalty, FX rates, legacy import.
+**Packages:** time support in `Lamina.Runtime`, `Lamina.Runtime.Jobs`, `TimeDsl`, analyzer rule LAM005.
+**Demo:** Loyalty, FX rates, legacy import. Carried from phase 2: the OIDC refresh grant, the BFF refresher under an offset and the `LifetimeValidator` workaround; the proof of C5's 5-minute cache backstop; `Folio.Acceptance.Shared`, once Loyalty also injects `OrderCompleted`; whether Blazor WebAssembly's `DateTime.Now` follows Playwright's clock.
 **Specs:** C4, C6, L1–L5 including L2s.
 
 Acceptance criteria:
@@ -801,7 +933,7 @@ Acceptance criteria:
 
 **Spike first:** S5 (mobile lane in CI), deferred from phase 0. Its answer sets whether the mobile lane runs per commit, nightly or locally only.
 **Packages:** `Lamina.TUnit`, `Lamina.NUnit`, `Lamina.Reqnroll`, `Lamina.Drivers.Appium`, `Lamina.Templates`, `Lamina.Tool`.
-**Demo:** split into per-context suites; contracts; journeys; MAUI app.
+**Demo:** split into per-context suites; contracts; journeys; MAUI app; the AppHost `dev` profile (Keycloak and canned WireMock); a test-only grant on the OIDC issuer for the Mobile BFF's bearer API.
 
 Acceptance criteria:
 
@@ -830,7 +962,7 @@ Acceptance criteria:
 | R5 | Mobile automation is too slow or unreliable for CI | S5, at the start of phase 4 | Nightly lane; mobile covered mainly by BFF contracts |
 | R6 | Lamina grows into a framework that knows about domains | Review each package against principles 2 and 9 | Delete the package |
 | R7 | Someone takes the `Lamina` name or prefix before we publish | Name confirmed free | Ask nuget.org to reserve the `Lamina.*` prefix as soon as convenient, by email to `account@nuget.org` naming the prefix and the owning account ([ID prefix reservation](https://learn.microsoft.com/nuget/nuget-org/id-prefix-reservation)). It blocks no phase. If refused while the name is unknown, ask again once the first packages are published (phase 5) |
-| R8 | A dependency changes to a commercial licence | Licence check in CI. Phase 1 adds Shouldly (BSD-3-Clause), Verify.SourceGenerators and Verify.XunitV3 (MIT), Microsoft.Extensions.TimeProvider.Testing (MIT), Microsoft.IdentityModel.JsonWebTokens (MIT) and Aspire.Npgsql.EntityFrameworkCore.PostgreSQL (MIT; Npgsql under the PostgreSQL licence). Verify 33 added an open source maintenance fee, enforced at build time (SC021); Lamina claims its OpenSource exemption, renewed at most 12 months at a time in `Directory.Build.props` (#48) | Keep dependencies few and replaceable. `[practitioner]` FluentAssertions (v8), MassTransit (v9) and MediatR moved to commercial licences in 2025, so none of them is used, even in the demo |
+| R8 | A dependency changes to a commercial licence | Licence check in CI. Phase 1 adds Shouldly (BSD-3-Clause), Verify.SourceGenerators and Verify.XunitV3 (MIT), Microsoft.Extensions.TimeProvider.Testing (MIT), Microsoft.IdentityModel.JsonWebTokens (MIT) and Aspire.Npgsql.EntityFrameworkCore.PostgreSQL (MIT; Npgsql under the PostgreSQL licence). Verify 33 added an open source maintenance fee, enforced at build time (SC021); Lamina claims its OpenSource exemption, renewed at most 12 months at a time in `Directory.Build.props` (#48). Phase 2 adds Microsoft.Playwright (MIT), Confluent.Kafka (Apache-2.0), OpenTelemetry.Api (Apache-2.0), Microsoft.AspNetCore.TestHost (MIT), Microsoft.CodeAnalysis.CSharp.Analyzer.Testing (MIT) and Aspire's StackExchange.Redis client (MIT), and builds the OIDC issuer on Microsoft.IdentityModel (MIT). Duende IdentityServer was rejected because its licence forbids redistribution `[spike]` | Keep dependencies few and replaceable. `[practitioner]` FluentAssertions (v8), MassTransit (v9) and MediatR moved to commercial licences in 2025, so none of them is used, even in the demo |
 | R9 | The coding-standards package is pre-1.0 and its rules change between releases, breaking the build because warnings are errors | Pinned version (§9.1) | Update it in a dedicated pull request; turn off a new rule by ADR if it conflicts with a Lamina decision |
 | R10 | `dotnet outdated` doesn't handle central package management or `.slnx` correctly | S7: **validated**, provided no package is pinned with an exact range (§9.1) | Run it per project; or replace it with `dotnet list package --outdated`, which is part of the SDK. Not needed |
 
@@ -844,14 +976,14 @@ Acceptance criteria:
 | D2 | Channel expansion by source generator | One mechanism across all frameworks; each channel is a visible, filterable test class | Native data sources per framework (three implementations, uneven class-level support); one run per channel via environment variable (loses side-by-side reporting) |
 | D3 | Channels are open strings with typed constants | Teams have channels Lamina can't predict: CLI, partner API, back office | Built-in enum |
 | D4 | Specs and DSLs are async | Every driver technology is async. `await` is the one piece of plumbing allowed in specs | Synchronous wrappers (deadlock risk, hidden blocking) |
-| D5 | Arrangement DSLs pinned to the default channel | Keeps UI channels for the behaviour under test; large speed gain | Arrange through the current channel |
+| D5 | Arrangement DSLs pinned to the default channel, whole DSLs at a time, signing in as their own arranging user | Keeps UI channels for the behaviour under test; large speed gain. Pinning whole DSLs lets a spec see which steps are pinned ([Arrangement pinning](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/56)) | Arrange through the current channel; pinning per capability; a per-spec opt-out |
 | D6 | Correlation as W3C baggage, with a cookie fallback | `[official docs]` .NET 10's default propagator uses W3C baggage, so most hops work without Lamina code. The cookie covers browsers and WebSockets | Custom headers only |
 | D7 | Four temporal strategies; shared clock forced into the serial lane | Matches the preference order: domain paths first, global clock last. Enforcement stops one spec slowing the whole suite | One global clock for everything |
 | D8 | Runtime inert by default and refuses Production | Test hooks in production code are a real risk; the fence must be on by default | Compile-time exclusion only (needs a separate build for acceptance) |
 | D9 | Stub rules keyed by alias; cleanup per test only | Parallel specs must never see each other's rules; global resets break running specs | Reset stubs between tests |
 | D10 | `net10.0` only; .NET 8 and 9 not supported | `[official docs]` .NET 8 and 9 are out of support. One target keeps the generator, analyzers and runtime simple, and lets the code rely on .NET 10 behaviour such as W3C baggage propagation by default. The one exception: source generator and analyzer projects target `netstandard2.0`, because Roslyn components must | Multi-targeting `net8.0`/`net9.0` |
 | D11 | xUnit v3 adapter first, TUnit and NUnit in phase 4 | `[reasoning]` xUnit is the most common choice in the .NET teams we work with. Prove the core on one framework first | All three at once |
-| D12 | Demo uses Kafka directly (the `apache/kafka` image) and its own `TimeProvider` scheduler | Avoids commercial-licence messaging libraries and schedulers that don't use `TimeProvider`. `apache/kafka` is Apache-2.0; Redpanda, the original choice, is under BSL 1.1, and phase 0 showed `apache/kafka` starts fast enough (§6.7). `kafka-native` and Redpanda remain one-setting swaps | MassTransit; Quartz.NET or Hangfire in v1; Redpanda as the default broker |
+| D12 | Demo uses Kafka directly (the `apache/kafka` image) and its own `TimeProvider` scheduler | Avoids commercial-licence messaging libraries and schedulers that don't use `TimeProvider`. `apache/kafka` is Apache-2.0; Redpanda, the original choice, is under BSL 1.1, and phase 0 showed `apache/kafka` starts fast enough (§6.7). `kafka-native` and Redpanda remain one-line swaps | MassTransit; Quartz.NET or Hangfire in v1; Redpanda as the default broker |
 | D13 | Web front end is Blazor WebAssembly hosted by the Web BFF | Browser calls carry headers and cookies on every request, same origin, no preflight. Blazor Server runs UI logic inside a circuit, outside the request that carried the correlation | Blazor Server; separate React SPA (adds a toolchain unrelated to the point) |
 | D14 | Version 1 is the sixteen packages phases 1–3 need, and no more | Principle 9: every package must be needed by the demo | Shipping every package in §5 at once |
 | D15 | Coding standards come from Opinionated.DotNet.CodingStandards, applied repository-wide and never passed to users | One maintained bundle of analyzers and style rules instead of our own; warnings as errors from day one | A hand-maintained `.editorconfig` and analyzer list; adding the package to user templates |
@@ -914,3 +1046,10 @@ Acceptance criteria:
 - Licences of every dependency and bundled analyzer: [Licences of dependencies and bundled analyzers](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/9) (branch `research/dependency-licences`). All MIT, Apache-2.0 or BSD except SonarAnalyzer.CSharp (accepted, §9.1) and Redpanda (replaced, D12).
 - `dotnet outdated` with central package management and `.slnx`: [S7](docs/spikes/s7-repo-scaffold.md).
 - Correlation, time offset and start-up time: [S2](docs/spikes/s2-correlation.md), [S3](docs/spikes/s3-time-offset.md), [S4](docs/spikes/s4-aspire-startup.md).
+
+**Checked for phase 2** (research tickets; findings on unmerged `research/*` branches)
+
+- Playwright on xUnit v3, tracing, attachments, headers and cookies, browsers in CI: [Playwright for .NET on xUnit v3](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/52) (branch `research/playwright-xunit-v3`).
+- Build vs library for the OIDC issuer, the BFF flow, sign-in without a login UI: [A minimal OIDC issuer for tests](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/53) (branch `research/minimal-oidc-issuer`).
+- Probe consumer, baggage on Kafka, broker timestamps, topics: [Kafka probe mechanics](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/54) (branch `research/kafka-probe-mechanics`).
+- Reading `LaminaLayer`, symbol-based rules, generated code, analyzer testing and packaging: [Roslyn analyzer mechanics for layer rules](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/55) (branch `research/roslyn-analyzer-mechanics`).
