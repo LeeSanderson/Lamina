@@ -1,0 +1,7 @@
+<Project>
+  <!-- Keeps the CI helper file-based apps outside central package management and the
+       repository-wide GlobalPackageReference. They use the BCL only, with no #:package. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

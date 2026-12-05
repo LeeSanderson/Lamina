@@ -42,35 +42,8 @@ jobs:
         # Blocks on push and nightly; only warns on pull requests (Plan.md §9.2).
         env:
           BLOCKING: ${{ github.event_name != 'pull_request' }}
-        run: |
-          # Held back on purpose (Plan.md §9.2):
-          # - EF Core 11 targets net11.0 only; Folio is net10.0 (#47).
-          # - Microsoft.CodeAnalysis.CSharp 5.0.0 is the channel generator's compiler baseline
-          #   (.NET 10 GA), so the generator loads on every SDK 10 compiler. Permanent
-          #   (docs/adr/0004-roslyn-5-0-generator-baseline.md).
-          packages_excludes=(--exclude Microsoft.CodeAnalysis.)
-          folio_excludes=(--exclude Microsoft.EntityFrameworkCore. --exclude Microsoft.CodeAnalysis.)
-          status=0
-          for solution in packages/Lamina.slnx folio/Folio.slnx; do
-            report="$RUNNER_TEMP/outdated-$(basename "$solution" .slnx).md"
-            excludes=("${packages_excludes[@]}")
-            if [ "$solution" = "folio/Folio.slnx" ]; then excludes=("${folio_excludes[@]}"); fi
-            if dotnet outdated "$solution" "${excludes[@]}" --fail-on-updates --output-format markdown --output "$report"; then
-              echo "### \`$solution\`: all packages up to date" >> "$GITHUB_STEP_SUMMARY"
-            else
-              status=1
-              echo "### \`$solution\`: outdated packages" >> "$GITHUB_STEP_SUMMARY"
-              if [ -f "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
-            fi
-            echo >> "$GITHUB_STEP_SUMMARY"
-          done
-          if [ "$status" -ne 0 ]; then
-            if [ "$BLOCKING" = "true" ]; then
-              echo "::error::Outdated packages found. See the job summary."
-              exit 1
-            fi
-            echo "::warning::Outdated packages found. See the job summary. This does not block pull requests."
-          fi
+        # The held-back packages are listed in the script.
+        run: dotnet run .github/scripts/outdated.cs -- "$BLOCKING"
 
   unit-tests:
     needs: [build, outdated]
@@ -82,26 +55,9 @@ jobs:
           global-json-file: global.json
       - name: Run unit tests
         # Every project named *.Tests.csproj in either solution is a unit test project.
-        # Lamina.IntegrationTests, Lamina.XunitV3.Tests.Samples and the acceptance Specs
-        # projects don't match, so they stay out of this job. dotnet test runs in
-        # Microsoft.Testing.Platform mode (global.json) and rebuilds each project.
-        run: |
-          mapfile -t projects < <(git ls-files '*.Tests.csproj')
-          if [ "${#projects[@]}" -eq 0 ]; then
-            echo "No unit test projects yet." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          status=0
-          for project in "${projects[@]}"; do
-            echo "::group::$project"
-            # No -warnaserror here: in MTP mode dotnet test passes it to the test app, which
-            # exits 5. TreatWarningsAsErrors in Directory.Build.props still applies.
-            dotnet test --project "$project" -c Release || status=1
-            echo "::endgroup::"
-          done
-          exit "$status"
+        run: dotnet run .github/scripts/unit-tests.cs
 
-  # The three jobs below run test projects with .github/scripts/run-xunit.sh, which uses each
+  # The three jobs below run test projects with .github/scripts/run-xunit.cs, which uses each
   # project's own xUnit runner so Lamina's run-start and teardown lines reach the log, and
   # writes TRX, xUnit XML and the full host and resource logs to $TEST_RESULTS for upload.
 
@@ -120,7 +76,7 @@ jobs:
         run: dotnet build "$PROJECT" -c Release
       - name: Run integration tests
         # Needs Docker, which ubuntu-latest has.
-        run: bash .github/scripts/run-xunit.sh "$PROJECT" integration-tests
+        run: dotnet run .github/scripts/run-xunit.cs -- "$PROJECT" integration-tests
       - name: Upload test results and logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -149,17 +105,14 @@ jobs:
         env:
           Lamina__Repeat: "50"
         run: |
-          bash .github/scripts/run-xunit.sh "$SPECS" commerce-aspire
-          python3 .github/scripts/check-results.py repeat "$TEST_RESULTS/commerce-aspire.xml" 50
+          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-aspire
+          dotnet run .github/scripts/check-results.cs -- repeat "$TEST_RESULTS/commerce-aspire.xml" 50
       - name: Run the Broken spec on its own and check its failure message
         # Plan.md §10 criterion 2: the one permanent Broken spec, which fails in Eventually.
         if: ${{ success() || failure() }}
         run: |
-          if bash .github/scripts/run-xunit.sh "$SPECS" broken-spec -method "$BROKEN_SPEC" -explicit only; then
-            echo "::error::The Broken spec passed. It must fail."
-            exit 1
-          fi
-          python3 .github/scripts/check-results.py broken "$TEST_RESULTS/broken-spec.xml" "$BROKEN_SPEC"
+          dotnet run .github/scripts/run-xunit.cs -- "$SPECS" broken-spec --expect-failure -method "$BROKEN_SPEC" -explicit only
+          dotnet run .github/scripts/check-results.cs -- broken "$TEST_RESULTS/broken-spec.xml" "$BROKEN_SPEC"
       - name: Upload test results and logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -196,30 +149,19 @@ jobs:
       - name: Run the Commerce specs through Sut.Deployed
         env:
           Lamina__Sut__Provider: deployed
-        run: bash .github/scripts/run-xunit.sh "$SPECS" commerce-deployed
+        run: dotnet run .github/scripts/run-xunit.cs -- "$SPECS" commerce-deployed
       - name: Collect container logs
         if: ${{ failure() }}
-        run: |
-          mkdir -p "$TEST_RESULTS/containers"
-          docker ps -a > "$TEST_RESULTS/containers/ps.txt"
-          for container in $(docker ps -aq); do
-            name=$(docker inspect --format '{{.Name}}' "$container" | tr -d /)
-            docker logs "$container" > "$TEST_RESULTS/containers/$name.log" 2>&1
-          done
+        run: dotnet run .github/scripts/collect-logs.cs -- containers "$TEST_RESULTS"
       - name: Stop the AppHost
         if: ${{ always() && env.APPHOST_PID != '' }}
         run: |
           kill -INT "$APPHOST_PID" || true
           timeout 60 tail --pid="$APPHOST_PID" -f /dev/null || true
       - name: Collect AppHost and service logs
-        # The AppHost's console shows no resource logs. The Aspire CLI log has the resource state
-        # changes; DCP's session folders hold each service's console output (<id>_out, with
-        # resource-executable-<id>.log naming the project).
+        # The Aspire CLI logs and DCP's session folders, which hold each service's console output.
         if: ${{ failure() }}
-        run: |
-          cp -r ~/.aspire/logs "$TEST_RESULTS/aspire-cli-logs" || true
-          mkdir -p "$TEST_RESULTS/dcp"
-          cp -r "${TMPDIR:-/tmp}"/aspire-dcp* "$TEST_RESULTS/dcp/" || true
+        run: dotnet run .github/scripts/collect-logs.cs -- aspire "$TEST_RESULTS"
       - name: Upload test results and logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
