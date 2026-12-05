@@ -1,0 +1,110 @@
+// Checks an xUnit.net v2+ XML result file written by a CI test step (-result-xml).
+//
+//   dotnet run .github/scripts/check-results.cs -- repeat <results.xml> <copies>
+//       Fails unless at least one test ran, none failed, and every test that ran is a
+//       '[copy k/<copies>]' of its spec (so Lamina:Repeat really expanded the run).
+//
+//   dotnet run .github/scripts/check-results.cs -- broken <results.xml> <test method>
+//       Fails unless exactly that one test ran and failed, and its message holds the
+//       last-observed state, the test ID and an alias (Plan.md §10, criterion 2).
+//
+// Every mode fails when the file holds no matching result, so a check can't pass vacuously.
+
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+const string Usage = """
+    usage: check-results.cs repeat <results.xml> <copies>
+           check-results.cs broken <results.xml> <test method>
+    """;
+
+if (args.Length != 3)
+{
+    return Fail(Usage);
+}
+
+return args[0] switch
+{
+    "repeat" => CheckRepeat(args[1], args[2]),
+    "broken" => CheckBroken(args[1], args[2]),
+    _ => Fail(Usage),
+};
+
+static int CheckRepeat(string path, string copies)
+{
+    var ran = TestsThatRan(path);
+    if (ran.Count == 0)
+    {
+        return Fail($"No spec ran ({path}).");
+    }
+
+    var failed = ran.Where(t => Result(t) != "Pass").Select(Name).ToList();
+    if (failed.Count > 0)
+    {
+        return Fail($"{failed.Count} of {ran.Count} spec copies did not pass, first: {failed[0]}");
+    }
+
+    var copy = new Regex($@" \[copy \d+/{Regex.Escape(copies)}\]$");
+    var notCopy = ran.Select(Name).FirstOrDefault(name => !copy.IsMatch(name));
+    if (notCopy is not null)
+    {
+        return Fail($"Expected every spec as '[copy k/{copies}]', but '{notCopy}' is not.");
+    }
+
+    Console.WriteLine($"{ran.Count} spec copies passed, each spec repeated {copies} times.");
+    return 0;
+}
+
+static int CheckBroken(string path, string method)
+{
+    var ran = TestsThatRan(path);
+    var names = ran.Select(Name).ToList();
+    if (names.Count != 1 || names[0] != method)
+    {
+        return Fail($"Expected only '{method}' to run, but ran: [{string.Join(", ", names)}]");
+    }
+
+    var test = ran[0];
+    if (Result(test) != "Fail")
+    {
+        return Fail($"'{method}' should fail on purpose, but its result was {Result(test)}.");
+    }
+
+    var message = test.Element("failure")?.Element("message")?.Value ?? "";
+    var footer = Regex.Match(message, @"Test (\w+) on '[^']+' · aliases: (.+)");
+    var missing = new List<string>();
+    if (!message.Contains("Last observed", StringComparison.Ordinal))
+    {
+        missing.Add("the last-observed state");
+    }
+
+    if (!footer.Success)
+    {
+        missing.Add("the test ID");
+    }
+    else if (!Regex.IsMatch(footer.Groups[2].Value, $@"\S+ -> \S+-{Regex.Escape(footer.Groups[1].Value)}\b"))
+    {
+        missing.Add("an alias");
+    }
+
+    if (missing.Count > 0)
+    {
+        return Fail($"The Broken spec's message lacks {string.Join(", ", missing)}:\n{message}");
+    }
+
+    Console.WriteLine($"The Broken spec failed as intended, with the last-observed state, test ID {footer.Groups[1].Value} and its aliases.");
+    return 0;
+}
+
+static List<XElement> TestsThatRan(string path) =>
+    XDocument.Load(path).Descendants("test").Where(t => Result(t) != "NotRun").ToList();
+
+static string Name(XElement test) => (string?)test.Attribute("name") ?? "";
+
+static string Result(XElement test) => (string?)test.Attribute("result") ?? "";
+
+static int Fail(string message)
+{
+    Console.WriteLine($"::error::{message}");
+    return 1;
+}
