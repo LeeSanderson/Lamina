@@ -9,7 +9,7 @@ internal sealed class OrderBook(
     PaymentsClient payments,
     TimeProvider time)
 {
-    internal async Task<Placement> PlaceAsync(string subject, Guid bookId, int quantity, string cardToken, CancellationToken cancellationToken)
+    internal async Task<Placement> PlaceAsync(string subject, string? customerEmail, Guid bookId, int quantity, string cardToken, CancellationToken cancellationToken)
     {
         var book = await catalogue.GetBookAsync(bookId, cancellationToken);
         if (book is null)
@@ -29,6 +29,7 @@ internal sealed class OrderBook(
         {
             Id = orderId,
             CustomerId = customerId,
+            CustomerEmail = customerEmail,
             BookId = bookId,
             Quantity = quantity,
             Amount = book.Price * quantity,

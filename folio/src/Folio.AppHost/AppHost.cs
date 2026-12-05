@@ -48,14 +48,14 @@ var ordering = builder.AddDotnetProject("ordering", "../Folio.Ordering")
 // Payments sends payment outcomes to Ordering, and Ordering waits for Payments, so this reference has no WaitFor.
 payments.WithReference(ordering);
 
+var identity = builder.AddOidcIssuer("identity");
+
 builder.AddDotnetProject("web-bff", "../Folio.WebBff")
     .WithReference(catalogue)
     .WaitFor(catalogue)
     .WithReference(ordering)
     .WaitFor(ordering)
-    .WithEnvironment("Authentication__TestSigningKey", builder.Configuration["Acceptance:TestSigningKey"])
-    .WithEnvironment("Authentication__TestIssuer", builder.Configuration["Acceptance:TestIssuer"])
-    .WithEnvironment("Authentication__TestAudience", builder.Configuration["Acceptance:TestAudience"])
+    .WithSignInThrough(identity)
     .WithHttpHealthCheck(healthPath);
 
 await builder.Build().RunAsync();

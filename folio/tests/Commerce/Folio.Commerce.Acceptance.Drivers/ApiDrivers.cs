@@ -10,13 +10,14 @@ public static class ApiDrivers
     internal const string WebBff = "web-bff";
 
     /// <summary>
-    /// Registers the drivers that act through the Web BFF's API as <paramref name="channel"/>'s drivers, and the test JWT minter they sign in with.
+    /// Registers the drivers that act through the Web BFF's API as <paramref name="channel"/>'s drivers. They sign in through
+    /// the BFF's real code flow, with a cookie-jar session per user.
     /// </summary>
     public static LaminaBuilder AddApiDrivers(this LaminaBuilder builder, string channel)
     {
-        builder.AddTestJwt();
-        builder.AddHttpClient<WebBffClient>(WebBff);
+        builder.AddHttpClient(WebBff);
         builder.Services.AddScoped<ApiSession>();
+        builder.Services.AddScoped<WebBffClient>();
         return builder
             .AddDriver<ICatalogueDriver, ApiCatalogueDriver>(channel)
             .AddDriver<IShoppingDriver, ApiShoppingDriver>(channel);

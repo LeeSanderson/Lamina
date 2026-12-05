@@ -15,6 +15,8 @@
     <Project Path="tests/Commerce/Folio.Commerce.Acceptance.Specs/Folio.Commerce.Acceptance.Specs.csproj" />
   </Folder>
   <Folder Name="/tests/unit/">
+    <Project Path="../packages/src/Lamina.Analyzers/Lamina.Analyzers.csproj" />
     <Project Path="tests/unit/Folio.Payments.Tests/Folio.Payments.Tests.csproj" />
+    <Project Path="tests/unit/Folio.WebBff.Tests/Folio.WebBff.Tests.csproj" />
   </Folder>
 </Solution>

@@ -5,25 +5,32 @@ namespace Folio.WebBff;
 internal static class FolioServiceClients
 {
     internal const string SubjectHeader = "X-Folio-Subject";
+    internal const string CustomerEmailHeader = "X-Folio-Customer-Email";
 
     internal static void AddFolioServiceClients(this WebApplicationBuilder builder)
     {
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddTransient<SubjectForwardingHandler>();
+        builder.Services.AddTransient<UserForwardingHandler>();
         builder.Services.AddHttpClient<CatalogueClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Catalogue"))
-            .AddHttpMessageHandler<SubjectForwardingHandler>();
+            .AddHttpMessageHandler<UserForwardingHandler>();
         builder.Services.AddHttpClient<OrderingClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Ordering"))
-            .AddHttpMessageHandler<SubjectForwardingHandler>();
+            .AddHttpMessageHandler<UserForwardingHandler>();
     }
 
-    private sealed class SubjectForwardingHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler
+    // Inner services trust the BFF to say who the user is; they never see the session cookie or the tokens.
+    private sealed class UserForwardingHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var subject = httpContextAccessor.HttpContext?.User.FindFirst(TestTokenAuthentication.SubjectClaim)?.Value;
-            if (subject is not null)
+            var user = httpContextAccessor.HttpContext?.User;
+            if (user?.FindFirst(BffAuthentication.SubjectClaim)?.Value is { } subject)
             {
                 request.Headers.Add(SubjectHeader, subject);
+            }
+
+            if (user?.FindFirst(BffAuthentication.EmailClaim)?.Value is { } email)
+            {
+                request.Headers.Add(CustomerEmailHeader, email);
             }
 
             return base.SendAsync(request, cancellationToken);

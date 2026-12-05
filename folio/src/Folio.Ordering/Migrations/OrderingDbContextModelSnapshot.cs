@@ -37,6 +37,11 @@ namespace Folio.Ordering.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("book_id");
 
+                    b.Property<string>("CustomerEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("customer_email");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
                         .HasColumnName("customer_id");

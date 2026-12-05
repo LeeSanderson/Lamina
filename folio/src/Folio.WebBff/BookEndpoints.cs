@@ -7,7 +7,7 @@ internal static class BookEndpoints
     internal static void MapBookEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").RequireAuthorization();
-        api.MapPost("/staff/books", AddBookAsync).RequireAuthorization(TestTokenAuthentication.StaffPolicy);
+        api.MapPost("/staff/books", AddBookAsync).RequireAuthorization(BffAuthentication.StaffPolicy);
         api.MapGet("/books/{id:guid}", GetBookAsync);
     }
 

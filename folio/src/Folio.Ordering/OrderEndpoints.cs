@@ -5,6 +5,7 @@ namespace Folio.Ordering;
 internal static class OrderEndpoints
 {
     private const string SubjectHeader = "X-Folio-Subject";
+    private const string CustomerEmailHeader = "X-Folio-Customer-Email";
 
     internal static void MapOrderEndpoints(this IEndpointRouteBuilder app)
     {
@@ -16,6 +17,7 @@ internal static class OrderEndpoints
 
     private static async Task<IResult> PlaceOrderAsync(
         [FromHeader(Name = SubjectHeader)] string? subject,
+        [FromHeader(Name = CustomerEmailHeader)] string? customerEmail,
         PlaceOrderRequest request,
         OrderBook orders,
         CancellationToken cancellationToken)
@@ -26,7 +28,7 @@ internal static class OrderEndpoints
                 new Dictionary<string, string[]>(StringComparer.Ordinal) { ["order"] = ["An order needs a customer, a book, a quantity of one or more and a card token."] });
         }
 
-        var placement = await orders.PlaceAsync(subject, request.BookId, request.Quantity, request.CardToken, cancellationToken);
+        var placement = await orders.PlaceAsync(subject, customerEmail, request.BookId, request.Quantity, request.CardToken, cancellationToken);
         return placement switch
         {
             { Order: { } order } => Results.Created(new Uri($"/orders/{order.Id}", UriKind.Relative), View(order)),

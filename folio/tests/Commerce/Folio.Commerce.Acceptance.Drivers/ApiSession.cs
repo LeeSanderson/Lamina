@@ -1,18 +1,12 @@
-using Lamina.Drivers.Http;
-
 namespace Folio.Commerce.Acceptance.Drivers;
 
-internal sealed class ApiSession(TestJwt jwt)
+// Who the spec's api drivers act as: the user who last signed in. Each user keeps their own cookie-jar session.
+internal sealed class ApiSession
 {
-    private const string CustomerRole = "customer";
-    private const string StaffRole = "staff";
+    private string? _user;
 
-    private string? _token;
-
-    internal string Token => _token ?? throw new InvalidOperationException(
+    internal string User => _user ?? throw new InvalidOperationException(
         "No one is signed in to the Web BFF. Sign in as a customer or staff member before acting.");
 
-    internal void SignInAsCustomer(string subject) => _token = jwt.Mint(subject, [CustomerRole]);
-
-    internal void SignInAsStaff(string subject) => _token = jwt.Mint(subject, [StaffRole]);
+    internal void ActAs(string user) => _user = user;
 }

@@ -19,6 +19,7 @@
     <ProjectReference Include="..\Folio.Ordering\Folio.Ordering.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Folio.Payments\Folio.Payments.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Folio.WebBff\Folio.WebBff.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\..\packages\src\Lamina.Stubs.Oidc.Issuer\Lamina.Stubs.Oidc.Issuer.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>
