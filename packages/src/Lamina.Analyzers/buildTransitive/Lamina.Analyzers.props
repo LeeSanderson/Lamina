@@ -1,0 +1,6 @@
+<Project>
+  <!-- Passes each project's LaminaLayer (Spec, Dsl or Driver) to the analyzers as build_property.LaminaLayer. -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="LaminaLayer" />
+  </ItemGroup>
+</Project>

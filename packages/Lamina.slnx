@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Lamina.Analyzers/Lamina.Analyzers.csproj" />
     <Project Path="src/Lamina.Drivers.Http/Lamina.Drivers.Http.csproj" />
     <Project Path="src/Lamina.Dsl/Lamina.Dsl.csproj" />
     <Project Path="src/Lamina.Stubs.WireMock/Lamina.Stubs.WireMock.csproj" />
@@ -11,6 +12,7 @@
     <Project Path="src/Lamina/Lamina.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Lamina.Analyzers.Tests/Lamina.Analyzers.Tests.csproj" />
     <Project Path="tests/Lamina.Aspire.IntegrationTests/Lamina.Aspire.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Drivers.Http.Tests/Lamina.Drivers.Http.Tests.csproj" />
     <Project Path="tests/Lamina.Dsl.Tests/Lamina.Dsl.Tests.csproj" />
