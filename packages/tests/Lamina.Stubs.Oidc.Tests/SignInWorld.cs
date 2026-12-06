@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Security.Claims;
 using Lamina.Drivers.Http;
 using Lamina.Stubs.Oidc.Issuer;
@@ -43,11 +41,16 @@ public sealed class SignInWorld : IAsyncDisposable
 
     public Uri RedirectUri => new(App, "signin-oidc");
 
+    // Each host binds port 0 and reads back the port it got, so no other process can take it in between. The relying party
+    // starts first, because the issuer's client needs its redirect URIs; it only reads the issuer's address at its first
+    // sign-in, after both have started.
     public static async Task<SignInWorld> CreateAsync()
     {
-        var identity = new Uri($"http://localhost:{FreeLoopbackPort()}");
-        var app = new Uri($"http://localhost:{FreeLoopbackPort()}");
-        var issuer = IssuerApp.Build(Builder(identity, new Dictionary<string, string?>(StringComparer.Ordinal)
+        Uri? identity = null;
+        var relyingParty = RelyingParty(() => identity ?? throw new InvalidOperationException("The issuer hasn't started."));
+        await relyingParty.StartAsync(TestContext.Current.CancellationToken);
+        var app = BoundAddress(relyingParty);
+        var issuer = IssuerApp.Build(Builder(new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["Lamina:Runtime:Secret"] = Secret,
             ["Issuer:Clients:0:ClientId"] = ClientId,
@@ -55,9 +58,8 @@ public sealed class SignInWorld : IAsyncDisposable
             ["Issuer:Clients:0:RedirectUris:0"] = new Uri(app, "signin-oidc").ToString(),
             ["Issuer:Clients:0:PostLogoutRedirectUris:0"] = new Uri(app, "signout-callback-oidc").ToString(),
         }));
-        var relyingParty = RelyingParty(app, identity);
         await issuer.StartAsync(TestContext.Current.CancellationToken);
-        await relyingParty.StartAsync(TestContext.Current.CancellationToken);
+        identity = BoundAddress(issuer);
         var world = new SignInWorld(issuer, relyingParty, identity, app);
         world._run = await new OidcSuite(world).StartAsync(TestContext.Current.CancellationToken);
         return world;
@@ -76,18 +78,18 @@ public sealed class SignInWorld : IAsyncDisposable
         await _issuer.DisposeAsync();
     }
 
-    internal static WebApplicationBuilder Builder(Uri url, IReadOnlyDictionary<string, string?> settings)
+    internal static WebApplicationBuilder Builder(IReadOnlyDictionary<string, string?> settings)
     {
         var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseUrls(url.ToString());
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(settings);
         return builder;
     }
 
-    private static WebApplication RelyingParty(Uri url, Uri identity)
+    private static WebApplication RelyingParty(Func<Uri> identity)
     {
-        var builder = Builder(url, new Dictionary<string, string?>(StringComparer.Ordinal));
+        var builder = Builder(new Dictionary<string, string?>(StringComparer.Ordinal));
         builder.Services
             .AddAuthentication(options =>
             {
@@ -97,7 +99,7 @@ public sealed class SignInWorld : IAsyncDisposable
             .AddCookie()
             .AddOpenIdConnect(options =>
             {
-                options.Authority = identity.ToString();
+                options.Authority = identity().ToString();
                 options.RequireHttpsMetadata = false;
                 options.ClientId = ClientId;
                 options.ClientSecret = ClientSecret;
@@ -126,21 +128,7 @@ public sealed class SignInWorld : IAsyncDisposable
         return app;
     }
 
-    private static int FreeLoopbackPort()
-    {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        try
-        {
-            return listener.LocalEndpoint is IPEndPoint endpoint
-                ? endpoint.Port
-                : throw new InvalidOperationException("The loopback listener has no IP endpoint.");
-        }
-        finally
-        {
-            listener.Stop();
-        }
-    }
+    private static Uri BoundAddress(WebApplication app) => new(app.Urls.Single());
 
     private sealed class OidcSuite(SignInWorld world) : LaminaSuite
     {

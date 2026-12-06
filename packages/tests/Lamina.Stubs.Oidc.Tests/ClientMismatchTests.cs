@@ -117,7 +117,7 @@ public sealed class ClientMismatchTests
     [Fact]
     public async Task AClientWithNoRedirectUrisStopsTheIssuerStarting()
     {
-        var builder = SignInWorld.Builder(new Uri("http://localhost:1"), new Dictionary<string, string?>(StringComparer.Ordinal)
+        var builder = SignInWorld.Builder(new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["Lamina:Runtime:Secret"] = SignInWorld.Secret,
             ["Issuer:Clients:0:ClientId"] = "web-bff",
