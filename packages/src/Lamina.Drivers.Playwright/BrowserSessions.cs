@@ -96,7 +96,7 @@ public sealed class BrowserSessions : IFailureEvidence, IAsyncDisposable
 
     private async Task<IPage> SetUpAsync(IBrowserContext context, Uri baseUrl)
     {
-        await context.AddCookiesAsync([new Cookie { Name = "lamina-test", Value = _scope.TestId, Url = baseUrl.GetLeftPart(UriPartial.Authority) }]).ConfigureAwait(false);
+        await context.AddCookiesAsync([new Cookie { Name = LaminaRuntimeContract.TestIdCookie, Value = _scope.TestId, Url = baseUrl.GetLeftPart(UriPartial.Authority) }]).ConfigureAwait(false);
         await context.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true, Sources = true }).ConfigureAwait(false);
         context.SetDefaultTimeout(_timeoutMs);
         context.SetDefaultNavigationTimeout(_timeoutMs);

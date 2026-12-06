@@ -15,8 +15,6 @@ namespace Lamina.Stubs.Oidc;
 /// </summary>
 public abstract class OidcStub : LaminaStub
 {
-    private const string SecretSetting = "Lamina:Runtime:Secret";
-    private const string SecretHeader = "Lamina-Secret";
 
     private string? _secret;
 
@@ -78,14 +76,14 @@ public abstract class OidcStub : LaminaStub
     // Read on first use and kept: the sign-ins are removed while the spec's services are being disposed.
     private HttpRequestMessage Admin(HttpMethod method, string path)
     {
-        _secret ??= Scope.Services.GetRequiredService<IConfiguration>()[SecretSetting];
+        _secret ??= Scope.Services.GetRequiredService<IConfiguration>()[LaminaRuntimeContract.SecretSetting];
         if (string.IsNullOrEmpty(_secret))
         {
             throw new InvalidOperationException(
-                $"{GetType().Name} needs {SecretSetting} in the suite's configuration: the OIDC issuer's admin API takes it as the {SecretHeader} header.");
+                $"{GetType().Name} needs {LaminaRuntimeContract.SecretSetting} in the suite's configuration: the OIDC issuer's admin API takes it as the {LaminaRuntimeContract.SecretHeader} header.");
         }
 
-        return new HttpRequestMessage(method, new Uri(Endpoint, $"_lamina/oidc/{path}")) { Headers = { { SecretHeader, _secret } } };
+        return new HttpRequestMessage(method, new Uri(Endpoint, $"_lamina/oidc/{path}")) { Headers = { { LaminaRuntimeContract.SecretHeader, _secret } } };
     }
 
     private async Task<string> SendAsync(HttpRequestMessage request, string what)

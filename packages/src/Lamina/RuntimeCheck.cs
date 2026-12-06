@@ -13,7 +13,6 @@ internal sealed class RuntimeCheck
     // Tests swap the network for fake services by registering a handler under this key.
     internal const string HttpHandlerKey = "Lamina.RuntimeCheck";
 
-    private const string SecretKey = "Lamina:Runtime:Secret";
     private const string EchoPath = "_lamina/echo";
     private const double BackOffFactor = 1.5;
     private static readonly TimeSpan FirstDelay = TimeSpan.FromMilliseconds(50);
@@ -42,10 +41,10 @@ internal sealed class RuntimeCheck
             return null;
         }
 
-        return configuration[SecretKey] is { Length: > 0 } secret
+        return configuration[LaminaRuntimeContract.SecretSetting] is { Length: > 0 } secret
             ? secret
             : throw new InvalidOperationException(
-                $"The suite expects the Lamina runtime, but {SecretKey} is not set. Set it to the secret the SUT's services use.");
+                $"The suite expects the Lamina runtime, but {LaminaRuntimeContract.SecretSetting} is not set. Set it to the secret the SUT's services use.");
     }
 
     internal async Task RunAsync(ISystemUnderTest system, IServiceProvider services, string secret, TimeSpan timeout, CancellationToken ct)
@@ -69,10 +68,10 @@ internal sealed class RuntimeCheck
         var echo = new Uri(system.Endpoint(service), EchoPath);
         var outcomes = await Task.WhenAll(probe.UntilAnsweredAsync(echo, Route.Header, ct), probe.UntilAnsweredAsync(echo, Route.Cookie, ct))
             .ConfigureAwait(false);
-        return Failure(service, echo, probe.Timeout, outcomes);
+        return FailureMessageOrNull(service, echo, probe.Timeout, outcomes);
     }
 
-    private static string? Failure(string service, Uri echo, TimeSpan timeout, ProbeOutcome[] outcomes)
+    private static string? FailureMessageOrNull(string service, Uri echo, TimeSpan timeout, ProbeOutcome[] outcomes)
     {
         if (Array.Exists(outcomes, o => o.Status == HttpStatusCode.NotFound))
         {
@@ -81,12 +80,12 @@ internal sealed class RuntimeCheck
 
         if (Array.Exists(outcomes, o => o.Status == HttpStatusCode.Unauthorized))
         {
-            return $"{service}: GET {echo} answered 401, so {SecretKey} doesn't match the service's.";
+            return $"{service}: GET {echo} answered 401, so {LaminaRuntimeContract.SecretSetting} doesn't match the service's.";
         }
 
         if (Array.Find(outcomes, o => o.Status is null) is { } unanswered)
         {
-            return $"{service}: GET {echo} didn't answer within {timeout.ToString("c", CultureInfo.InvariantCulture)}: {Sentence(unanswered.Problem)}";
+            return $"{service}: GET {echo} didn't answer within {timeout.ToString("c", CultureInfo.InvariantCulture)}: {EndingWithAFullStop(unanswered.Problem)}";
         }
 
         if (Array.Find(outcomes, o => o.Problem is not null) is { } unexpected)
@@ -105,7 +104,7 @@ internal sealed class RuntimeCheck
             $"not the {whose} sent.";
     }
 
-    private static string Sentence(string? text) => text is null || text.EndsWith('.') ? text ?? string.Empty : $"{text}.";
+    private static string EndingWithAFullStop(string? text) => text is null || text.EndsWith('.') ? text ?? string.Empty : $"{text}.";
 
     private static string Describe(Route route) => route == Route.Header ? "the baggage header probe" : "the lamina-test cookie probe";
 
@@ -172,14 +171,14 @@ internal sealed class RuntimeCheck
         {
             var testId = $"readiness-{Guid.NewGuid():N}";
             using var request = new HttpRequestMessage(HttpMethod.Get, echo);
-            request.Headers.Add("Lamina-Secret", secret);
+            request.Headers.Add(LaminaRuntimeContract.SecretHeader, secret);
             if (route == Route.Header)
             {
                 request.Headers.Add("baggage", $"{LaminaBaggage.TestIdKey}={testId}");
             }
             else
             {
-                request.Headers.Add("Cookie", $"lamina-test={testId}");
+                request.Headers.Add("Cookie", $"{LaminaRuntimeContract.TestIdCookie}={testId}");
             }
 
             using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);
