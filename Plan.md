@@ -811,7 +811,8 @@ Phase 2 keeps all of that and adds, per [Phase 2 package test strategy](https://
 
 - `build` ends by building `Folio.Violations` with SARIF output, expecting failure, and asserting the reported rule IDs are exactly {LAM001, LAM002, LAM003, LAM004}.
 - `integration-tests` becomes a matrix over the three integration projects, each with its own results artifact; only the Playwright entry installs Chromium. `unit-tests` is unchanged, matching only `*.Tests.csproj`.
-- `acceptance-aspire` becomes a matrix over the `commerce` and `fulfilment` suites, both at `Lamina__Repeat=50`, web specs included (if the runner is overwhelmed, cap `maxParallelThreads` and record why). The Broken, `broken-web` and `channels` checks run on `commerce` only. `acceptance-deployed` is the same suite matrix: each entry starts the AppHost with `--Profile acceptance --Units <units>` and runs that suite through `Sut.Deployed`, web included.
+- `acceptance-aspire` becomes a matrix over the `commerce` and `fulfilment` suites, both at `Lamina__Repeat=50`, web specs included. The Commerce Specs project caps `maxParallelThreads` at 10 (conservative), because every web spec copy boots `Folio.Web` in a fresh browser context and 100 boots at once starved the runner and the SUT ([#82](https://github.com/LeeSanderson/Lamina/issues/82)). The Broken, `broken-web` and `channels` checks run on `commerce` only. `acceptance-deployed` is the same suite matrix: each entry starts the AppHost with `--Profile acceptance --Units <units>` and runs that suite through `Sut.Deployed`, web included, and its `commerce` entry runs the `channels` check too. The `channels` check covers C1, C2, C5 and C8 (staff and customer).
+- Every job has a `timeout-minutes` of a few times its usual duration (build, unit and integration tests 15, `outdated` 10, the acceptance jobs 45), and `run-xunit` kills the runner and fails when it prints nothing for 10 minutes (`RUN_XUNIT_IDLE_MINUTES`). A hang never counts as the expected failure under `--expect-failure`.
 - Acceptance jobs set `Lamina__Evidence__Path=$TEST_RESULTS/evidence`, so evidence files are uploaded with the results.
 - Every job that needs a browser runs `pwsh <bin>/playwright.ps1 install --with-deps --only-shell chromium` after building. No cache to start with; one keyed on the Playwright version is added only if install takes more than about 60 s.
 - The soak stays `workflow_dispatch` only; each iteration runs both suites at Repeat=50. It isn't phase 2 evidence.
@@ -910,11 +911,17 @@ Acceptance criteria:
 
 How each is proved ([Proving the phase 2 acceptance criteria and CI](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/67)):
 
-1. C1 and C2 are `[Channels(Api, Web)]` in one class, so the normal `acceptance-aspire` Commerce run covers both. The `check-results channels` mode asserts each named spec ran and passed on both `Channel=api` and `Channel=web`.
+1. C1 and C2 are `[Channels(Api, Web)]` in one class, so the normal `acceptance-aspire` Commerce run covers both. The `check-results channels` mode asserts each named spec ran and passed on both `Channel=api` and `Channel=web`. CI names C5 and C8 as well, which are `[Channels(Api, Web)]` too.
 2. A second permanent `Broken` spec, web only, checks out (so it uses the payment stub) and then fails in `Eventually`. CI runs it alone at `Lamina__Repeat=5`, so five copies with their own test IDs share the stub. The `broken-web` check asserts every copy failed and carries a Playwright trace, a screenshot, a URL and a non-empty payment-stub journal holding only that copy's test ID, read from the attachments embedded in the `-result-xml` report, not the loose files.
 3. The `build` job's violations step (§9).
 
 Phase 2 is done when each criterion has a "Result" line here linking a green `ci.yml` run on `main`: the `channels` check, the `broken-web` check and the violations step. The soak isn't phase 2 evidence.
+
+Phase 2 is done ([#70](https://github.com/LeeSanderson/Lamina/issues/70)):
+
+1. Result: pass. The `acceptance-aspire (commerce)` job of [run 47589576382](https://github.com/LeeSanderson/Lamina/actions/runs/47589576382) at `41106a1` runs the Commerce suite with `Lamina__Repeat=50` (700 spec copies passed), then its "Check that C1, C2, C5 and C8 passed on both channels" step (`check-results channels`) finds C1, C2, C5 and both C8 specs passed 50 times on `api` and 50 times on `web`. The `acceptance-deployed (commerce)` job of the same run passes the same check through `Sut.Deployed`.
+2. Result: pass. The "Run the Broken web spec 5 times over on its own and check each copy's evidence" step of the `acceptance-aspire (commerce)` job of [run 47589576382](https://github.com/LeeSanderson/Lamina/actions/runs/47589576382) runs `OrderNeverConfirmsWithoutThePaymentWebhook` at `Lamina__Repeat=5`; the `broken-web` check finds all 5 copies failed, each carrying a trace, a screenshot, a URL and a payment-provider journal holding only its own test ID.
+3. Result: pass. The `build` job of [run 47589576382](https://github.com/LeeSanderson/Lamina/actions/runs/47589576382) builds `Folio.Violations`, sees the analyzers fail it, and its "Check that exactly LAM001-LAM004 failed it" step (`check-results violations`) reports that exactly LAM001, LAM002, LAM003 and LAM004 failed the build.
 
 ### Phase 3: Time and history (version 1)
 
