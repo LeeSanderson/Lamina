@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Fulfilment;
 
-// Books each queued shipment with the carrier, in the test context it was queued in. While the carrier is down (a 5xx, a timeout or
-// no answer) it tries again after a back-off, and never gives up; a 4xx fails the booking. Bookings run side by side, so one
-// carrier outage for one order never holds up another.
+// While the carrier is down, or the answer can't be recorded, a booking is tried again after a back-off and never given up;
+// only a 4xx fails it. Bookings run side by side, so one order's trouble never holds up another.
 internal sealed partial class BookingWorker(
     BookingQueue queue,
     IServiceScopeFactory scopes,
@@ -23,6 +22,7 @@ internal sealed partial class BookingWorker(
         await base.StartAsync(cancellationToken);
     }
 
+    // A shipment whose booking is cut short by stopping stays Queued, and is booked again at the next start.
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -38,12 +38,10 @@ internal sealed partial class BookingWorker(
                     TaskScheduler.Default);
             }
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        finally
         {
-            // Stopping.
+            await Task.WhenAll(_inFlight.Keys).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
-
-        await Task.WhenAll(_inFlight.Keys);
     }
 
     private async Task RequeueQueuedAsync(CancellationToken cancellationToken)
@@ -67,52 +65,48 @@ internal sealed partial class BookingWorker(
     private async Task BookAsync(QueuedBooking queued, CancellationToken stoppingToken)
     {
         using var context = queued.Context.Restore();
-        try
+        var attempt = 0;
+        while (!await TryBookAsync(queued.Booking, stoppingToken))
         {
-            var attempt = 0;
-            while (!await TryBookAsync(queued.Booking, stoppingToken))
-            {
-                attempt++;
-                var wait = backOff.After(attempt);
-                LogCarrierUnavailable(queued.Booking.OrderId, attempt, wait);
-                await Task.Delay(wait, time, stoppingToken);
-            }
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            // Stopping; the shipment stays Queued and is booked again at the next start.
-        }
-        catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
-        {
-            LogBookingFailed(exception, queued.Booking.OrderId);
+            attempt++;
+            var wait = backOff.After(attempt);
+            LogTryingAgain(queued.Booking.OrderId, attempt, wait);
+            await Task.Delay(wait, time, stoppingToken);
         }
     }
 
-    // False while the carrier is unavailable.
-    private async Task<bool> TryBookAsync(Booking booking, CancellationToken cancellationToken)
+    private async Task<bool> TryBookAsync(Booking booking, CancellationToken stoppingToken)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        var reply = await scope.ServiceProvider.GetRequiredService<CarrierClient>().BookAsync(booking, cancellationToken);
-        if (reply.Answer == CarrierAnswer.Unavailable)
+        try
         {
+            await using var scope = scopes.CreateAsyncScope();
+            var reply = await scope.ServiceProvider.GetRequiredService<CarrierClient>().BookAsync(booking, stoppingToken);
+            if (reply.Answer == CarrierAnswer.Unavailable)
+            {
+                return false;
+            }
+
+            var db = scope.ServiceProvider.GetRequiredService<FulfilmentDbContext>();
+            var shipment = await db.Shipments.SingleAsync(s => s.OrderId == booking.OrderId, stoppingToken);
+            shipment.Record(reply);
+            await db.SaveChangesAsync(stoppingToken);
+            return true;
+        }
+        catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+        {
+            LogAttemptFailed(exception, booking.OrderId);
             return false;
         }
-
-        var db = scope.ServiceProvider.GetRequiredService<FulfilmentDbContext>();
-        var shipment = await db.Shipments.SingleAsync(s => s.OrderId == booking.OrderId, cancellationToken);
-        shipment.Record(reply);
-        await db.SaveChangesAsync(cancellationToken);
-        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Queued {Count} shipments for booking again at start-up.")]
     private partial void LogRequeued(int count);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The carrier couldn't book the shipment for order {OrderId} (attempt {Attempt}); trying again in {Wait}.")]
-    private partial void LogCarrierUnavailable(Guid orderId, int attempt, TimeSpan wait);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Booking the shipment for order {OrderId} failed.")]
+    private partial void LogAttemptFailed(Exception exception, Guid orderId);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Booking the shipment for order {OrderId} failed; it stays Queued until Fulfilment restarts.")]
-    private partial void LogBookingFailed(Exception exception, Guid orderId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The shipment for order {OrderId} isn't booked yet (attempt {Attempt}); trying again in {Wait}.")]
+    private partial void LogTryingAgain(Guid orderId, int attempt, TimeSpan wait);
 }
 
 internal sealed record BookingBackOff(TimeSpan FirstBackOff, TimeSpan MaxBackOff)

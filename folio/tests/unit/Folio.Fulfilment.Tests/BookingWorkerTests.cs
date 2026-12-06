@@ -79,6 +79,41 @@ public sealed class BookingWorkerTests
     }
 
     [Fact]
+    public async Task EveryBookingAttemptCarriesTheOrderIdAsItsIdempotencyKeySoTheCarrierBooksOnce()
+    {
+        await using var harness = BookingHarness.CarrierAnswering(call =>
+            Answer(HttpStatusCode.Created, call == 1 ? "<html>Booked</html>" : Booked));
+        await harness.StartAsync();
+
+        var orderId = await harness.OrderCompletedAsync("alice@folio.test", items: 1);
+        await harness.Carrier.NextCallAsync();
+        harness.Clock.Advance(await harness.Clock.NextWaitAsync());
+        await harness.Carrier.NextCallAsync();
+        var shipment = await harness.ReadOnceNoLongerQueuedAsync(orderId);
+
+        shipment.Status.ShouldBe(ShipmentStatus.Booked);
+        harness.Carrier.Calls.Select(c => c.IdempotencyKey).ShouldBe([orderId.ToString(), orderId.ToString()]);
+    }
+
+    [Fact]
+    public async Task ABookingFulfilmentCouldNotRecordIsTriedAgainAfterABackOffAndRecorded()
+    {
+        await using var harness = BookingHarness.CarrierAnswering(_ => Answer(HttpStatusCode.Created, Booked), failedRecordings: 1);
+        await harness.StartAsync();
+
+        var orderId = await harness.OrderCompletedAsync("alice@folio.test", items: 1);
+        await harness.Carrier.NextCallAsync();
+        (await harness.Clock.NextWaitAsync()).ShouldBe(BookingHarness.FirstBackOff);
+        harness.Clock.Advance(BookingHarness.FirstBackOff);
+        await harness.Carrier.NextCallAsync();
+        var shipment = await harness.ReadOnceNoLongerQueuedAsync(orderId);
+
+        shipment.Status.ShouldBe(ShipmentStatus.Booked);
+        shipment.TrackingReference.ShouldBe("TRK-88213");
+        harness.Carrier.Calls.Select(c => c.IdempotencyKey).ShouldBe([orderId.ToString(), orderId.ToString()]);
+    }
+
+    [Fact]
     public async Task AtStartUpQueuedShipmentsAreBookedAgainAndOthersAreLeftAlone()
     {
         await using var harness = BookingHarness.CarrierAnswering(_ => Answer(HttpStatusCode.Created, Booked));

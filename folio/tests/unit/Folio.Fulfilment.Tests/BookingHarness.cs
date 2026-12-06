@@ -29,17 +29,18 @@ internal sealed class BookingHarness : IAsyncDisposable
 
     internal FakeCarrier Carrier { get; }
 
-    internal static BookingHarness CarrierAnswering(Func<int, HttpResponseMessage> answer)
+    internal static BookingHarness CarrierAnswering(Func<int, HttpResponseMessage> answer, int failedRecordings = 0)
     {
         var clock = new WatchedClock();
         var carrier = new FakeCarrier(clock, answer);
+        var failingRecordings = new FailingRecordings(failedRecordings);
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration["Clients:Carrier"] = "http://carrier";
         builder.Configuration["Carrier:Booking:FirstBackOff"] = FirstBackOff.ToString("c", CultureInfo.InvariantCulture);
         builder.Configuration["Carrier:Booking:MaxBackOff"] = MaxBackOff.ToString("c", CultureInfo.InvariantCulture);
         builder.Services.AddSingleton<TimeProvider>(clock);
         var database = Guid.NewGuid().ToString();
-        builder.Services.AddDbContext<FulfilmentDbContext>(options => options.UseInMemoryDatabase(database));
+        builder.Services.AddDbContext<FulfilmentDbContext>(options => options.UseInMemoryDatabase(database).AddInterceptors(failingRecordings));
         builder.AddShipmentBooking();
         builder.Services.AddHttpClient<CarrierClient>().ConfigurePrimaryHttpMessageHandler(() => carrier);
         return new BookingHarness(clock, carrier, builder.Build());

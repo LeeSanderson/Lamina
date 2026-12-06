@@ -33,7 +33,8 @@ internal sealed class FakeCarrier(TimeProvider clock, Func<int, HttpResponseMess
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken));
-        var call = new CarrierCall(clock.GetUtcNow(), request.Method, request.RequestUri!.AbsolutePath, body);
+        var idempotencyKey = request.Headers.TryGetValues("Idempotency-Key", out var keys) ? string.Join(",", keys) : null;
+        var call = new CarrierCall(clock.GetUtcNow(), request.Method, request.RequestUri!.AbsolutePath, idempotencyKey, body);
         int number;
         lock (_gate)
         {
@@ -46,7 +47,7 @@ internal sealed class FakeCarrier(TimeProvider clock, Func<int, HttpResponseMess
     }
 }
 
-internal sealed record CarrierCall(DateTimeOffset At, HttpMethod Method, string Path, JsonNode? Body)
+internal sealed record CarrierCall(DateTimeOffset At, HttpMethod Method, string Path, string? IdempotencyKey, JsonNode? Body)
 {
     internal string? Reference => Body?["reference"]?.GetValue<string>();
 }

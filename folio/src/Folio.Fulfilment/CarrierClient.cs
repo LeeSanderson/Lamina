@@ -3,18 +3,23 @@ using Folio.ServiceDefaults;
 
 namespace Folio.Fulfilment;
 
-// Books shipments with the carrier: POST /shipments {reference, recipient: {email}, items}, answered 201 {shipmentId, trackingReference}.
 // Bookings carry no delivery address: OrderCompleted has none.
 internal sealed class CarrierClient(HttpClient http)
 {
+    private const string IdempotencyKeyHeader = "Idempotency-Key";
+
+    // A lost answer, an unreadable one or a failure to record it all lead to the same booking being sent again. The order
+    // ID is its idempotency key, so the carrier books each order once however often it's sent.
     internal async Task<CarrierReply> BookAsync(Booking booking, CancellationToken cancellationToken)
     {
         try
         {
-            using var response = await http.PostAsJsonAsync(
-                new Uri("shipments", UriKind.Relative),
-                new BookingRequest(booking.OrderId.ToString(), new Recipient(booking.RecipientEmail), booking.Items),
-                cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("shipments", UriKind.Relative))
+            {
+                Content = JsonContent.Create(new BookingRequest(booking.OrderId.ToString(), new Recipient(booking.RecipientEmail), booking.Items)),
+            };
+            request.Headers.Add(IdempotencyKeyHeader, booking.OrderId.ToString());
+            using var response = await http.SendAsync(request, cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {
