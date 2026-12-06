@@ -1,7 +1,6 @@
 namespace Folio.Events;
 
-// Commerce completed an order: its payment is confirmed. Published on folio.commerce.orders, keyed by order ID, at least once,
-// so consumers deduplicate by order ID. Total is at the placement price; currency is always GBP.
+// Published at least once, so consumers deduplicate by order ID. Total is at the placement price.
 public sealed record OrderCompleted(
     Guid OrderId,
     Guid CustomerId,

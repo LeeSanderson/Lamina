@@ -8,14 +8,12 @@ internal static class FolioKafka
     // Pinned so the suites' committed Deployed settings can name it (Plan.md §7.1).
     private const int HostPort = 9092;
 
-    // The topics, created before any service that waits for the broker starts. Literal names, not Folio.Events: the acceptance
-    // suites reference this AppHost, and they must never see Folio.Events. One partition each, keyed by order ID.
+    // Literal names, not Folio.Events: the acceptance suites reference this AppHost, and they must never see Folio.Events.
     private static readonly string[] Topics = ["folio.commerce.orders", "folio.fulfilment.shipments"];
 
     // apache/kafka ignores its built-in KRaft defaults once any KAFKA_ variable is set, and Aspire's AddKafka sets the listeners,
-    // so the node settings go here too (docs/spikes/skeleton.md). Auto-create stays on, since Aspire's health check produces to its
-    // own topic, but only a produce creates a topic, so the explicit creation below is what every service relies on. Swapping the
-    // broker image is a one-line edit here.
+    // so the node settings go here too (docs/spikes/skeleton.md). Auto-create stays on for Aspire's health check, but only a
+    // produce creates a topic, so services rely on the explicit creation below.
     internal static IResourceBuilder<KafkaServerResource> AddFolioKafka(this IDistributedApplicationBuilder builder, string name) =>
         builder.AddKafka(name, HostPort)
             .WithImage("apache/kafka", "4.4.0")

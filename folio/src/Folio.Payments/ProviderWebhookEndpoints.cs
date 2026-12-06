@@ -55,14 +55,13 @@ internal static class ProviderWebhookEndpoints
         while (!saved && payment is not null && payment.Confirm(providerPaymentId))
         {
             attempt++;
-            saved = await TrySaveAsync(db, payment, attempt, cancellationToken);
+            saved = await TrySaveElseReloadAsync(db, payment, attempt, cancellationToken);
         }
 
         return payment;
     }
 
-    // False, with the payment read again, when something else changed its status since it was read.
-    private static async Task<bool> TrySaveAsync(PaymentsDbContext db, Payment payment, int attempt, CancellationToken cancellationToken)
+    private static async Task<bool> TrySaveElseReloadAsync(PaymentsDbContext db, Payment payment, int attempt, CancellationToken cancellationToken)
     {
         try
         {

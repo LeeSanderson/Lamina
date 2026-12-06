@@ -48,10 +48,10 @@ for (var n = 1; n <= runs; n++)
     foreach (var (suite, project) in suites)
     {
         Console.WriteLine($"::group::Run {n} of {runs}: {suite}");
-        var status = Script(scripts, "run-xunit.cs", env, project, suite);
+        var status = RunScriptForExitCode(scripts, "run-xunit.cs", env, project, suite);
         if (status == 0)
         {
-            status = Script(scripts, "check-results.cs", env, "repeat", Path.Combine(dir, $"{suite}.xml"), $"{copies}");
+            status = RunScriptForExitCode(scripts, "check-results.cs", env, "repeat", Path.Combine(dir, $"{suite}.xml"), $"{copies}");
         }
 
         Console.WriteLine("::endgroup::");
@@ -65,8 +65,8 @@ for (var n = 1; n <= runs; n++)
     var took = (int)clock.Elapsed.TotalSeconds;
     if (failed is not null)
     {
-        Script(scripts, "collect-logs.cs", env, "containers", dir);
-        Script(scripts, "collect-logs.cs", env, "aspire", dir, startedMarker);
+        RunScriptForExitCode(scripts, "collect-logs.cs", env, "containers", dir);
+        RunScriptForExitCode(scripts, "collect-logs.cs", env, "aspire", dir, startedMarker);
         lines.Add($"- Run {n}: **failed** in the {failed} suite after {took} s. Its results and logs are in the artifact, under `run-{n}`.");
         Console.WriteLine($"::error::Soak run {n} of {runs} failed in the {failed} suite. Stopping.");
         break;
@@ -92,7 +92,6 @@ if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 }
 
 return passed == runs ? 0 : 1;
 
-// Null unless args are <runs> <copies> and at least one <suite>=<project>, with distinct suite names.
 // Copies must be at least 2: Lamina names copies "[copy k/n]" only when it repeats, which check-results repeat needs.
 static (int Runs, int Copies, List<(string Suite, string Project)> Suites)? Parse(string[] args)
 {
@@ -116,8 +115,7 @@ static (int Runs, int Copies, List<(string Suite, string Project)> Suites)? Pars
     return (runs, copies, suites);
 }
 
-// Runs another file-based app in this folder and returns its exit code.
-static int Script(string scripts, string tool, Dictionary<string, string> env, params string[] arguments)
+static int RunScriptForExitCode(string scripts, string tool, Dictionary<string, string> env, params string[] arguments)
 {
     var start = new ProcessStartInfo("dotnet") { UseShellExecute = false };
     foreach (var argument in new[] { "run", Path.Combine(scripts, tool), "--" }.Concat(arguments))

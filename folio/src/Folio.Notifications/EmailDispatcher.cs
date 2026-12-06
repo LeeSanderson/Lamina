@@ -12,33 +12,26 @@ internal sealed partial class EmailDispatcher(
     TimeProvider time,
     ILogger<EmailDispatcher> logger) : BackgroundService
 {
+    // Stopping cancels the pass in flight; unsent messages stay in the outbox and are sent after the next start.
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        try
+        while (!stoppingToken.IsCancellationRequested)
         {
-            while (!stoppingToken.IsCancellationRequested)
+            TimeSpan untilNextPass;
+            try
             {
-                TimeSpan wait;
-                try
-                {
-                    wait = await DispatchDueAsync(stoppingToken);
-                }
-                catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
-                {
-                    LogPassFailed(exception);
-                    wait = policy.FirstBackOff;
-                }
-
-                await Task.Delay(wait, time, stoppingToken);
+                untilNextPass = await DispatchDueAsync(stoppingToken);
             }
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            // Stopping; unsent messages are sent after the next start.
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                LogPassFailed(exception);
+                untilNextPass = policy.FirstBackOff;
+            }
+
+            await Task.Delay(untilNextPass, time, stoppingToken);
         }
     }
 
-    // Returns how long to sleep before the next pass.
     private async Task<TimeSpan> DispatchDueAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -70,7 +63,7 @@ internal sealed partial class EmailDispatcher(
         bool sent;
         using (TestContextSnapshot.FromBaggage(message.TestContext).Restore())
         {
-            sent = await gateway.SendAsync(
+            sent = await gateway.TrySendAsync(
                 new EmailMessage(message.Recipient, message.Kind, new ShipmentCollectedData(message.OrderId, message.TrackingReference)),
                 cancellationToken);
         }

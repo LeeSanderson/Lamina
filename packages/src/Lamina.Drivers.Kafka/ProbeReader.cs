@@ -26,7 +26,7 @@ internal sealed class ProbeReader : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stopping.CancelAsync().ConfigureAwait(false);
-        await _loop.ConfigureAwait(false);
+        await _loop.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _consumer.Close();
         _consumer.Dispose();
         _stopping.Dispose();
@@ -89,15 +89,13 @@ internal sealed class ProbeReader : IAsyncDisposable
                 ReadOne();
             }
         }
-        catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
-        {
-            // The run is ending.
-        }
-        catch (Exception error)
+        catch (Exception error) when (!IsRunEnding(error))
         {
             _probe.Fail(error);
         }
     }
+
+    private bool IsRunEnding(Exception error) => error is OperationCanceledException && _stopping.IsCancellationRequested;
 
     private void ReadOne()
     {

@@ -6,24 +6,22 @@
 //
 //   dotnet run .github/scripts/check-results.cs -- broken <results.xml> <test method> [<evidence dir>]
 //       Fails unless exactly that one test ran and failed, and its message holds the
-//       last-observed state, the test ID and an alias (Plan.md §10, criterion 2). With an
+//       last-observed state, the test ID and an alias. With an
 //       evidence dir (Lamina:Evidence:Path), it also fails unless <dir>/<test id>/ holds
 //       the payment provider's journal as a JSON array.
 //
 //   dotnet run .github/scripts/check-results.cs -- violations <log.sarif>
 //       Fails unless the rule IDs of the errors and warnings in the SARIF log (-p:ErrorLog=<log>,version=2.1)
-//       are exactly LAM001-LAM004: each analyzer rule failed the Folio.Violations build, and nothing else did
-//       (Plan.md §10, phase 2 criterion 3).
+//       are exactly LAM001-LAM004: each analyzer rule failed the Folio.Violations build, and nothing else did.
 //
 //   dotnet run .github/scripts/check-results.cs -- channels <results.xml> <channel>[,<channel>...] <spec method>...
 //       Fails unless every named spec method ran on every listed channel (its Channel trait) and every copy of it
-//       passed: one source file covers each channel (Plan.md §10, phase 2 criterion 1).
+//       passed.
 //
 //   dotnet run .github/scripts/check-results.cs -- broken-web <results.xml> <spec method> <copies>
 //       Fails unless only that spec ran, as <copies> copies, and every copy failed carrying, among the attachments
 //       embedded in the report (not the loose evidence files), a Playwright trace, a screenshot, the page's URL and a
-//       non-empty payment-provider journal that holds its own test ID and no other copy's (Plan.md §10, phase 2
-//       criterion 2).
+//       non-empty payment-provider journal that holds its own test ID and no other copy's.
 //
 // Every mode fails when the file holds no matching result, so a check can't pass vacuously.
 

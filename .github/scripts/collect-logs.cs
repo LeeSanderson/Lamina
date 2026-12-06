@@ -47,11 +47,11 @@ return 0;
 static void CollectContainers(string dir)
 {
     Directory.CreateDirectory(dir);
-    File.WriteAllText(Path.Combine(dir, "ps.txt"), Docker("ps", "-a"));
-    foreach (var id in Docker("ps", "-aq").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    File.WriteAllText(Path.Combine(dir, "ps.txt"), DockerCombinedOutput("ps", "-a"));
+    foreach (var id in DockerCombinedOutput("ps", "-aq").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
     {
-        var name = Docker("inspect", "--format", "{{.Name}}", id).Trim().TrimStart('/');
-        File.WriteAllText(Path.Combine(dir, $"{name}.log"), Docker("logs", id));
+        var name = DockerCombinedOutput("inspect", "--format", "{{.Name}}", id).Trim().TrimStart('/');
+        File.WriteAllText(Path.Combine(dir, $"{name}.log"), DockerCombinedOutput("logs", id));
     }
 }
 
@@ -91,8 +91,7 @@ static void CopyDirectory(string from, string to)
     }
 }
 
-// Runs docker and returns its stdout and stderr together, as `2>&1` would.
-static string Docker(params string[] arguments)
+static string DockerCombinedOutput(params string[] arguments)
 {
     var start = new ProcessStartInfo("docker")
     {

@@ -2,11 +2,9 @@ using Folio.ServiceDefaults;
 
 namespace Folio.Notifications;
 
-// Sends emails through the gateway: POST /messages {to, template, data}. Any 2xx means the gateway took the message.
 internal sealed class EmailGatewayClient(HttpClient http)
 {
-    // False when the gateway didn't take the message: any other status, a timeout or no answer.
-    internal async Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    internal async Task<bool> TrySendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
         try
         {
