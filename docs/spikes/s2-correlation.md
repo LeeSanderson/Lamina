@@ -1,6 +1,6 @@
 # S2: correlation survives every hop
 
-Ticket: [S2: Correlation survives every hop](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/5). Run on 2026-11-15 with SDK 10.0.403, Aspire 13.6.5, Aspire.Confluent.Kafka 13.6.5 (Confluent.Kafka 2.15.0), `apache/kafka:4.4.0`, WireMock.Net.Aspire 2.31.0, Microsoft.Playwright 1.64.1 (Chromium headless shell v1248), xunit.v3 4.0.3 and Opinionated.DotNet.CodingStandards 0.0.21. Built on the [spike skeleton](skeleton.md). The spike code was throwaway and has been deleted; this record is the outcome.
+Ticket: [S2: Correlation survives every hop](https://github.com/LeeSanderson/Lamina/issues/5). Run on 2026-11-15 with SDK 10.0.403, Aspire 13.6.5, Aspire.Confluent.Kafka 13.6.5 (Confluent.Kafka 2.15.0), `apache/kafka:4.4.0`, WireMock.Net.Aspire 2.31.0, Microsoft.Playwright 1.64.1 (Chromium headless shell v1248), xunit.v3 4.0.3 and Opinionated.DotNet.CodingStandards 0.0.21. Built on the [spike skeleton](skeleton.md). The spike code was throwaway and has been deleted; this record is the outcome.
 
 ## Verdict
 

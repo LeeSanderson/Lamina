@@ -1,6 +1,6 @@
 # S3: per-test time offset reaches HTTP, Kafka consumers and jobs
 
-Ticket: [S3: Per-test time offset reaches HTTP, Kafka consumers and jobs](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/6). Run on 2026-11-15 with the same stack as [S2](s2-correlation.md), plus Aspire.Npgsql and Aspire.StackExchange.Redis 13.6.5. Built on S2's code. The spike code was throwaway and has been deleted; this record is the outcome.
+Ticket: [S3: Per-test time offset reaches HTTP, Kafka consumers and jobs](https://github.com/LeeSanderson/Lamina/issues/6). Run on 2026-11-15 with the same stack as [S2](s2-correlation.md), plus Aspire.Npgsql and Aspire.StackExchange.Redis 13.6.5. Built on S2's code. The spike code was throwaway and has been deleted; this record is the outcome.
 
 ## Verdict
 
@@ -37,7 +37,7 @@ Probed by a spike-only endpoint, `GET /_spike/clock` on Ordering, under `P730D` 
 | **Redis, absolute expiry from the app's clock** (`EXPIREAT now+1m`) | `P730D`: the key lives 730 days. `-P400D`: the key is **deleted at once** (TTL null). | Never compute an absolute Redis expiry from `TimeProvider`. Use a relative TTL only as a real-time memory bound, plus the `fetchedAt` check. |
 | **Kafka broker timestamp, default** | Real time (`CreateTime` set by librdkafka's wall clock) | Confirmed: consumers read `occurred-at` (§6.6). |
 | **Kafka broker timestamp, set from the app's clock** | `P730D`: **produce rejected**, `InvalidTimestamp`. `-P400D`: accepted. The broker allows timestamps at most 1 hour ahead (`log.message.timestamp.after.max.ms = 3600000`) and any amount behind (`before.max.ms` = unbounded), both `apache/kafka:4.4.0` defaults. | Never set `Message.Timestamp` from `TimeProvider`. Leave it to the client and carry `occurred-at`. `[reasoning]` A backdated record is also past the 7-day default retention, so its segment is deleted once it rolls. |
-| **Token lifetimes** | Not re-tested. From [ASP.NET Core authentication and TimeProvider](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/8): JWT bearer and OIDC lifetime validation run on real time. Cookie auth honours the DI `TimeProvider`. | A custom `LifetimeValidator`, only for tokens Lamina mints on the offset clock. Narrows §6.6 and clears its `[verify]` tag. |
+| **Token lifetimes** | Not re-tested. From [ASP.NET Core authentication and TimeProvider](https://github.com/LeeSanderson/Lamina/issues/8): JWT bearer and OIDC lifetime validation run on real time. Cookie auth honours the DI `TimeProvider`. | A custom `LifetimeValidator`, only for tokens Lamina mints on the offset clock. Narrows §6.6 and clears its `[verify]` tag. |
 | **Browser clock** | Not tested. `[reasoning]` Blazor WebAssembly code that reads `DateTime.Now` runs on the browser's real clock; baggage never reaches it. | Render times the server sends, or set the browser clock with Playwright's clock API per context. |
 | **Third-party schedulers** | Not tested; Folio has none | As §6.6: build on `TimeProvider` (`Lamina.Runtime.Jobs`). |
 | **Log and trace timestamps** | Real time | By design: logs order real events. |

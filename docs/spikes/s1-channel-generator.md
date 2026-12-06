@@ -1,6 +1,6 @@
 # S1: channel generator across xUnit v3, TUnit, NUnit and IDEs
 
-Ticket: [S1: Channel generator works across xUnit v3, TUnit, NUnit and IDEs](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/3). Run on 2026-11-13 with SDK 10.0.403 (Roslyn 5.9), Microsoft.CodeAnalysis.CSharp 5.0.0, xunit.v3 4.0.3, TUnit 1.84.0, NUnit 5.0.0 with NUnit3TestAdapter 6.3.1, and Opinionated.DotNet.CodingStandards 0.0.21. The spike code was throwaway and has been deleted; this record is the outcome.
+Ticket: [S1: Channel generator works across xUnit v3, TUnit, NUnit and IDEs](https://github.com/LeeSanderson/Lamina/issues/3). Run on 2026-11-13 with SDK 10.0.403 (Roslyn 5.9), Microsoft.CodeAnalysis.CSharp 5.0.0, xunit.v3 4.0.3, TUnit 1.84.0, NUnit 5.0.0 with NUnit3TestAdapter 6.3.1, and Opinionated.DotNet.CodingStandards 0.0.21. The spike code was throwaway and has been deleted; this record is the outcome.
 
 ## Verdict
 

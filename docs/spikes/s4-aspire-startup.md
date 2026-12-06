@@ -1,6 +1,6 @@
 # S4: Aspire acceptance profile starts fast enough on a hosted runner
 
-Ticket: [S4: Aspire acceptance profile starts fast enough on a hosted runner](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/7). Run on 2026-11-16 with SDK 10.0.403 and Aspire 13.6.5, on the [spike skeleton](skeleton.md). The spike code was throwaway and has been deleted; this record is the outcome. Workflow runs: [43902034833](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/actions/runs/43902034833) and [43902826093](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/actions/runs/43902826093).
+Ticket: [S4: Aspire acceptance profile starts fast enough on a hosted runner](https://github.com/LeeSanderson/Lamina/issues/7). Run on 2026-11-16 with SDK 10.0.403 and Aspire 13.6.5, on the [spike skeleton](skeleton.md). The spike code was throwaway and has been deleted; this record is the outcome. Workflow runs: [43902034833](https://github.com/LeeSanderson/Lamina/actions/runs/43902034833) and [43902826093](https://github.com/LeeSanderson/Lamina/actions/runs/43902826093).
 
 ## Verdict
 
@@ -73,7 +73,7 @@ The `apache` run went first and carried the first-run cost, as on the runner. Th
 
 ## Brokers and R4
 
-- **No broker swap.** `apache/kafka` passes cold with more than 35 s to spare, so it stays the default, as [the licence decision](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/9) set. `apache/kafka-native` is the fastest cold option and is Apache-2.0, so it's a free swap if start-up time ever matters more. Redpanda is the slowest cold and buys nothing, so it doesn't need to go back to the owner.
+- **No broker swap.** `apache/kafka` passes cold with more than 35 s to spare, so it stays the default, as [the licence decision](https://github.com/LeeSanderson/Lamina/issues/9) set. `apache/kafka-native` is the fastest cold option and is Apache-2.0, so it's a free swap if start-up time ever matters more. Redpanda is the slowest cold and buys nothing, so it doesn't need to go back to the owner.
 - **R4 is not triggered.** A warm local start of 5–12 s, or about 20–27 s for the whole `dotnet test` process, is acceptable for a local loop. Keeping `aspire run` going and pointing `Sut.Deployed` at it is still a useful shortcut, but it's an option, not a fallback the plan depends on.
 - **Teardown is the hidden cost of the warm loop.** About 14 s of a 20 s warm `dotnet test` run is test-host start, and disposing the app and its containers. This spike didn't split it further. Phase 1 should measure it before tuning the `Sut.Aspire` start-up path, because that path is already only 5–6 s.
 

@@ -1,6 +1,6 @@
 # Spike skeleton: mini-Folio for S2, S3 and S4
 
-Ticket: [Spike skeleton: mini-Folio for S2, S3 and S4](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/4). Built on 2026-11-14 with SDK 10.0.403, Aspire 13.6.5 and Opinionated.DotNet.CodingStandards 0.0.21. S2, S3 and S4 built on it. The code was throwaway and has been deleted; this record is what phase 1 can reuse from it.
+Ticket: [Spike skeleton: mini-Folio for S2, S3 and S4](https://github.com/LeeSanderson/Lamina/issues/4). Built on 2026-11-14 with SDK 10.0.403, Aspire 13.6.5 and Opinionated.DotNet.CodingStandards 0.0.21. S2, S3 and S4 built on it. The code was throwaway and has been deleted; this record is what phase 1 can reuse from it.
 
 ## Result
 

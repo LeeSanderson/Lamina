@@ -1,6 +1,6 @@
 # S7: repository scaffold, coding standards and the outdated check
 
-Ticket: [S7: Repo scaffold builds clean under coding standards and dotnet outdated](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/2). Run on 2026-11-13 with SDK 10.0.403, Opinionated.DotNet.CodingStandards 0.0.21 and dotnet-outdated-tool 4.9.0.
+Ticket: [S7: Repo scaffold builds clean under coding standards and dotnet outdated](https://github.com/LeeSanderson/Lamina/issues/2). Run on 2026-11-13 with SDK 10.0.403, Opinionated.DotNet.CodingStandards 0.0.21 and dotnet-outdated-tool 4.9.0.
 
 ## Verdict
 
@@ -31,7 +31,7 @@ Note: `dotnet new tool-manifest` in SDK 10 writes `dotnet-tools.json` to the rep
 
 ## SonarAnalyzer.CSharp
 
-[Licences of dependencies and bundled analyzers](https://gh.ali360.cloudns.ch/LeeSanderson/Lamina/issues/9) flagged SonarAnalyzer.CSharp 10.x, which uses the SONAR Source-Available License. Clause 1(c) of that licence excludes using AI to work with the analyzer's output. **The owner has decided the clause does not apply to this repository, so Sonar stays in the scaffold.** The rest of this spike ran without Sonar loaded. After that decision, the scaffold was rebuilt with it.
+[Licences of dependencies and bundled analyzers](https://github.com/LeeSanderson/Lamina/issues/9) flagged SonarAnalyzer.CSharp 10.x, which uses the SONAR Source-Available License. Clause 1(c) of that licence excludes using AI to work with the analyzer's output. **The owner has decided the clause does not apply to this repository, so Sonar stays in the scaffold.** The rest of this spike ran without Sonar loaded. After that decision, the scaffold was rebuilt with it.
 
 What was learned about removing it, in case the decision changes:
 
