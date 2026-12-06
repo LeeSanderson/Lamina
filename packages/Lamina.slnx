@@ -26,7 +26,6 @@
     <Project Path="tests/Lamina.Drivers.Playwright.Tests/Lamina.Drivers.Playwright.Tests.csproj" />
     <Project Path="tests/Lamina.Dsl.Tests/Lamina.Dsl.Tests.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.AppHost/Lamina.IntegrationTests.AppHost.csproj" />
-    <Project Path="tests/Lamina.IntegrationTests.KafkaRelay/Lamina.IntegrationTests.KafkaRelay.csproj" />
     <Project Path="tests/Lamina.IntegrationTests.Service/Lamina.IntegrationTests.Service.csproj" />
     <Project Path="tests/Lamina.Kafka.IntegrationTests/Lamina.Kafka.IntegrationTests.csproj" />
     <Project Path="tests/Lamina.Playwright.IntegrationTests/Lamina.Playwright.IntegrationTests.csproj" />

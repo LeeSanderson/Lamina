@@ -32,11 +32,10 @@ if (args.Contains(withKafka, StringComparer.Ordinal))
 {
     var kafka = builder.AddIntegrationKafka();
 
-    // The relay is a worker, with no launch profile to name its environment, and the runtime refuses to run in Production.
-    builder.AddDotnetProject("relay", "../Lamina.IntegrationTests.KafkaRelay")
+    // The Service relays only when it has a Kafka connection string.
+    builder.AddDotnetProject("relay", service)
         .WithReference(kafka)
         .WaitFor(kafka)
-        .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
         .WithEnvironment("Lamina__Runtime__Enabled", "true")
         .WithEnvironment("Lamina__Runtime__Secret", runtimeSecret);
 }

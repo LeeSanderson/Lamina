@@ -5,7 +5,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Confluent.Kafka" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Lamina.Runtime.AspNetCore\Lamina.Runtime.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Lamina.Runtime.Kafka\Lamina.Runtime.Kafka.csproj" />
   </ItemGroup>
 
 </Project>
