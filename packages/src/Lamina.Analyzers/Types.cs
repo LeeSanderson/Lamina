@@ -19,17 +19,13 @@ internal static class Types
         return false;
     }
 
-    /// <summary>
-    /// Returns the first part of <paramref name="type"/> that matches, looking into generic arguments, arrays and
-    /// pointers, or null.
-    /// </summary>
-    internal static ITypeSymbol? Find(ITypeSymbol type, Func<ITypeSymbol, bool> match) =>
+    internal static ITypeSymbol? FindInTypeOrItsArguments(ITypeSymbol type, Func<ITypeSymbol, bool> match) =>
         type switch
         {
-            IArrayTypeSymbol array => Find(array.ElementType, match),
-            IPointerTypeSymbol pointer => Find(pointer.PointedAtType, match),
+            IArrayTypeSymbol array => FindInTypeOrItsArguments(array.ElementType, match),
+            IPointerTypeSymbol pointer => FindInTypeOrItsArguments(pointer.PointedAtType, match),
             _ when match(type) => type,
-            INamedTypeSymbol named => named.TypeArguments.Select(argument => Find(argument, match)).FirstOrDefault(found => found is not null),
+            INamedTypeSymbol named => named.TypeArguments.Select(argument => FindInTypeOrItsArguments(argument, match)).FirstOrDefault(found => found is not null),
             _ => null,
         };
 }

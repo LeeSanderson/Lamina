@@ -3,14 +3,11 @@ using Microsoft.CodeAnalysis;
 
 namespace Lamina.Analyzers;
 
-/// <summary>
-/// The fixed list of namespaces that only drivers may use. A namespace matches by whole segments, so
-/// <c>System.Net.Http.Headers</c> matches <c>System.Net.Http</c> but <c>System.Net</c> and <c>Lamina.Stubs.WireMock</c>
-/// match nothing.
-/// </summary>
 internal static class InfrastructureNamespaces
 {
-    private static readonly string[] Listed =
+    // Matched by whole segments: System.Net.Http.Headers matches System.Net.Http, but System.Net and
+    // Lamina.Stubs.WireMock match nothing.
+    private static readonly string[] DriverOnly =
     [
         "Microsoft.Playwright",
         "System.Net.Http",
@@ -21,9 +18,6 @@ internal static class InfrastructureNamespaces
         "Lamina.Drivers",
     ];
 
-    /// <summary>
-    /// Returns the listed namespace that <paramref name="type"/> belongs to, or null.
-    /// </summary>
     internal static string? Of(ITypeSymbol type)
     {
         var ns = type.ContainingNamespace;
@@ -33,7 +27,7 @@ internal static class InfrastructureNamespaces
         }
 
         var name = ns.ToDisplayString();
-        return Array.Find(Listed, listed =>
+        return Array.Find(DriverOnly, listed =>
             name.Equals(listed, StringComparison.Ordinal) || name.StartsWith(listed + ".", StringComparison.Ordinal));
     }
 }

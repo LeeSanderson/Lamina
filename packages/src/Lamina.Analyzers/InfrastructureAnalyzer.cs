@@ -67,10 +67,8 @@ public sealed class InfrastructureAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
 
-    /// <summary>
-    /// In Spec projects, everything inside a <c>LaminaSuite</c> subclass: the suite is the composition root that wires
-    /// drivers. In Dsl projects, the public signatures LAM003 checks, so each location is reported once.
-    /// </summary>
+    // A LaminaSuite subclass is the composition root that wires drivers, so it may name them. In Dsl projects LAM003
+    // already reports the public signatures, so LAM001 skips them to report each location once.
     private sealed class Exemptions(Layer layer, Compilation compilation, CancellationToken cancellationToken)
     {
         private readonly INamedTypeSymbol? _suite =

@@ -7,13 +7,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Lamina.Analyzers;
 
-/// <summary>
-/// The public members of a compilation's <c>LaminaDsl</c> subclasses, which LAM003 checks, and the capabilities they
-/// must not expose: every constructor-parameter type of a <c>LaminaDsl</c> subclass that isn't itself a DSL.
-/// </summary>
 internal sealed class DslSurface
 {
     private readonly INamedTypeSymbol _dslBase;
+
+    // The analyzer can't see the suite's registrations, so a capability is any constructor-parameter type of a
+    // LaminaDsl subclass that isn't itself a DSL.
     private readonly ImmutableHashSet<ITypeSymbol> _capabilities;
 
     private DslSurface(INamedTypeSymbol dslBase, ImmutableHashSet<ITypeSymbol> capabilities)
@@ -39,10 +38,6 @@ internal sealed class DslSurface
         return new DslSurface(dslBase, capabilities);
     }
 
-    /// <summary>
-    /// Whether <paramref name="member"/> is a member LAM003 checks: declared public on a public <c>LaminaDsl</c>
-    /// subclass, and not an override, an explicit implementation, an accessor or a constructor.
-    /// </summary>
     internal bool IsChecked(ISymbol member) =>
         IsDeclaredHere(member)
         && IsPublicApi(member)
@@ -58,17 +53,11 @@ internal sealed class DslSurface
             _ => false,
         };
 
-    /// <summary>
-    /// Returns the first capability or infrastructure type in <paramref name="member"/>'s signature, or null.
-    /// </summary>
-    internal ITypeSymbol? Exposed(ISymbol member) =>
+    internal ITypeSymbol? FirstCapabilityOrInfrastructureTypeIn(ISymbol member) =>
         SignatureTypes(member)
-            .Select(type => Types.Find(type, part => _capabilities.Contains(part) || InfrastructureNamespaces.Of(part) is not null))
+            .Select(type => Types.FindInTypeOrItsArguments(type, part => _capabilities.Contains(part) || InfrastructureNamespaces.Of(part) is not null))
             .FirstOrDefault(found => found is not null);
 
-    /// <summary>
-    /// Whether <paramref name="node"/> is in the signature (not the body) of a member that LAM003 checks.
-    /// </summary>
     internal bool IsInCheckedSignature(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) =>
         SignatureOwner(node) is { } owner
         && model.GetDeclaredSymbol(owner, cancellationToken) is { } member

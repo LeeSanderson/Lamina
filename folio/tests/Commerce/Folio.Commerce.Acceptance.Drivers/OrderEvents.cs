@@ -6,10 +6,7 @@ namespace Folio.Commerce.Acceptance.Drivers;
 
 public static class OrderEvents
 {
-    /// <summary>
-    /// Registers the probe the external-party DSLs hear Commerce's order events through. It reads them with the suite's
-    /// <c>SutKafka</c>, so the suite must also call <c>AddKafka</c>, probing <c>folio.commerce.orders</c>.
-    /// </summary>
+    // The probe reads through the suite's SutKafka, so the suite must also call AddKafka, probing folio.commerce.orders.
     public static LaminaBuilder AddOrderEventsProbe(this LaminaBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);

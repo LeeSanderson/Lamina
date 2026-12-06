@@ -9,10 +9,7 @@ public static class Publisher
 {
     internal const string Catalogue = "catalogue";
 
-    /// <summary>
-    /// Registers the feed the publisher DSL pushes through: straight to the catalogue's webhook, so the SUT must expose
-    /// the <c>catalogue</c> endpoint.
-    /// </summary>
+    // The feed posts straight to the catalogue's webhook, so the SUT must expose the catalogue endpoint.
     public static LaminaBuilder AddPublisherFeed(this LaminaBuilder builder)
     {
         builder.AddHttpClient<PublisherFeed>(Catalogue);

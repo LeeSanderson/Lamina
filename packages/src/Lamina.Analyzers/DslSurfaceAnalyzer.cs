@@ -28,7 +28,7 @@ public sealed class DslSurfaceAnalyzer : DiagnosticAnalyzer
             start.RegisterSymbolAction(
                 symbol =>
                 {
-                    if (surface.IsChecked(symbol.Symbol) && surface.Exposed(symbol.Symbol) is { } exposed)
+                    if (surface.IsChecked(symbol.Symbol) && surface.FirstCapabilityOrInfrastructureTypeIn(symbol.Symbol) is { } exposed)
                     {
                         symbol.ReportDiagnostic(Diagnostic.Create(
                             Rules.DslSurface,

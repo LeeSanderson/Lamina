@@ -2,9 +2,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Lamina.Analyzers;
 
-/// <summary>
-/// The project's <c>LaminaLayer</c> MSBuild property, passed to analyzers through <c>CompilerVisibleProperty</c>.
-/// </summary>
 internal enum Layer
 {
     None,
