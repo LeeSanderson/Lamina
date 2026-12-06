@@ -85,16 +85,10 @@ internal static class CarrierRegistration
     internal static void AddCarrierClient(this IHostApplicationBuilder builder)
     {
         var timeout = builder.Configuration.GetValue<TimeSpan?>("Carrier:Timeout") ?? DefaultTimeout;
-        var client = builder.Services.AddHttpClient<CarrierClient>(http =>
+        builder.Services.AddHttpClient<CarrierClient>(http =>
         {
             http.BaseAddress = builder.Configuration.ClientAddress("Carrier");
             http.Timeout = timeout;
-        });
-
-        // The booking worker owns every retry, with its own back-off that never gives up; the standard resilience handler
-        // would retry inside each attempt and hide the carrier's answers from it.
-#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers is experimental; it is the only way to opt one client out of ConfigureHttpClientDefaults.
-        client.RemoveAllResilienceHandlers();
-#pragma warning restore EXTEXP0001
+        }).WithoutResilience();
     }
 }

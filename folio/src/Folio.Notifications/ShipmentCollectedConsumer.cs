@@ -55,7 +55,7 @@ internal sealed partial class ShipmentCollectedConsumer(
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
-                var wait = policy.BackOffAfter(attempt);
+                var wait = policy.BackOff.After(attempt);
                 LogHandlingFailed(exception, result.TopicPartitionOffset.ToString(), wait);
                 await Task.Delay(wait, time, stoppingToken);
             }

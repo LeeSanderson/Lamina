@@ -85,16 +85,11 @@ internal static class PaymentProviderRegistration
     internal static void AddPaymentProviderClient(this IHostApplicationBuilder builder)
     {
         var timeout = builder.Configuration.GetValue<TimeSpan?>("PaymentProvider:Timeout") ?? DefaultTimeout;
-        var client = builder.Services.AddHttpClient<PaymentProviderClient>(http =>
+        // A lost answer must reach the Payments retry worker, which resubmits with the same Idempotency-Key (#17).
+        builder.Services.AddHttpClient<PaymentProviderClient>(http =>
         {
             http.BaseAddress = builder.Configuration.ClientAddress("PaymentProvider");
             http.Timeout = timeout;
-        });
-
-        // A lost answer must reach the Payments retry worker, which resubmits with the same Idempotency-Key.
-        // The standard resilience handler would retry the create itself and hide that (#17).
-#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers is experimental; it is the only way to opt one client out of ConfigureHttpClientDefaults.
-        client.RemoveAllResilienceHandlers();
-#pragma warning restore EXTEXP0001
+        }).WithoutResilience();
     }
 }

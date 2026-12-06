@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Folio.Events;
+using Folio.ServiceDefaults;
 using Lamina.Runtime.Kafka;
 
 namespace Folio.Fulfilment;
@@ -11,7 +12,7 @@ namespace Folio.Fulfilment;
 internal sealed partial class OrderCompletedConsumer(
     IConsumer<string, byte[]> consumer,
     IServiceScopeFactory scopes,
-    BookingBackOff backOff,
+    BackOff backOff,
     TimeProvider time,
     ILogger<OrderCompletedConsumer> logger) : BackgroundService
 {

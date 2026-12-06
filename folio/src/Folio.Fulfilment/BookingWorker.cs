@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Folio.ServiceDefaults;
 using Lamina.Runtime;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,7 @@ namespace Folio.Fulfilment;
 internal sealed partial class BookingWorker(
     BookingQueue queue,
     IServiceScopeFactory scopes,
-    BookingBackOff backOff,
+    BackOff backOff,
     TimeProvider time,
     ILogger<BookingWorker> logger) : BackgroundService
 {
@@ -109,17 +110,6 @@ internal sealed partial class BookingWorker(
     private partial void LogTryingAgain(Guid orderId, int attempt, TimeSpan wait);
 }
 
-internal sealed record BookingBackOff(TimeSpan FirstBackOff, TimeSpan MaxBackOff)
-{
-    private const double Growth = 2;
-
-    internal TimeSpan After(int attempts)
-    {
-        var grown = FirstBackOff.TotalMilliseconds * Math.Pow(Growth, attempts - 1);
-        return grown >= MaxBackOff.TotalMilliseconds ? MaxBackOff : TimeSpan.FromMilliseconds(grown);
-    }
-}
-
 internal static class ShipmentBookingRegistration
 {
     private static readonly TimeSpan DefaultFirstBackOff = TimeSpan.FromSeconds(1);
@@ -129,9 +119,7 @@ internal static class ShipmentBookingRegistration
     internal static void AddShipmentBooking(this IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection("Carrier:Booking");
-        builder.Services.AddSingleton(new BookingBackOff(
-            section.GetValue<TimeSpan?>("FirstBackOff") ?? DefaultFirstBackOff,
-            section.GetValue<TimeSpan?>("MaxBackOff") ?? DefaultMaxBackOff));
+        builder.Services.AddSingleton(BackOff.From(section, DefaultFirstBackOff, DefaultMaxBackOff));
         builder.Services.AddSingleton<BookingQueue>();
         builder.Services.AddScoped<ShipmentIntake>();
         builder.AddCarrierClient();

@@ -1,3 +1,4 @@
+using Folio.ServiceDefaults;
 using Lamina.Runtime;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +26,7 @@ internal sealed partial class EmailDispatcher(
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 LogPassFailed(exception);
-                untilNextPass = policy.FirstBackOff;
+                untilNextPass = policy.BackOff.First;
             }
 
             await Task.Delay(untilNextPass, time, stoppingToken);
@@ -76,7 +77,7 @@ internal sealed partial class EmailDispatcher(
         }
 
         message.Attempts++;
-        var wait = policy.BackOffAfter(message.Attempts);
+        var wait = policy.BackOff.After(message.Attempts);
         message.NextAttemptAt = now + wait;
         LogGatewayUnavailable(message.Kind, message.OrderId, message.Attempts, wait);
     }
@@ -90,16 +91,7 @@ internal sealed partial class EmailDispatcher(
     private partial void LogGatewayUnavailable(string kind, Guid orderId, int attempt, TimeSpan wait);
 }
 
-internal sealed record DispatchPolicy(TimeSpan PollInterval, TimeSpan FirstBackOff, TimeSpan MaxBackOff)
-{
-    private const double Growth = 2;
-
-    internal TimeSpan BackOffAfter(int attempts)
-    {
-        var grown = FirstBackOff.TotalMilliseconds * Math.Pow(Growth, attempts - 1);
-        return grown >= MaxBackOff.TotalMilliseconds ? MaxBackOff : TimeSpan.FromMilliseconds(grown);
-    }
-}
+internal sealed record DispatchPolicy(TimeSpan PollInterval, BackOff BackOff);
 
 internal static class EmailDispatchRegistration
 {
@@ -113,8 +105,7 @@ internal static class EmailDispatchRegistration
         var section = builder.Configuration.GetSection("EmailGateway:Dispatch");
         builder.Services.AddSingleton(new DispatchPolicy(
             section.GetValue<TimeSpan?>("PollInterval") ?? DefaultPollInterval,
-            section.GetValue<TimeSpan?>("FirstBackOff") ?? DefaultFirstBackOff,
-            section.GetValue<TimeSpan?>("MaxBackOff") ?? DefaultMaxBackOff));
+            BackOff.From(section, DefaultFirstBackOff, DefaultMaxBackOff)));
         builder.Services.AddScoped<OutboxIntake>();
         builder.AddEmailGatewayClient();
         builder.Services.AddHostedService<EmailDispatcher>();
