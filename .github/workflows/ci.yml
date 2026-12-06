@@ -33,8 +33,7 @@ jobs:
         run: dotnet build folio/Folio.slnx -c Release -warnaserror
       - name: Build Folio.Violations, expecting the analyzers to fail it
         # Plan.md §10 phase 2 criterion 3. The project is outside Folio.slnx and holds one violation per rule.
-        # %2C is an escaped comma, which -p would otherwise read as a separator.
-        run: "! dotnet build folio/tests/Violations -c Release -p:ErrorLog=$RUNNER_TEMP/violations.sarif%2Cversion=2.1"
+        run: dotnet run .github/scripts/build-violations.cs -- "$RUNNER_TEMP/violations.sarif"
       - name: Check that exactly LAM001-LAM004 failed it
         run: dotnet run .github/scripts/check-results.cs -- violations "$RUNNER_TEMP/violations.sarif"
 
@@ -254,9 +253,7 @@ jobs:
         run: dotnet run .github/scripts/collect-logs.cs -- containers "$TEST_RESULTS"
       - name: Stop the AppHost
         if: ${{ always() && env.APPHOST_PID != '' }}
-        run: |
-          kill -INT "$APPHOST_PID" || true
-          timeout 60 tail --pid="$APPHOST_PID" -f /dev/null || true
+        run: dotnet run .github/scripts/stop-apphost.cs -- "$APPHOST_PID"
       - name: Collect AppHost and service logs
         # The Aspire CLI logs and DCP's session folders, which hold each service's console output.
         if: ${{ failure() }}
