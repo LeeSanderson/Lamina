@@ -7,7 +7,8 @@ internal sealed class FakeBrowser : IBrowserLauncher
     {
         Browser.NewContextAsync(Arg.Any<BrowserNewContextOptions>()).Returns(call =>
         {
-            var context = new FakeContext(call.Arg<BrowserNewContextOptions>());
+            var context = Prepared.Count > 0 ? Prepared.Dequeue() : new FakeContext();
+            context.Options = call.Arg<BrowserNewContextOptions>();
             Contexts.Add(context);
             return context.Context;
         });
@@ -21,6 +22,9 @@ internal sealed class FakeBrowser : IBrowserLauncher
 
     public Exception? LaunchFailure { get; init; }
 
+    // Contexts the test set up beforehand, handed out first, in order.
+    public Queue<FakeContext> Prepared { get; } = new();
+
     public Task<IBrowser> LaunchAsync(BrowserTypeLaunchOptions options)
     {
         Launches.Add(options);
@@ -30,9 +34,8 @@ internal sealed class FakeBrowser : IBrowserLauncher
 
 internal sealed class FakeContext
 {
-    public FakeContext(BrowserNewContextOptions options)
+    public FakeContext()
     {
-        Options = options;
         Context.Tracing.Returns(Tracing);
         Context.NewPageAsync().Returns(Page);
         Context.Pages.Returns([Page]);
@@ -49,7 +52,7 @@ internal sealed class FakeContext
         });
     }
 
-    public BrowserNewContextOptions Options { get; }
+    public BrowserNewContextOptions Options { get; set; } = new();
 
     public IBrowserContext Context { get; } = Substitute.For<IBrowserContext>();
 

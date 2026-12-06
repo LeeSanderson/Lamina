@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Playwright;
 
@@ -48,19 +49,24 @@ public sealed class BrowserSessions : IFailureEvidence, IAsyncDisposable
             BaseURL = baseUrl.ToString(),
             ExtraHTTPHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { ["baggage"] = Baggage(user) },
         }).ConfigureAwait(false);
-        var session = new Session(user, context);
-        _sessions.Add(session);
+        IPage page;
+        try
+        {
+            page = await SetUpAsync(context, baseUrl).ConfigureAwait(false);
+        }
+        catch
+        {
+            await context.CloseAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        _sessions.Add(new Session(user, context, page));
         if (_sessions.Count == 1)
         {
             _scope.Enlist(this);
         }
 
-        await context.AddCookiesAsync([new Cookie { Name = "lamina-test", Value = _scope.TestId, Url = baseUrl.GetLeftPart(UriPartial.Authority) }]).ConfigureAwait(false);
-        await context.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true, Sources = true }).ConfigureAwait(false);
-        context.SetDefaultTimeout(_timeoutMs);
-        context.SetDefaultNavigationTimeout(_timeoutMs);
-        session.Page = await context.NewPageAsync().ConfigureAwait(false);
-        return session.Page;
+        return page;
     }
 
     public async ValueTask DisposeAsync()
@@ -81,13 +87,49 @@ public sealed class BrowserSessions : IFailureEvidence, IAsyncDisposable
         _scope.AddFooterNote($"page: {PageOf(_sessions[^1])}");
         foreach (var session in _sessions)
         {
-            await session.CollectAsync(sink).ConfigureAwait(false);
+            await CollectEachAsync(
+                ($"url-{session.User}", () => AddTextAsync(sink, $"url-{session.User}", session.Page.Url)),
+                ($"screenshot-{session.User}.png", async () => sink.AddFile($"screenshot-{session.User}.png", await session.Page.ScreenshotAsync().ConfigureAwait(false), "image/png")),
+                ($"trace-{session.User}.zip", async () => sink.AddFile($"trace-{session.User}.zip", await session.StopTracingAsync().ConfigureAwait(false), "application/zip"))).ConfigureAwait(false);
         }
+    }
+
+    private async Task<IPage> SetUpAsync(IBrowserContext context, Uri baseUrl)
+    {
+        await context.AddCookiesAsync([new Cookie { Name = "lamina-test", Value = _scope.TestId, Url = baseUrl.GetLeftPart(UriPartial.Authority) }]).ConfigureAwait(false);
+        await context.Tracing.StartAsync(new TracingStartOptions { Screenshots = true, Snapshots = true, Sources = true }).ConfigureAwait(false);
+        context.SetDefaultTimeout(_timeoutMs);
+        context.SetDefaultNavigationTimeout(_timeoutMs);
+        return await context.NewPageAsync().ConfigureAwait(false);
+    }
+
+    // Each piece of evidence is collected on its own, so one that fails, such as the screenshot of a crashed page, costs
+    // only itself and a footer line.
+    [SuppressMessage("Major Code Smell", "S2221:Exception should not be caught", Justification = "Whatever stops one piece of evidence is reported in the footer instead.")]
+    private async Task CollectEachAsync(params (string Name, Func<Task> Collect)[] evidence)
+    {
+        foreach (var (name, collect) in evidence)
+        {
+            try
+            {
+                await collect().ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                _scope.AddFooterNote($"{name} failed: {error.Message}");
+            }
+        }
+    }
+
+    private static Task AddTextAsync(IEvidenceSink sink, string name, string value)
+    {
+        sink.AddText(name, value);
+        return Task.CompletedTask;
     }
 
     private static string PageOf(Session session)
     {
-        var url = session.Page?.Url ?? "none";
+        var url = session.Page.Url;
         return Uri.TryCreate(url, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttp || page.Scheme == Uri.UriSchemeHttps)
             ? page.PathAndQuery
             : url;
@@ -96,27 +138,21 @@ public sealed class BrowserSessions : IFailureEvidence, IAsyncDisposable
     private string Baggage(string user) =>
         $"{LaminaBaggage.TestIdKey}={Uri.EscapeDataString(_scope.TestId)},{LaminaBaggage.UserKey}={Uri.EscapeDataString(user)}";
 
-    private sealed class Session(string user, IBrowserContext context)
+    private sealed class Session(string user, IBrowserContext context, IPage page)
     {
         public string User { get; } = user;
 
         public IBrowserContext Context { get; } = context;
 
-        public IPage? Page { get; set; }
+        public IPage Page { get; } = page;
 
-        public async Task CollectAsync(IEvidenceSink sink)
+        public async Task<byte[]> StopTracingAsync()
         {
-            if (Page is not null)
-            {
-                sink.AddText($"url-{User}", Page.Url);
-                sink.AddFile($"screenshot-{User}.png", await Page.ScreenshotAsync().ConfigureAwait(false), "image/png");
-            }
-
             var tracePath = Path.Combine(Path.GetTempPath(), $"lamina-trace-{Guid.NewGuid():N}.zip");
             try
             {
                 await Context.Tracing.StopAsync(new TracingStopOptions { Path = tracePath }).ConfigureAwait(false);
-                sink.AddFile($"trace-{User}.zip", await File.ReadAllBytesAsync(tracePath).ConfigureAwait(false), "application/zip");
+                return await File.ReadAllBytesAsync(tracePath).ConfigureAwait(false);
             }
             finally
             {

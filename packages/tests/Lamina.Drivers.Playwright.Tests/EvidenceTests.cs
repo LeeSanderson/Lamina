@@ -44,6 +44,47 @@ public sealed class EvidenceTests
     }
 
     [Fact]
+    public async Task OneActorsEvidenceFailingStopsNoneOfTheRestAndAddsAFooterLine()
+    {
+        var alice = new FakeContext();
+        alice.Page.ScreenshotAsync(Arg.Any<PageScreenshotOptions>()).Returns<byte[]>(_ => throw new PlaywrightException("Target page, context or browser has been closed"));
+        var browser = new FakeBrowser();
+        browser.Prepared.Enqueue(alice);
+        await using var run = await PlaywrightSuite.StartAsync(browser);
+        await using var scope = run.CreateScope(channel: null, specName: "spec");
+        var sessions = scope.Services.GetRequiredService<BrowserSessions>();
+        await sessions.OpenAsync("web-bff", "alice");
+        await sessions.OpenAsync("web-bff", "bob");
+        var sink = new RecordingSink();
+
+        await scope.CollectEvidenceAsync(sink);
+
+        sink.Files.Keys.ShouldBe(["trace-alice.zip", "trace-bob.zip", "screenshot-bob.png"], ignoreOrder: true);
+        sink.Texts.Keys.ShouldBe(["url-alice", "url-bob"], ignoreOrder: true);
+        scope.Summary.ShouldContain(" · screenshot-alice.png failed: Target page, context or browser has been closed");
+    }
+
+    [Fact]
+    public async Task ASessionWhoseSetUpFailsIsClosedAndNeverCollected()
+    {
+        var alice = new FakeContext();
+        alice.Context.NewPageAsync().Returns(Task.FromException<IPage>(new PlaywrightException("Target page, context or browser has been closed")));
+        var browser = new FakeBrowser();
+        browser.Prepared.Enqueue(alice);
+        await using var run = await PlaywrightSuite.StartAsync(browser);
+        await using var scope = run.CreateScope(channel: null, specName: "spec");
+        var sessions = scope.Services.GetRequiredService<BrowserSessions>();
+
+        await Should.ThrowAsync<PlaywrightException>(() => sessions.OpenAsync("web-bff", "alice"));
+        await scope.CollectEvidenceAsync(new RecordingSink());
+
+        var context = browser.Contexts.ShouldHaveSingleItem();
+        await context.Context.Received(1).CloseAsync(Arg.Any<BrowserContextCloseOptions>());
+        await context.Tracing.DidNotReceive().StopAsync(Arg.Any<TracingStopOptions>());
+        scope.Summary.ShouldBe($"Test {scope.TestId} on 'web' · aliases: none");
+    }
+
+    [Fact]
     public async Task TheFooterShowsTheCurrentActorsPage()
     {
         var browser = new FakeBrowser();
