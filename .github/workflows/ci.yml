@@ -16,9 +16,12 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
 
+# Every job has a timeout-minutes of a few times its usual duration, so a hang fails the run instead of holding a
+# runner for GitHub's six-hour default.
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -37,6 +40,7 @@ jobs:
 
   outdated:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -54,6 +58,7 @@ jobs:
   unit-tests:
     needs: [build, outdated]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -72,6 +77,7 @@ jobs:
     # each with its own results artifact.
     needs: [build, outdated]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -113,6 +119,7 @@ jobs:
   acceptance-aspire:
     needs: [build, outdated]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -187,6 +194,7 @@ jobs:
   acceptance-deployed:
     needs: [build, outdated]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

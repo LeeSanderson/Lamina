@@ -12,6 +12,10 @@
 // starts inherit the setting too, so their resource log lines are forwarded at error level
 // ("fail:"); the level says which stream a line came from, not that anything failed.
 //
+// If the runner prints nothing for 10 minutes (RUN_XUNIT_IDLE_MINUTES), the script treats the run
+// as hung: it kills the runner's process tree and fails, keeping the logs written so far. Its
+// long-running notices (-longRunning) don't count as output.
+//
 // Exits with the runner's exit code, and on failure prints the last 200 lines of the host log.
 // With --expect-failure the run must fail: it exits 0 when the runner failed and 1 when it
 // passed. Expects the project to be built in Release already.
@@ -54,6 +58,10 @@ foreach (var arg in new[] { "run", "--project", project, "-c", "Release", "--no-
 
 start.Environment["Logging__Console__LogToStandardErrorThreshold"] = "Trace";
 
+var idleLimit = TimeSpan.FromMinutes(int.TryParse(Environment.GetEnvironmentVariable("RUN_XUNIT_IDLE_MINUTES"), out var minutes) ? minutes : 10);
+var lastOutput = Stopwatch.StartNew();
+var hung = false;
+
 int status;
 using (var log = new StreamWriter(Path.Combine(results, $"{name}.log")))
 using (var hostLog = new StreamWriter(hostLogPath))
@@ -61,16 +69,43 @@ using (var runner = Process.Start(start)!)
 {
     var stdout = Task.Run(() => Pump(runner.StandardOutput, line =>
     {
+        // The runner repeats its long-running notices while a test is stuck, so they don't count as progress.
+        if (!line.Contains("[Long Running Test]", StringComparison.Ordinal))
+        {
+            lock (lastOutput)
+            {
+                lastOutput.Restart();
+            }
+        }
+
         Console.WriteLine(line);
         log.WriteLine(line);
     }));
     var stderr = Task.Run(() => Pump(runner.StandardError, hostLog.WriteLine));
-    await Task.WhenAll(stdout, stderr);
+    var pumps = Task.WhenAll(stdout, stderr);
+    while (await Task.WhenAny(pumps, Task.Delay(TimeSpan.FromSeconds(15))) != pumps)
+    {
+        TimeSpan idle;
+        lock (lastOutput)
+        {
+            idle = lastOutput.Elapsed;
+        }
+
+        if (idle >= idleLimit)
+        {
+            hung = true;
+            Console.WriteLine($"::error::{name}: the runner printed nothing for {idle.TotalMinutes:0} minutes, so it is treated as hung and killed.");
+            runner.Kill(entireProcessTree: true);
+            break;
+        }
+    }
+
     await runner.WaitForExitAsync();
-    status = runner.ExitCode;
+    await Task.WhenAny(pumps, Task.Delay(TimeSpan.FromSeconds(30)));
+    status = hung ? 1 : runner.ExitCode;
 }
 
-if (expectFailure)
+if (expectFailure && !hung)
 {
     if (status == 0)
     {
