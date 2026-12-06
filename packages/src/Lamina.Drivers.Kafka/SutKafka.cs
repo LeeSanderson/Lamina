@@ -50,7 +50,8 @@ public sealed class SutKafka
     /// <summary>
     /// Publishes the raw bytes <paramref name="message"/> and waits for the broker to acknowledge it. The record carries
     /// <paramref name="headers"/>, then a W3C <c>baggage</c> header with the spec's test ID only, then, when <paramref name="at"/>
-    /// is given, the <c>occurred-at</c> header in ISO 8601. The broker timestamp is never backdated. A probed topic throws.
+    /// is given, the <c>occurred-at</c> header in ISO 8601. The broker timestamp is never backdated. A probed topic throws, and
+    /// so do <paramref name="headers"/> holding <c>baggage</c>, or <c>occurred-at</c> when <paramref name="at"/> is given.
     /// </summary>
     public Task PublishAsync(string topic, string? key, ReadOnlyMemory<byte> message, IReadOnlyDictionary<string, string>? headers, DateTimeOffset? at)
     {
@@ -62,9 +63,11 @@ public sealed class SutKafka
                 "Publish to the topics the SUT reads, and probe the ones it writes.");
         }
 
+        var callerHeaders = headers ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        ThrowIfWrittenByPublish(callerHeaders, at);
         var connection = _connection ?? throw new InvalidOperationException($"The Kafka connection '{_connectionName}' isn't started.");
         var record = new Message<string?, byte[]> { Key = key, Value = message.ToArray(), Headers = [] };
-        foreach (var (name, value) in headers ?? new Dictionary<string, string>(StringComparer.Ordinal))
+        foreach (var (name, value) in callerHeaders)
         {
             record.Headers.Add(name, Encoding.UTF8.GetBytes(value));
         }
@@ -83,18 +86,10 @@ public sealed class SutKafka
     /// <typeparamref name="T"/> as JSON with the registered options, and satisfies <paramref name="match"/>, and returns it.
     /// On timeout the failure lists this spec's records on the topic and why each didn't match. An undeclared topic throws at once.
     /// </summary>
-    public Task<KafkaRecord<T>> ExpectAsync<T>(string topic, Func<KafkaRecord<T>, bool> match, TimeSpan within, string because) =>
-        ExpectAsync(topic, match, within, because, bytes => JsonSerializer.Deserialize<T>(bytes.Span, _options.Json) ?? throw new JsonException("The value is JSON null."));
-
-    /// <summary>
-    /// Waits for a matching record as the other overload does, reading each value with <paramref name="deserialise"/>. A record
-    /// it throws for isn't a <typeparamref name="T"/>, so doesn't match.
-    /// </summary>
-    public Task<KafkaRecord<T>> ExpectAsync<T>(string topic, Func<KafkaRecord<T>, bool> match, TimeSpan within, string because, Func<ReadOnlyMemory<byte>, T> deserialise)
+    public Task<KafkaRecord<T>> ExpectAsync<T>(string topic, Func<KafkaRecord<T>, bool> match, TimeSpan within, string because)
     {
         ArgumentException.ThrowIfNullOrEmpty(topic);
         ArgumentNullException.ThrowIfNull(match);
-        ArgumentNullException.ThrowIfNull(deserialise);
         if (!_probe.Topics.Contains(topic, StringComparer.Ordinal))
         {
             var probed = _probe.Topics.Count == 0 ? "none" : string.Join(", ", _probe.Topics);
@@ -103,7 +98,24 @@ public sealed class SutKafka
         }
 
         ThrowIfFaulted();
-        return PollAsync(topic, match, within, because, deserialise);
+        return PollAsync(topic, match, within, because, bytes => JsonSerializer.Deserialize<T>(bytes.Span, _options.Json) ?? throw new JsonException("The value is JSON null."));
+    }
+
+    private void ThrowIfWrittenByPublish(IReadOnlyDictionary<string, string> headers, DateTimeOffset? at)
+    {
+        if (headers.Keys.FirstOrDefault(name => string.Equals(name, BaggageHeader, StringComparison.OrdinalIgnoreCase)) is { } baggage)
+        {
+            throw new ArgumentException(
+                $"The '{baggage}' header is written by PublishAsync, carrying the spec's test ID only, so it can't be passed in headers.",
+                nameof(headers));
+        }
+
+        if (at is not null && headers.Keys.FirstOrDefault(name => string.Equals(name, _options.OccurredAtHeader, StringComparison.OrdinalIgnoreCase)) is { } occurredAt)
+        {
+            throw new ArgumentException(
+                $"The '{occurredAt}' header is written from at:, so pass the time once, as at: or as the header.",
+                nameof(headers));
+        }
     }
 
     private async Task<KafkaRecord<T>> PollAsync<T>(string topic, Func<KafkaRecord<T>, bool> match, TimeSpan within, string because, Func<ReadOnlyMemory<byte>, T> deserialise)

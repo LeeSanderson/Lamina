@@ -130,19 +130,6 @@ public sealed class ExpectTests
 
         error.Message.ShouldBe("""'shipments' isn't a probed topic. Declare it in the suite's Configure, as AddKafka("kafka", k => k.Probe("shipments")). Probed: orders.""");
     }
-
-    [Fact]
-    public async Task ACustomDeserialiserReadsTheValue()
-    {
-        await using var run = await KafkaSuite.StartAsync(k => k.Probe("orders"));
-        await using var spec = run.CreateScope(channel: null, specName: "spec");
-        KafkaSuite.Feed(spec, "orders", "12", $"lamina.test={spec.TestId}");
-
-        var record = await spec.Services.GetRequiredService<SutKafka>().ExpectAsync(
-            "orders", _ => true, Short, "the order is emitted", bytes => new Order(bytes.Length));
-
-        record.Value.ShouldBe(new Order(2));
-    }
 }
 
 public sealed record Order(decimal Total);
