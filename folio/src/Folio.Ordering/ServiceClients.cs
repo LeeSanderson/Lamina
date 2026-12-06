@@ -9,8 +9,13 @@ internal static class ServiceClients
     internal static void AddServiceClients(this WebApplicationBuilder builder)
     {
         builder.Services.AddHttpClient<CustomersClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Customers"));
-        builder.Services.AddHttpClient<CatalogueClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Catalogue"));
-        builder.Services.AddHttpClient<PaymentsClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Payments"));
+
+        // Reserving, settling and creating a payment are all idempotent by order ID, so a failed attempt may be retried. But a
+        // reservation or payment sent again while the first is still in flight races it.
+        builder.Services.AddHttpClient<CatalogueClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Catalogue"))
+            .WithoutCuttingAttemptsShort();
+        builder.Services.AddHttpClient<PaymentsClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Payments"))
+            .WithoutCuttingAttemptsShort();
     }
 }
 
