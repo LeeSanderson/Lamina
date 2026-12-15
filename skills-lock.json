@@ -36,6 +36,13 @@
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
       "installMode": "copy"
     },
+    "comment-audit": {
+      "source": "LeeSanderson/NoComments.Analyzers",
+      "sourceType": "github",
+      "skillPath": "skills/comment-audit/SKILL.md",
+      "commit": "39a6cc7194bbdcbbbea93ef6e2f97f91e0137ca6",
+      "computedHash": "bdbd8126f5aef4ba216b9f854273fc765d4b61b32be256d2c853ab12220aa06d"
+    },
     "diagnosing-bugs": {
       "source": "mattpocock/skills",
       "sourceType": "github",
