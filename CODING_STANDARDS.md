@@ -2,12 +2,13 @@
 
 Analyzer rules from `Opinionated.DotNet.CodingStandards` are enforced by the build (`TreatWarningsAsErrors`). This file covers what tooling can't check.
 
-## Comments are a last resort
+## No comments
 
-Code should explain itself. Before writing a comment, try these in order:
+Don't write comments. The build fails on them: the NoComments rules from `Opinionated.DotNet.CodingStandards` are build errors through `TreatWarningsAsErrors`.
 
-1. **Rename.** A name that says what a variable, method or type does or holds removes the need to describe it.
-2. **Extract an explainer method.** Pull a condition or block into a method whose name states its intent.
+Each kind of knowledge has a place that can't drift out of date next to one file:
+
+- **What the code does** goes in the code. Rename, extract a method whose name states its intent, or introduce an explaining variable, constant or type.
 
    ```csharp
    // Avoid
@@ -18,17 +19,10 @@ Code should explain itself. Before writing a comment, try these in order:
    if (item.IsUnavailable) continue;
    ```
 
-3. **Introduce an explaining variable or type.** Name an intermediate result, or give a domain concept its own type instead of a primitive.
-4. **Write a test.** Expected behaviour belongs in a test name and assertions, where it can't drift out of date.
+- **Expected behaviour** goes in a test: its name and assertions say what the code must do.
+- **Why it was done this way** goes in an ADR in `docs/adr/`, when the choice is hard to reverse, surprising without context and a real trade-off. Anything less is a name or a test.
+- **A debt** (a workaround, a shortcut, deferred work) goes in a GitHub issue.
+- **A tool instruction** goes in an attribute: `[SuppressMessage]` on the smallest member, or `[StringSyntax]`.
+- **History** ("added for phase 1", "changed by X") and **commented-out code** go nowhere: git holds them.
 
-Write a comment only when none of these can carry the meaning. That is usually a **why** the code can't express: a workaround for an external bug, a non-obvious constraint, or a deliberate choice that looks wrong. Keep it short and link to the issue, ADR or doc that holds the detail.
-
-The package's NoComments rules for `//` (NOC0001) and `///` (NOC0003) are suggestions here, not build errors (`NoComments.globalconfig`), so the IDE still flags every comment for this check.
-
-### Don't write
-
-- Comments that restate what the code does.
-- XML doc comments (`///`) on internal or self-explanatory members. `CS1591` is disabled on purpose. Add XML docs only to public package APIs where consumers need them in IntelliSense, and only when they say more than the signature does.
-- Placeholder or history notes ("added for phase 1", "changed by X"). Git and the issue tracker hold that.
-- Commented-out code. Delete it; it's in git history.
-- `TODO` comments without a linked issue.
+XML doc comments (`///`) are allowed only on the public API of the package projects in `packages/src`, where NuGet users read them in IntelliSense. Write one only when it says more than the signature does. `CS1591` is disabled on purpose.
