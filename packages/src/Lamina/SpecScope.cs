@@ -44,7 +44,7 @@ public sealed class SpecScope : IAsyncDisposable
     {
         get
         {
-            var aliases = Aliases.InPlay;
+            var aliases = Aliases.InPlay();
             var described = aliases.Count == 0 ? "none" : string.Join(", ", aliases.Select(a => $"{a.Key} -> {a.Value}"));
             return $"Test {TestId} on '{Channel}' · aliases: {described}" + string.Concat(_footerNotes.Select(note => $" · {note}"));
         }

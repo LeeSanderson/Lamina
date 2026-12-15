@@ -26,6 +26,7 @@ internal sealed class AspireSut : ISystemUnderTest
     {
         _app = app;
         _connectionStrings = connectionStrings;
+        ConnectionStringNames = [.. connectionStrings.Keys];
         _builder = builder;
         _readyTimeout = readyTimeout;
         var visible = builder.Resources.OfType<IComputeResource>().Where(r => !IsHidden(app, r)).ToList();
@@ -56,7 +57,7 @@ internal sealed class AspireSut : ISystemUnderTest
         return _app.GetEndpoint(name, "http");
     }
 
-    public IReadOnlyCollection<string> ConnectionStringNames => [.. _connectionStrings.Keys];
+    public IReadOnlyCollection<string> ConnectionStringNames { get; }
 
     public string ConnectionString(string name) =>
         _connectionStrings.TryGetValue(name, out var connectionString)

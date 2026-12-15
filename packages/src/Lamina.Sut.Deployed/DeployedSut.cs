@@ -14,7 +14,7 @@ internal sealed class DeployedSut(
 
     public IReadOnlyDictionary<string, string> Metadata => metadata;
 
-    public IReadOnlyCollection<string> EndpointNames => [.. endpoints.Keys];
+    public IReadOnlyCollection<string> EndpointNames { get; } = [.. endpoints.Keys];
 
     public TimeSpan? ReadyTimeout => readyTimeout;
 
@@ -25,7 +25,7 @@ internal sealed class DeployedSut(
                 $"Lamina:Sut:Deployed:Endpoints has no endpoint named '{name}'. Known: {string.Join(", ", endpoints.Keys.Order(StringComparer.Ordinal))}.",
                 nameof(name));
 
-    public IReadOnlyCollection<string> ConnectionStringNames => [.. connectionStrings.Keys];
+    public IReadOnlyCollection<string> ConnectionStringNames { get; } = [.. connectionStrings.Keys];
 
     public string ConnectionString(string name) =>
         connectionStrings.TryGetValue(name, out var connectionString)

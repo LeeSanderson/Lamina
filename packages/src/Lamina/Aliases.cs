@@ -17,16 +17,13 @@ public sealed class Aliases
     internal Aliases(string testId) => _testId = testId;
 
     /// <summary>
-    /// Gets each name used with <see cref="For"/> and its alias, in first-use order.
+    /// Returns each name used with <see cref="For"/> and its alias, in first-use order.
     /// </summary>
-    public IReadOnlyList<KeyValuePair<string, string>> InPlay
+    public IReadOnlyList<KeyValuePair<string, string>> InPlay()
     {
-        get
+        lock (_gate)
         {
-            lock (_gate)
-            {
-                return [.. _inPlay];
-            }
+            return [.. _inPlay];
         }
     }
 
