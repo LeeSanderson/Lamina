@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Payments;
 
-// Resubmits payments whose outcome is unknown with the same Idempotency-Key, so the provider never charges twice.
 internal sealed partial class PaymentRetryWorker(
     IServiceScopeFactory scopes,
     PaymentRetrySignal signal,
@@ -82,7 +81,6 @@ internal sealed partial class PaymentRetryWorker(
         }
     }
 
-    // False when the webhook settled the payment since it was read; its outcome stands and this attempt is dropped.
     private async Task<bool> TrySaveAsync(Payment payment, PaymentsDbContext db, CancellationToken cancellationToken)
     {
         try

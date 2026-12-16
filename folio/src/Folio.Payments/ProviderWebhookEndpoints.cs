@@ -40,9 +40,7 @@ internal static class ProviderWebhookEndpoints
         return Results.Ok();
     }
 
-    // Null when there's no such payment. The retry worker, or another delivery of the same webhook, can change the
-    // payment's status between the read and the save; the save then fails on the status concurrency token, so the
-    // payment is read again and confirmed afresh. Statuses only move forward, so a few tries settle it.
+    // Null when there's no such payment.
     internal static async Task<Payment?> ConfirmAsync(
         PaymentsDbContext db,
         string reference,

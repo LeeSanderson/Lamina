@@ -85,7 +85,6 @@ internal static class PaymentProviderRegistration
     internal static void AddPaymentProviderClient(this IHostApplicationBuilder builder)
     {
         var timeout = builder.Configuration.GetValue<TimeSpan?>("PaymentProvider:Timeout") ?? DefaultTimeout;
-        // A lost answer must reach the Payments retry worker, which resubmits with the same Idempotency-Key (#17).
         builder.Services.AddHttpClient<PaymentProviderClient>(http =>
         {
             http.BaseAddress = builder.Configuration.ClientAddress("PaymentProvider");

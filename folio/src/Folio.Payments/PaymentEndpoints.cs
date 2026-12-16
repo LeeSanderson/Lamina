@@ -45,7 +45,6 @@ internal static class PaymentEndpoints
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The webhook settled the payment while the create was in flight; its outcome stands.
             db.ChangeTracker.Clear();
             return Results.Ok(View((await FindForOrderAsync(db, request.OrderId, cancellationToken))!));
         }
