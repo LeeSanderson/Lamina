@@ -1,6 +1,5 @@
 namespace Folio.Catalogue;
 
-// The publisher's push, handled synchronously and without authentication (signatures are out of scope, #59).
 internal static partial class PublisherWebhook
 {
     private const string PriceChanged = "price.changed";
