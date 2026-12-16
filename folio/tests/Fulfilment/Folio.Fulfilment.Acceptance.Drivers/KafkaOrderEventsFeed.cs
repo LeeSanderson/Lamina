@@ -4,8 +4,7 @@ using Lamina.Drivers.Kafka;
 
 namespace Folio.Fulfilment.Acceptance.Drivers;
 
-// Sends Commerce's order events as Commerce would: to the topic, by name, from this suite's own copy of the event, never
-// Folio.Events. A breaking change to the event then fails here as it would fail Commerce.
+// Sends Commerce's order events as Commerce would: to the topic, by name.
 internal sealed class KafkaOrderEventsFeed(SutKafka kafka) : IOrderEventsFeed
 {
     private const string OrdersTopic = "folio.commerce.orders";

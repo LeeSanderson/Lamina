@@ -490,10 +490,10 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | C0295 | folio/src/Folio.AppHost/AppHost.cs:54 | NOC0001 | Pinned so the suites' committed Deployed settings can name i… | Intent | user |  | pending |
 | C0296 | folio/src/Folio.AppHost/AppHost.cs:93 | NOC0001 | Payments sends payment outcomes to Ordering, and Ordering wa… | Intent | high |  | pending |
 | C0297 | folio/src/Folio.AppHost/FolioKafka.cs:8 | NOC0001 | Pinned so the suites' committed Deployed settings can name i… | Intent | user |  | pending |
-| C0298 | folio/src/Folio.AppHost/FolioKafka.cs:11 | NOC0001 | Literal names, not Folio.Events: the acceptance suites refer… | Decision | user |  | pending |
-| C0299 | folio/src/Folio.AppHost/FolioKafka.cs:14-16 | NOC0001 | apache/kafka ignores its built-in KRaft defaults once any KA… | Intent | high |  | pending |
-| C0300 | folio/src/Folio.AppHost/FolioKafka.cs:33 | NOC0001 | Aspire runs this before a resource that waits for the broker… | Intent | high |  | pending |
-| C0301 | folio/src/Folio.AppHost/FolioKafka.cs:44 | NOC0001 | A persistent broker, or a restart of the resource, already h… | Intent | high |  | pending |
+| C0298 | folio/src/Folio.AppHost/FolioKafka.cs:11 | NOC0001 | Literal names, not Folio.Events: the acceptance suites refer… | Decision | user | ADR-0010 | done |
+| C0299 | folio/src/Folio.AppHost/FolioKafka.cs:13-15 | NOC0001 | apache/kafka ignores its built-in KRaft defaults once any KA… | Intent | high |  | pending |
+| C0300 | folio/src/Folio.AppHost/FolioKafka.cs:32 | NOC0001 | Aspire runs this before a resource that waits for the broker… | Intent | high |  | pending |
+| C0301 | folio/src/Folio.AppHost/FolioKafka.cs:43 | NOC0001 | A persistent broker, or a restart of the resource, already h… | Intent | high |  | pending |
 | C0302 | folio/src/Folio.AppHost/FolioRedis.cs:5 | NOC0001 | Pinned so start-up time and behaviour can't change without a… | Intent | high |  | pending |
 | C0303 | folio/src/Folio.AppHost/FolioUnits.cs:5-6 | NOC0001 | The deployable units the AppHost starts, from the Units sett… | Intent | high |  | pending |
 | C0304 | folio/src/Folio.AppHost/FolioUnits.cs:20 | NOC0001 | Commerce publishes OrderCompleted, Fulfilment consumes it an… | Intent | high |  | pending |
@@ -518,11 +518,13 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0315 | folio/src/Folio.Events/FolioHeaders.cs:3 | NOC0001 | Aspire's producer adds traceparent and baggage to these. | Intent | high |  | pending |
-| C0316 | folio/src/Folio.Events/FolioHeaders.cs:10 | NOC0001 | ISO 8601 round-trip ("O"). Event time lives only here: Folio… | Decision | user |  | pending |
-| C0317 | folio/src/Folio.Events/FolioJson.cs:5 | NOC0001 | Changes to the records are additive only; a breaking change… | Decision | user |  | pending |
-| C0318 | folio/src/Folio.Events/FolioTopics.cs:3 | NOC0001 | Every topic has one partition and is keyed by order ID, so o… | Decision | user |  | pending |
-| C0319 | folio/src/Folio.Events/OrderCompleted.cs:3 | NOC0001 | Published at least once, so consumers deduplicate by order I… | Decision | high |  | pending |
-| C0320 | folio/src/Folio.Events/ShipmentCollected.cs:3 | NOC0001 | Published for every collected webhook the carrier sends, so… | Decision | high |  | pending |
+| C0316 | folio/src/Folio.Events/FolioHeaders.cs:10 | NOC0001 | ISO 8601 round-trip ("O"). Event time lives only here: Folio… | Decision | user | ADR-0009 | done |
+| C0459 | folio/src/Folio.Events/FolioHeaders.cs:10 | NOC0001 | ISO 8601 round-trip ("O"). | Intent | high |  | pending |
+| C0317 | folio/src/Folio.Events/FolioJson.cs:5 | NOC0001 | Changes to the records are additive only; a breaking change… | Decision | user | ADR-0009 | done |
+| C0318 | folio/src/Folio.Events/FolioTopics.cs:3 | NOC0001 | Every topic has one partition and is keyed by order ID, so o… | Decision | user | ADR-0009 | done |
+| C0319 | folio/src/Folio.Events/OrderCompleted.cs:3 | NOC0001 | Published at least once, so consumers deduplicate by order I… | Decision | high | ADR-0006 | done |
+| C0460 | folio/src/Folio.Events/OrderCompleted.cs:3 | NOC0001 | Total is at the placement price. | Intent | high |  | pending |
+| C0320 | folio/src/Folio.Events/ShipmentCollected.cs:3 | NOC0001 | Published for every collected webhook the carrier sends, so… | Decision | high | ADR-0006 | done |
 
 ## folio/src/Folio.Fulfilment
 
@@ -534,14 +536,18 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | C0324 | folio/src/Folio.Fulfilment/BookingWorker.cs:26 | NOC0001 | A shipment whose booking is cut short by stopping stays Queu… | Intent | high |  | pending |
 | C0325 | folio/src/Folio.Fulfilment/BookingWorker.cs:118 | NOC0001 | Registers everything that books shipments, but not the Order… | Intent | high |  | pending |
 | C0326 | folio/src/Folio.Fulfilment/CarrierClient.cs:6 | NOC0001 | Bookings carry no delivery address: OrderCompleted has none. | Intent | user |  | pending |
-| C0327 | folio/src/Folio.Fulfilment/CarrierClient.cs:11-12 | NOC0001 | A lost answer, an unreadable one or a failure to record it a… | Decision | high |  | pending |
-| C0328 | folio/src/Folio.Fulfilment/CarrierWebhookEndpoints.cs:12-14 | NOC0001 | The carrier posts {type, shipmentId, reference, occurredAt}… | Decision | high |  | pending |
-| C0329 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:10-11 | NOC0001 | Hears Commerce's completed orders (group fulfilment) and han… | Decision | user |  | pending |
+| C0327 | folio/src/Folio.Fulfilment/CarrierClient.cs:11-12 | NOC0001 | A lost answer, an unreadable one or a failure to record it a… | Decision | high | ADR-0007 | done |
+| C0328 | folio/src/Folio.Fulfilment/CarrierWebhookEndpoints.cs:12-14 | NOC0001 | The carrier posts {type, shipmentId, reference, occurredAt}… | Decision | high | ADR-0006 | done |
+| C0461 | folio/src/Folio.Fulfilment/CarrierWebhookEndpoints.cs:12 | NOC0001 | The carrier posts {type, shipmentId, reference, occurredAt}… | Intent | high |  | pending |
+| C0329 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:10-11 | NOC0001 | Hears Commerce's completed orders (group fulfilment) and han… | Decision | user | ADR-0006 | done |
+| C0462 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:10-11 | NOC0001 | Hears Commerce's completed orders (group fulfilment) and han… | Intent | high |  | pending |
 | C0330 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:23 | NOC0001 | Consume blocks its thread, so the loop gets one of its own. | Intent | high |  | pending |
 | C0331 | folio/src/Folio.Fulfilment/Shipment.cs:19 | NOC0001 | The test context of the order's event, as W3C baggage, so a… | Intent | high |  | pending |
 | C0332 | folio/src/Folio.Fulfilment/Shipment.cs:26 | NOC0001 | False unless the carrier has booked it: a collection can onl… | Intent | high |  | pending |
-| C0333 | folio/src/Folio.Fulfilment/ShipmentEventPublisher.cs:9-10 | NOC0001 | Publishes straight to Kafka, with no outbox, and waits for t… | Decision | high |  | pending |
-| C0334 | folio/src/Folio.Fulfilment/ShipmentIntake.cs:8-9 | NOC0001 | Takes a completed order: records its shipment as Queued, wit… | Decision | high |  | pending |
+| C0333 | folio/src/Folio.Fulfilment/ShipmentEventPublisher.cs:9-10 | NOC0001 | Publishes straight to Kafka, with no outbox, and waits for t… | Decision | high | ADR-0006 | done |
+| C0463 | folio/src/Folio.Fulfilment/ShipmentEventPublisher.cs:9-10 | NOC0001 | Aspire's producer adds traceparent and the current baggage,… | Intent | high |  | pending |
+| C0334 | folio/src/Folio.Fulfilment/ShipmentIntake.cs:8-9 | NOC0001 | Takes a completed order: records its shipment as Queued, wit… | Decision | high | ADR-0006 | done |
+| C0464 | folio/src/Folio.Fulfilment/ShipmentIntake.cs:8 | NOC0001 | Takes a completed order: records its shipment as Queued, wit… | Intent | high |  | pending |
 
 ## folio/src/Folio.Notifications
 
@@ -550,11 +556,13 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | C0335 | folio/src/Folio.Notifications/EmailDispatcher.cs:7-9 | NOC0001 | Sends the outbox's due messages, each in the test context it… | Intent | high |  | pending |
 | C0336 | folio/src/Folio.Notifications/EmailDispatcher.cs:16 | NOC0001 | Stopping cancels the pass in flight; unsent messages stay in… | Intent | high |  | pending |
 | C0337 | folio/src/Folio.Notifications/EmailDispatcher.cs:102 | NOC0001 | Registers the outbox and everything that sends it, but not t… | Intent | high |  | pending |
-| C0338 | folio/src/Folio.Notifications/OutboxIntake.cs:8-9 | NOC0001 | Takes a collected shipment: records its email in the outbox,… | Decision | high |  | pending |
+| C0338 | folio/src/Folio.Notifications/OutboxIntake.cs:8-9 | NOC0001 | Takes a collected shipment: records its email in the outbox,… | Decision | high | ADR-0006 | done |
+| C0465 | folio/src/Folio.Notifications/OutboxIntake.cs:8-9 | NOC0001 | Takes a collected shipment: records its email in the outbox,… | Intent | high |  | pending |
 | C0339 | folio/src/Folio.Notifications/OutboxMessage.cs:3 | NOC0001 | One email waiting to be sent, or already sent. An order gets… | Intent | high |  | pending |
 | C0340 | folio/src/Folio.Notifications/OutboxMessage.cs:12 | NOC0001 | The kind of message, which is also the email gateway's templ… | Intent | high |  | pending |
 | C0341 | folio/src/Folio.Notifications/OutboxMessage.cs:19 | NOC0001 | The test context of the event that queued the message, as W3… | Intent | high |  | pending |
-| C0342 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:9-10 | NOC0001 | Hears Fulfilment's collected shipments (group notifications)… | Decision | user |  | pending |
+| C0342 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:9-10 | NOC0001 | Hears Fulfilment's collected shipments (group notifications)… | Decision | user | ADR-0006 | done |
+| C0466 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:9-10 | NOC0001 | Hears Fulfilment's collected shipments (group notifications)… | Intent | high |  | pending |
 | C0343 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:22 | NOC0001 | Consume blocks its thread, so the loop gets one of its own. | Intent | high |  | pending |
 
 ## folio/src/Folio.Ordering
@@ -562,10 +570,12 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0344 | folio/src/Folio.Ordering/Order.cs:11 | NOC0001 | Kept for the events an order emits later (OrderCompleted car… | Intent | high |  | pending |
-| C0345 | folio/src/Folio.Ordering/OrderBook.cs:69-71 | NOC0001 | OrderCompleted is published with no outbox, so every confirm… | Decision | high |  | pending |
-| C0346 | folio/src/Folio.Ordering/OrderBook.cs:90-91 | NOC0001 | Catalogue first: its release and commit are idempotent, so i… | Intent | high |  | pending |
-| C0347 | folio/src/Folio.Ordering/OrderEventPublisher.cs:9-10 | NOC0001 | Publishes straight to Kafka, with no outbox, and waits for t… | Decision | high |  | pending |
-| C0348 | folio/src/Folio.Ordering/ServiceClients.cs:13-14 | NOC0001 | Reserving, settling and creating a payment are all idempoten… | Decision | high |  | pending |
+| C0345 | folio/src/Folio.Ordering/OrderBook.cs:69-71 | NOC0001 | OrderCompleted is published with no outbox, so every confirm… | Decision | high | ADR-0006 | done |
+| C0467 | folio/src/Folio.Ordering/OrderBook.cs:69 | NOC0001 | A rejected order emits nothing. | Intent | high |  | pending |
+| C0346 | folio/src/Folio.Ordering/OrderBook.cs:88-89 | NOC0001 | Catalogue first: its release and commit are idempotent, so i… | Intent | high |  | pending |
+| C0347 | folio/src/Folio.Ordering/OrderEventPublisher.cs:9-10 | NOC0001 | Publishes straight to Kafka, with no outbox, and waits for t… | Decision | high | ADR-0006 | done |
+| C0468 | folio/src/Folio.Ordering/OrderEventPublisher.cs:9-10 | NOC0001 | Aspire's producer adds traceparent and the current baggage,… | Intent | high |  | pending |
+| C0348 | folio/src/Folio.Ordering/ServiceClients.cs:13-14 | NOC0001 | Reserving, settling and creating a payment are all idempoten… | Decision | high | ADR-0007 | done |
 
 ## folio/src/Folio.Payments
 
@@ -574,18 +584,19 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | C0349 | folio/src/Folio.Payments/OrderingClient.cs:7 | NOC0001 | Ordering ignores an outcome for an order that's already sett… | Intent | high |  | pending |
 | C0350 | folio/src/Folio.Payments/Payment.cs:42 | NOC0001 | False, changing nothing, when the payment was declined. | Intent | high |  | pending |
 | C0351 | folio/src/Folio.Payments/Payment.cs:56 | NOC0001 | The lease holds the payment back from the retry worker for l… | Intent | high |  | pending |
-| C0352 | folio/src/Folio.Payments/PaymentEndpoints.cs:48 | NOC0001 | The webhook settled the payment while the create was in flig… | Decision | high |  | pending |
-| C0353 | folio/src/Folio.Payments/PaymentEndpoints.cs:61 | NOC0001 | Recorded as already submitted once, and leased so the retry… | Intent | high |  | pending |
-| C0354 | folio/src/Folio.Payments/PaymentProviderClient.cs:88 | NOC0001 | A lost answer must reach the Payments retry worker, which re… | Decision | high |  | pending |
-| C0355 | folio/src/Folio.Payments/PaymentRetryWorker.cs:6 | NOC0001 | Resubmits payments whose outcome is unknown with the same Id… | Decision | high |  | pending |
-| C0356 | folio/src/Folio.Payments/PaymentRetryWorker.cs:14 | NOC0001 | Returns when the next payment falls due, or null when none i… | Intent | high |  | pending |
-| C0357 | folio/src/Folio.Payments/PaymentRetryWorker.cs:63 | NOC0001 | Counted and leased before the call, so a crash mid-call stil… | Intent | high |  | pending |
-| C0358 | folio/src/Folio.Payments/PaymentRetryWorker.cs:85 | NOC0001 | False when the webhook settled the payment since it was read… | Decision | high |  | pending |
-| C0359 | folio/src/Folio.Payments/PaymentRetryWorker.cs:134 | NOC0001 | The next payment fell due. | Intent | high |  | pending |
-| C0360 | folio/src/Folio.Payments/PaymentRetryWorker.cs:139 | NOC0001 | Drain, so one wake-up costs one pass. | Intent | high |  | pending |
-| C0361 | folio/src/Folio.Payments/PaymentsDbContext.cs:26-27 | NOC0001 | A concurrency token: the retry worker and the webhook both s… | Decision | high |  | pending |
+| C0352 | folio/src/Folio.Payments/PaymentEndpoints.cs:48 | NOC0001 | The webhook settled the payment while the create was in flig… | Decision | high | ADR-0008 | done |
+| C0353 | folio/src/Folio.Payments/PaymentEndpoints.cs:60 | NOC0001 | Recorded as already submitted once, and leased so the retry… | Intent | high |  | pending |
+| C0354 | folio/src/Folio.Payments/PaymentProviderClient.cs:88 | NOC0001 | A lost answer must reach the Payments retry worker, which re… | Decision | high | ADR-0007 | done |
+| C0355 | folio/src/Folio.Payments/PaymentRetryWorker.cs:6 | NOC0001 | Resubmits payments whose outcome is unknown with the same Id… | Decision | high | ADR-0007 | done |
+| C0356 | folio/src/Folio.Payments/PaymentRetryWorker.cs:13 | NOC0001 | Returns when the next payment falls due, or null when none i… | Intent | high |  | pending |
+| C0357 | folio/src/Folio.Payments/PaymentRetryWorker.cs:62 | NOC0001 | Counted and leased before the call, so a crash mid-call stil… | Intent | high |  | pending |
+| C0358 | folio/src/Folio.Payments/PaymentRetryWorker.cs:85 | NOC0001 | False when the webhook settled the payment since it was read… | Decision | high | ADR-0008 | done |
+| C0359 | folio/src/Folio.Payments/PaymentRetryWorker.cs:132 | NOC0001 | The next payment fell due. | Intent | high |  | pending |
+| C0360 | folio/src/Folio.Payments/PaymentRetryWorker.cs:137 | NOC0001 | Drain, so one wake-up costs one pass. | Intent | high |  | pending |
+| C0361 | folio/src/Folio.Payments/PaymentsDbContext.cs:26-27 | NOC0001 | A concurrency token: the retry worker and the webhook both s… | Decision | high | ADR-0008 | done |
 | C0362 | folio/src/Folio.Payments/ProviderWebhookEndpoints.cs:13-15 | NOC0001 | The provider redelivers a webhook until it gets a 2xx, so ev… | Intent | high |  | pending |
-| C0363 | folio/src/Folio.Payments/ProviderWebhookEndpoints.cs:43-45 | NOC0001 | Null when there's no such payment. The retry worker, or anot… | Decision | high |  | pending |
+| C0363 | folio/src/Folio.Payments/ProviderWebhookEndpoints.cs:43-45 | NOC0001 | Null when there's no such payment. The retry worker, or anot… | Decision | high | ADR-0008 | done |
+| C0469 | folio/src/Folio.Payments/ProviderWebhookEndpoints.cs:43 | NOC0001 | Null when there's no such payment. | Intent | high |  | pending |
 
 ## folio/src/Folio.ServiceDefaults
 
@@ -620,7 +631,8 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | C0380 | folio/src/Folio.WebBff/BffAuthentication.cs:57 | NOC0001 | Over plain HTTP the default Secure correlation and nonce coo… | Intent | high |  | pending |
 | C0381 | folio/src/Folio.WebBff/BffAuthentication.cs:79 | NOC0001 | An open redirect would let any site bounce a signed-in user… | Intent | high |  | pending |
 | C0382 | folio/src/Folio.WebBff/FolioServiceClients.cs:17-18 | NOC0001 | Placing an order isn't safe to repeat: a retried POST /order… | Intent | high |  | pending |
-| C0383 | folio/src/Folio.WebBff/FolioServiceClients.cs:24-25 | NOC0001 | Inner services trust the BFF to say who the user is; they ne… | Decision | user |  | pending |
+| C0383 | folio/src/Folio.WebBff/FolioServiceClients.cs:24-25 | NOC0001 | Inner services trust the BFF to say who the user is; they ne… | Decision | user | ADR-0011 | done |
+| C0470 | folio/src/Folio.WebBff/FolioServiceClients.cs:24 | NOC0001 | A request that passes through more than once, as a retry doe… | Intent | high |  | pending |
 | C0384 | folio/src/Folio.WebBff/WebAppHosting.cs:3-5 | NOC0001 | Serves Folio.Web, the Blazor WebAssembly app, from the BFF's… | Intent | high |  | pending |
 
 ## folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers
@@ -629,8 +641,9 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 |---|---|---|---|---|---|---|---|
 | C0385 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/ApiDrivers.cs:12 | NOC0001 | The drivers sign in through the BFF's real code flow, with a… | Intent | high |  | pending |
 | C0386 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/ApiSession.cs:3-4 | NOC0001 | Who the spec's actor drivers act as: the user who last signe… | Intent | high |  | pending |
-| C0387 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:6-7 | NOC0001 | Reads Commerce's order events as a real consumer would: from… | Decision | user |  | pending |
-| C0388 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:25 | NOC0001 | Only the fields this suite reads. | Intent | high |  | pending |
+| C0387 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:6-7 | NOC0001 | Reads Commerce's order events as a real consumer would: from… | Decision | user | ADR-0010 | done |
+| C0471 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:6 | NOC0001 | Reads Commerce's order events as a real consumer would: from… | Intent | high |  | pending |
+| C0388 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:24 | NOC0001 | Only the fields this suite reads. | Intent | high |  | pending |
 | C0389 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/OrderEvents.cs:9 | NOC0001 | The probe reads through the suite's SutKafka, so the suite m… | Intent | high |  | pending |
 | C0390 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/Publisher.cs:12 | NOC0001 | The feed posts straight to the catalogue's webhook, so the S… | Intent | high |  | pending |
 | C0391 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/PublisherFeed.cs:7 | NOC0001 | Pushes to the catalogue's publisher webhook as the publisher… | Intent | high |  | pending |
@@ -681,8 +694,9 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0424 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:7-8 | NOC0001 | Sends Commerce's order events as Commerce would: to the topi… | Decision | user |  | pending |
-| C0425 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:31 | NOC0001 | Everything Fulfilment requires of the event: it reads every… | Intent | high |  | pending |
+| C0424 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:7-8 | NOC0001 | Sends Commerce's order events as Commerce would: to the topi… | Decision | user | ADR-0010 | done |
+| C0472 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:7 | NOC0001 | Sends Commerce's order events as Commerce would: to the topi… | Intent | high |  | pending |
+| C0425 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:30 | NOC0001 | Everything Fulfilment requires of the event: it reads every… | Intent | high |  | pending |
 | C0426 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/OrderEvents.cs:9 | NOC0001 | The feed publishes through the suite's SutKafka, so the suit… | Intent | high |  | pending |
 
 ## folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Dsl

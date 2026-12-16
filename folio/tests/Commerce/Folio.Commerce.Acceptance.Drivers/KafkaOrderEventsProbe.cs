@@ -3,8 +3,7 @@ using Lamina.Drivers.Kafka;
 
 namespace Folio.Commerce.Acceptance.Drivers;
 
-// Reads Commerce's order events as a real consumer would: from the topic, by name, into this suite's own copy of the event,
-// never Folio.Events. A breaking change to the event then fails here as it would fail Fulfilment.
+// Reads Commerce's order events as a real consumer would: from the topic, by name.
 internal sealed class KafkaOrderEventsProbe(SutKafka kafka) : IOrderEventsProbe
 {
     private const string OrdersTopic = "folio.commerce.orders";
