@@ -1,6 +1,5 @@
 namespace Lamina.Drivers.Playwright.Tests;
 
-// Stands in for Chromium behind the launcher seam. Every context it creates is recorded, with its own page and tracing.
 internal sealed class FakeBrowser : IBrowserLauncher
 {
     public FakeBrowser()
@@ -22,7 +21,6 @@ internal sealed class FakeBrowser : IBrowserLauncher
 
     public Exception? LaunchFailure { get; init; }
 
-    // Contexts the test set up beforehand, handed out first, in order.
     public Queue<FakeContext> Prepared { get; } = new();
 
     public Task<IBrowser> LaunchAsync(BrowserTypeLaunchOptions options)
