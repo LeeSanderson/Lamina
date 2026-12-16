@@ -15,7 +15,6 @@ builder.Services.AddHealthChecks().AddCheck(
     () => TimeProvider.System.GetElapsedTime(started) >= healthyAfter ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("Still warming up."));
 builder.AddLaminaRuntime();
 
-// Only the instance the AppHost gives a Kafka reference relays.
 if (builder.Configuration.GetConnectionString(kafka) is { Length: > 0 })
 {
     builder.AddKafkaConsumer<string?, byte[]>(kafka, consumer =>
@@ -24,7 +23,6 @@ if (builder.Configuration.GetConnectionString(kafka) is { Length: > 0 })
         consumer.Config.AutoOffsetReset = AutoOffsetReset.Earliest;
     });
 
-    // Aspire's producer instrumentation writes traceparent and baggage, from Baggage.Current, on every produce.
     builder.AddKafkaProducer<string?, byte[]>(kafka);
     builder.Services.AddHostedService<Relay>();
 }
