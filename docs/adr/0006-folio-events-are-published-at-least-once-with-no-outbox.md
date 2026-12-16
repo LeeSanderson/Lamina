@@ -1,0 +1,5 @@
+# Folio events are published at least once, with no outbox
+
+Folio's services publish `OrderCompleted` and `ShipmentCollected` straight to Kafka and wait for the broker, with no transactional outbox. A publish lost after the state change is repaired by repeating it: Ordering re-publishes `OrderCompleted` on every Confirmed outcome, even for an order already Confirmed, and Fulfilment emits `ShipmentCollected` for every `shipment.collected` webhook the carrier redelivers. Consumers store a record's offset only once their intake has taken it, so a failure retries the same record. Delivery is therefore at least once end to end, and every consumer deduplicates by order ID: Fulfilment's shipment row and Notifications' outbox row are unique on it, so a repeat changes nothing.
+
+An outbox would give exactly-once publishing at the cost of a table, a relay and a second background worker per publishing service. Folio is a demo for Lamina's correlation and probing, and idempotent consumers are cheaper and show at-least-once delivery honestly.

@@ -1,6 +1,6 @@
 namespace Folio.Events;
 
-// Published at least once, so consumers deduplicate by order ID. Total is at the placement price.
+// Total is at the placement price.
 public sealed record OrderCompleted(
     Guid OrderId,
     Guid CustomerId,
