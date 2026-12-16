@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Lamina.Aspire.IntegrationTests;
 
-// Checks Lamina's WireMock admin client against the pinned image, which lags the WireMock.Net NuGet release.
 public sealed class WireMockImageSmokeTests : IDisposable
 {
     private readonly HttpClient _http = new();
