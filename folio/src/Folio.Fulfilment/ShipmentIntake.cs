@@ -5,8 +5,7 @@ using Npgsql;
 
 namespace Folio.Fulfilment;
 
-// Takes a completed order: records its shipment as Queued, with the current test context, then queues the booking. Delivery is at
-// least once, so an order that already has a shipment changes nothing.
+// Takes a completed order: records its shipment as Queued, with the current test context, then queues the booking.
 internal sealed class ShipmentIntake(FulfilmentDbContext db, BookingQueue queue, TimeProvider time)
 {
     internal async Task ReceiveAsync(OrderCompleted order, CancellationToken cancellationToken)

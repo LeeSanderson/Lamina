@@ -9,9 +9,7 @@ internal static class CarrierWebhookEndpoints
     internal static void MapCarrierWebhookEndpoints(this IEndpointRouteBuilder app) =>
         app.MapPost("/webhooks/carrier", ReceiveAsync);
 
-    // The carrier posts {type, shipmentId, reference, occurredAt} as a shipment moves. Only a collection is acted on. The carrier
-    // redelivers until it gets a 2xx, so every collected webhook for a collected shipment emits ShipmentCollected again, and
-    // Notifications drops the duplicates.
+    // The carrier posts {type, shipmentId, reference, occurredAt} as a shipment moves. Only a collection is acted on.
     private static async Task<IResult> ReceiveAsync(
         CarrierWebhook webhook,
         FulfilmentDbContext db,

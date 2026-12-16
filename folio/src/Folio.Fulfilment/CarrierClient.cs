@@ -8,8 +8,6 @@ internal sealed class CarrierClient(HttpClient http)
 {
     private const string IdempotencyKeyHeader = "Idempotency-Key";
 
-    // A lost answer, an unreadable one or a failure to record it all lead to the same booking being sent again. The order
-    // ID is its idempotency key, so the carrier books each order once however often it's sent.
     internal async Task<CarrierReply> BookAsync(Booking booking, CancellationToken cancellationToken)
     {
         try

@@ -7,8 +7,8 @@ using Lamina.Runtime.Kafka;
 
 namespace Folio.Fulfilment;
 
-// Hears Commerce's completed orders (group fulfilment) and hands each to the intake in the test context its record carried. An
-// offset is stored only once the intake has taken the order, so a failure retries the same record and nothing is lost.
+// Hears Commerce's completed orders (group fulfilment) and hands each to the intake in the test context its record
+// carried.
 internal sealed partial class OrderCompletedConsumer(
     IConsumer<string, byte[]> consumer,
     IServiceScopeFactory scopes,
