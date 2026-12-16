@@ -34,7 +34,6 @@ public sealed class SutHttpClients : IDisposable
     {
         RequireRegistered(endpointName);
 
-        // The factory's handler must outlive this client, so the client never disposes the handler chain.
         return Client(endpointName, new SpecBaggageHandler(_scope, user: null, _handlers.CreateHandler(endpointName)), disposeHandler: false);
     }
 
