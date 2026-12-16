@@ -18,7 +18,6 @@ public static class ClientResilience
     public static IHttpClientBuilder WithoutCuttingAttemptsShort(this IHttpClientBuilder client) =>
         client.WithWholeRequestAttempts(retryUnsafeRequests: true);
 
-    // For a client whose unsafe requests mustn't be sent twice at all.
     public static IHttpClientBuilder WithoutRetryingUnsafeRequests(this IHttpClientBuilder client) =>
         client.WithWholeRequestAttempts(retryUnsafeRequests: false);
 
