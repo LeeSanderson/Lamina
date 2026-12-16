@@ -1,6 +1,5 @@
 namespace Folio.Events;
 
-// Total is at the placement price.
 public sealed record OrderCompleted(
     Guid OrderId,
     Guid CustomerId,
