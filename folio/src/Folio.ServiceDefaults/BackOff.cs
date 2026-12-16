@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Folio.ServiceDefaults;
 
-// The back-off of a retry loop that never gives up: First after the first failure, doubling up to Max.
 public sealed record BackOff(TimeSpan First, TimeSpan Max)
 {
     private const double Growth = 2;

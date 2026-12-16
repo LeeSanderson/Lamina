@@ -32,7 +32,6 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Health endpoints in production have security implications: https://aka.ms/aspire/healthchecks
         if (app.Environment.IsDevelopment())
         {
             app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
