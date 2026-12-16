@@ -88,7 +88,6 @@ public sealed class CarrierWebhookTests : IAsyncDisposable
         return await client.PostAsJsonAsync(new Uri("/webhooks/carrier", UriKind.Relative), webhook, TestContext.Current.CancellationToken);
     }
 
-    // A shipment the carrier has an ID for, whatever its status: a Queued one is booked but not yet recorded as Booked.
     private async Task<Guid> AStoredShipmentAsync(ShipmentStatus status)
     {
         var shipment = new Shipment

@@ -3,7 +3,6 @@ using System.Threading.Channels;
 
 namespace Folio.Fulfilment.Tests;
 
-// The carrier's booking API. It answers the nth call with the test's answer for n, and remembers when each call came by the fake clock.
 internal sealed class FakeCarrier(TimeProvider clock, Func<int, HttpResponseMessage> answer) : HttpMessageHandler
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

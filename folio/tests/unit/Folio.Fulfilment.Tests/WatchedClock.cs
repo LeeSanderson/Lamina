@@ -3,7 +3,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Folio.Fulfilment.Tests;
 
-// A fake clock that tells the test each time something starts waiting on it, so the test advances it only once the wait is set.
 internal sealed class WatchedClock() : FakeTimeProvider(new DateTimeOffset(2026, 12, 5, 9, 0, 0, TimeSpan.Zero))
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

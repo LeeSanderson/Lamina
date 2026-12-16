@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Folio.Fulfilment.Tests;
 
-// The database refuses the first n saves that record a carrier's answer on a shipment, as a dropped connection would.
 internal sealed class FailingRecordings(int failures) : SaveChangesInterceptor
 {
     private int _remaining = failures;

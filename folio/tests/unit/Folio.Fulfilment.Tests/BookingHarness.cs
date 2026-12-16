@@ -7,8 +7,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Folio.Fulfilment.Tests;
 
-// Fulfilment's booking in a host of its own: an in-memory database, a watched fake clock, and a fake carrier whose answers
-// come from the test. Orders arrive through the intake, as the OrderCompleted consumer hands them over.
 internal sealed class BookingHarness : IAsyncDisposable
 {
     internal static readonly TimeSpan FirstBackOff = TimeSpan.FromMilliseconds(50);
@@ -48,7 +46,6 @@ internal sealed class BookingHarness : IAsyncDisposable
 
     internal Task StartAsync() => _host.StartAsync(TestContext.Current.CancellationToken);
 
-    // As the OrderCompleted consumer hands over an order: one line per item.
     internal async Task<Guid> OrderCompletedAsync(string customerEmail, int items)
     {
         var orderId = Guid.NewGuid();
@@ -60,7 +57,6 @@ internal sealed class BookingHarness : IAsyncDisposable
         return orderId;
     }
 
-    // A shipment left in the database by an earlier run of Fulfilment.
     internal async Task<Guid> AStoredShipmentAsync(ShipmentStatus status, string testContext)
     {
         var shipment = new Shipment
@@ -87,7 +83,6 @@ internal sealed class BookingHarness : IAsyncDisposable
             .SingleAsync(s => s.OrderId == orderId, TestContext.Current.CancellationToken);
     }
 
-    // The worker records the carrier's answer just after the call returns, on its own thread.
     internal async Task<Shipment> ReadOnceNoLongerQueuedAsync(Guid orderId)
     {
         var waited = Stopwatch.StartNew();
