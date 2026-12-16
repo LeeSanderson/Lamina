@@ -23,16 +23,13 @@ builder.AddDotnetProject("late", service)
     .WithEnvironment("HealthyAfter", builder.Configuration["LateBy"] ?? "00:00:03")
     .WithHttpHealthCheck("/health");
 
-// A resource that's only a connection string, as a SUT's Kafka is to the suite.
 builder.Configuration["ConnectionStrings:ledger"] ??= "Host=ledger;Database=ledger";
 builder.AddConnectionString("ledger");
 
-// Only the Kafka integration tests pay for a broker.
 if (args.Contains(withKafka, StringComparer.Ordinal))
 {
     var kafka = builder.AddIntegrationKafka();
 
-    // The Service relays only when it has a Kafka connection string.
     builder.AddDotnetProject("relay", service)
         .WithReference(kafka)
         .WaitFor(kafka)

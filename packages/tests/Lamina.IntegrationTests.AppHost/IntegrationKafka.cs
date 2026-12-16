@@ -5,12 +5,8 @@ namespace Lamina.IntegrationTests.AppHost;
 
 internal static class IntegrationKafka
 {
-    // The topics the Kafka integration tests use, created before anything that waits for the broker starts.
     private static readonly string[] Topics = ["probe.events", "suite.out", "relay.in", "relay.out"];
 
-    // apache/kafka ignores its built-in KRaft defaults once any KAFKA_ variable is set, and Aspire's AddKafka sets the listeners,
-    // so the node settings go here too (docs/spikes/skeleton.md). Auto-create stays on: Aspire's health check produces to its own
-    // topic. Only a produce creates a topic, never the probe's metadata request, so a missing probed topic stays missing.
     internal static IResourceBuilder<KafkaServerResource> AddIntegrationKafka(this IDistributedApplicationBuilder builder) =>
         builder.AddKafka("kafka")
             .WithImage("apache/kafka", "4.4.0")
