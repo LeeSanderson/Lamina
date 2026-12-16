@@ -5,8 +5,8 @@ using Npgsql;
 
 namespace Folio.Notifications;
 
-// Takes a collected shipment: records its email in the outbox, with the current test context, for the dispatcher to send. Delivery
-// is at least once, so an order that already has the email changes nothing.
+// Takes a collected shipment: records its email in the outbox, with the current test context, for the dispatcher to
+// send.
 internal sealed class OutboxIntake(NotificationsDbContext db, TimeProvider time)
 {
     internal async Task ReceiveAsync(ShipmentCollected collected, CancellationToken cancellationToken)

@@ -6,8 +6,8 @@ using Lamina.Runtime.Kafka;
 
 namespace Folio.Notifications;
 
-// Hears Fulfilment's collected shipments (group notifications) and hands each to the outbox intake in the test context its record
-// carried. An offset is stored only once the intake has taken the event, so a failure retries the same record and nothing is lost.
+// Hears Fulfilment's collected shipments (group notifications) and hands each to the outbox intake in the test context
+// its record carried.
 internal sealed partial class ShipmentCollectedConsumer(
     IConsumer<string, byte[]> consumer,
     IServiceScopeFactory scopes,
