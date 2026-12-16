@@ -9,7 +9,6 @@ public sealed class EmailDsl(EmailGatewayStub stub) : LaminaDsl
 {
     private const string ShipmentCollected = "shipment-collected";
 
-    // The email must carry the spec's test ID, which it only has if Notifications carried the context through its outbox row.
     public Task ConfirmShipmentCollectedSentTo(string customer)
     {
         var email = CustomerEmail.For(Alias(customer));

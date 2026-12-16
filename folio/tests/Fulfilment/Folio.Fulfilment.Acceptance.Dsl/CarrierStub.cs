@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Folio.Fulfilment.Acceptance.Dsl;
 
-// Fulfilment books a shipment with POST /shipments {reference (the order ID), recipient: {email}, items}; spec rules key on the
-// aliased recipient email. By default the carrier books it: 201 {shipmentId, trackingReference}. When the carrier collects the
-// shipment it tells Fulfilment through a webhook.
 [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "Domain verbs, named by Plan.md §8 (IsUnavailableFor).")]
 public sealed class CarrierStub : WireMockStub
 {
@@ -31,8 +28,6 @@ public sealed class CarrierStub : WireMockStub
             e.Status,
             string.Equals(LaminaBaggage.TestId(e.Header(BaggageHeader)), TestId, StringComparison.Ordinal)))];
 
-    // Posts {type: "shipment.collected", shipmentId, reference, occurredAt} to Fulfilment's /webhooks/carrier, for the booking the
-    // carrier accepted for this recipient.
     public async Task CollectsShipment(string recipientEmail)
     {
         var accepted = await Scope.Services.GetRequiredService<Eventually>().Until(

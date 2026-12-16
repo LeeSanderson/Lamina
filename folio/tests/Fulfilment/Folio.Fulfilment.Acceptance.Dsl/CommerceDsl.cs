@@ -3,7 +3,6 @@ using Lamina.Dsl;
 
 namespace Folio.Fulfilment.Acceptance.Dsl;
 
-// The Commerce unit, seen from Fulfilment: an external party that completes orders. Specs name the customer, never the order.
 [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "DSL methods read as domain language in specs.")]
 public sealed class CommerceDsl(IOrderEventsFeed orders) : LaminaDsl
 {

@@ -4,8 +4,6 @@ using Lamina.Stubs.WireMock;
 
 namespace Folio.Fulfilment.Acceptance.Dsl;
 
-// Notifications sends an email with POST /messages {to, template, data}; journal queries key on the aliased recipient email. By
-// default the gateway takes every message: 202.
 [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "Domain verbs, like the other stubs.")]
 public sealed class EmailGatewayStub : WireMockStub
 {

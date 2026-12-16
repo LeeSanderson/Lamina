@@ -14,8 +14,6 @@ public sealed class CarrierDsl(CarrierStub stub) : LaminaDsl
 
     public Task CollectsShipment(string customer) => stub.CollectsShipment(Email(customer));
 
-    // Counts attempts and doesn't time them. Each must carry the spec's test ID, which the booking only has if Fulfilment carried
-    // the context through its queue.
     public Task ConfirmBookingAttempts(string customer, int attempts)
     {
         var email = Email(customer);
