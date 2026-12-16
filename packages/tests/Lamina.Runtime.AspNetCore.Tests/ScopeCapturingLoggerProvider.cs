@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Runtime.AspNetCore.Tests;
 
-// Records each message with the TestId of its log scopes, if any.
 internal sealed class ScopeCapturingLoggerProvider : ILoggerProvider, ISupportExternalScope
 {
     private IExternalScopeProvider? _scopes;

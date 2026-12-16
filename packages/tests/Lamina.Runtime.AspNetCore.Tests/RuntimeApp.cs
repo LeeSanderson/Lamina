@@ -6,7 +6,6 @@ using OpenTelemetry;
 
 namespace Lamina.Runtime.AspNetCore.Tests;
 
-// A service of the system under test, hosted in memory, with the runtime wired as a Folio service wires it.
 internal sealed class RuntimeApp : IAsyncDisposable
 {
     internal const string Secret = "s3cret";
