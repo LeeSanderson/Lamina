@@ -103,8 +103,6 @@ public sealed class BrowserSessions : IFailureEvidence, IAsyncDisposable
         return await context.NewPageAsync().ConfigureAwait(false);
     }
 
-    // Each piece of evidence is collected on its own, so one that fails, such as the screenshot of a crashed page, costs
-    // only itself and a footer line.
     [SuppressMessage("Major Code Smell", "S2221:Exception should not be caught", Justification = "Whatever stops one piece of evidence is reported in the footer instead.")]
     private async Task CollectEachAsync(params (string Name, Func<Task> Collect)[] evidence)
     {

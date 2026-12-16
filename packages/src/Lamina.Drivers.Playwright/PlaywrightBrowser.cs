@@ -3,7 +3,6 @@ using Microsoft.Playwright;
 
 namespace Lamina.Drivers.Playwright;
 
-// The run's one browser, launched the first time a spec opens a context, so a run of only api specs never starts it.
 internal sealed class PlaywrightBrowser : IAsyncDisposable
 {
     private const string HeadlessKey = "Lamina:Playwright:Headless";
