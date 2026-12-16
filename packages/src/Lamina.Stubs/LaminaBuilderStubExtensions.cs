@@ -14,7 +14,6 @@ public static class LaminaBuilderStubExtensions
     public static LaminaBuilder AddStub<TStub>(this LaminaBuilder builder)
         where TStub : LaminaStub
     {
-        // A stub names its endpoint on the instance, so one is built, unattached, just to read it.
         builder.RequireEndpoint(services =>
         {
             using var scope = services.CreateScope();

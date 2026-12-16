@@ -112,7 +112,6 @@ public abstract class LaminaStub : IAsyncDisposable, IFailureEvidence
         var target = new Uri(Context.Sut.Endpoint(endpoint), path);
         using var content = JsonContent.Create(body);
 
-        // HttpClient's diagnostics handler writes the current Activity's baggage as the W3C baggage header.
         using (new Activity("Lamina.Spec").SetBaggage(LaminaBaggage.TestIdKey, TestId).Start())
         {
             using var response = await Http.PostAsync(target, content).ConfigureAwait(false);
