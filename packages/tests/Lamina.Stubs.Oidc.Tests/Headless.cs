@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Lamina.Stubs.Oidc.Tests;
 
-// What a browser does with the issuer's form_post page, done by hand: read the form and post it to the relying party.
 internal static partial class Headless
 {
     internal static async Task<HttpResponseMessage> SignInAsync(HttpClient session)

@@ -12,9 +12,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Stubs.Oidc.Tests;
 
-// The issuer, hosted in-process, and a relying party that signs in through ASP.NET Core's own OpenIdConnect and cookie
-// handlers, as a cookie BFF does. Both listen on loopback, so the code flow crosses origins like the real thing. The run
-// sees them as the SUT endpoints "identity" and "app".
 public sealed class SignInWorld : IAsyncDisposable
 {
     internal const string Secret = "oidc-tests-admin-secret";
@@ -41,9 +38,6 @@ public sealed class SignInWorld : IAsyncDisposable
 
     public Uri RedirectUri => new(App, "signin-oidc");
 
-    // Each host binds port 0 and reads back the port it got, so no other process can take it in between. The relying party
-    // starts first, because the issuer's client needs its redirect URIs; it only reads the issuer's address at its first
-    // sign-in, after both have started.
     public static async Task<SignInWorld> CreateAsync()
     {
         Uri? identity = null;

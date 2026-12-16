@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Lamina.Stubs.Oidc.Tests;
 
-// The issuer's protocol endpoints spoken by hand, to get the requests a real relying party never sends wrong.
 internal sealed class RawProtocol(SignInWorld world) : IDisposable
 {
     internal const string Verifier = "a-code-verifier-that-is-long-enough-for-pkce-0123456789";
