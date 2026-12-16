@@ -4,8 +4,6 @@ using Confluent.Kafka;
 
 namespace Lamina.Drivers.Kafka;
 
-// The run's buffer of every record on the probed topics since run start, by the test ID in its baggage. The background reader
-// feeds it; tests feed it directly.
 internal sealed class KafkaProbe(IReadOnlyCollection<string> topics)
 {
     private const string BaggageHeader = "baggage";

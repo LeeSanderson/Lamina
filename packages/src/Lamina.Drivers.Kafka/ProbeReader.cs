@@ -3,8 +3,6 @@ using Confluent.Kafka;
 
 namespace Lamina.Drivers.Kafka;
 
-// The probe's one consumer: manual Assign from the end offsets taken at run start, a random group.id, auto-commit off and
-// "earliest". Never Offset.End or "latest": both resolve lazily and lose records produced straight after (#54).
 [SuppressMessage("Major Code Smell", "S2221:Exception should not be caught", Justification = "Whatever stops the reader is kept and rethrown from every later ExpectAsync.")]
 internal sealed class ProbeReader : IAsyncDisposable
 {
@@ -99,16 +97,21 @@ internal sealed class ProbeReader : IAsyncDisposable
 
     private void ReadOne()
     {
+        if (ConsumeSkippingBadRecords() is { Message: not null } result)
+        {
+            _probe.Accept(result);
+        }
+    }
+
+    private ConsumeResult<string?, byte[]>? ConsumeSkippingBadRecords()
+    {
         try
         {
-            if (_consumer.Consume(_stopping.Token) is { Message: not null } result)
-            {
-                _probe.Accept(result);
-            }
+            return _consumer.Consume(_stopping.Token);
         }
         catch (ConsumeException error) when (!error.Error.IsFatal)
         {
-            // A record-level error, such as one bad record: the reader carries on with the next.
+            return null;
         }
     }
 }

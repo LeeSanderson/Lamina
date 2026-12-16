@@ -21,7 +21,7 @@ public static class LaminaBuilderKafkaExtensions
     /// </summary>
     public static LaminaBuilder AddKafka(this LaminaBuilder builder, string connectionName, Action<KafkaOptions> configure)
     {
-        builder.AddKafkaProbe(connectionName, configure);
+        builder.AddKafkaProbeWithoutBroker(connectionName, configure);
         builder.Services.AddSingleton(sp => new KafkaConnection(
             connectionName,
             sp.GetRequiredService<KafkaProbe>(),
@@ -30,8 +30,7 @@ public static class LaminaBuilderKafkaExtensions
         return builder;
     }
 
-    // Everything but the broker connection, so tests can feed the probe's buffer without a broker.
-    internal static LaminaBuilder AddKafkaProbe(this LaminaBuilder builder, string connectionName, Action<KafkaOptions> configure)
+    internal static LaminaBuilder AddKafkaProbeWithoutBroker(this LaminaBuilder builder, string connectionName, Action<KafkaOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrEmpty(connectionName);

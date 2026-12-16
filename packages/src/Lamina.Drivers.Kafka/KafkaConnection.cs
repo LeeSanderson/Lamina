@@ -2,7 +2,6 @@ using Confluent.Kafka;
 
 namespace Lamina.Drivers.Kafka;
 
-// The run's one probe reader and one producer, both started by the run-start hook and disposed when the run ends.
 internal sealed class KafkaConnection(string connectionName, KafkaProbe probe, double timeoutMultiplier) : IRunStartHook, IAsyncDisposable
 {
     private static readonly TimeSpan MetadataTimeout = TimeSpan.FromSeconds(10);

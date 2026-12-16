@@ -5,7 +5,6 @@ using Confluent.Kafka;
 
 namespace Lamina.Drivers.Kafka;
 
-// One look at a spec's slice of the probe's buffer: the first record that is a T and matches, and why each one before it didn't.
 [SuppressMessage("Major Code Smell", "S2221:Exception should not be caught", Justification = "Whatever a deserialiser or match throws is why that record didn't match.")]
 internal sealed class ProbeSearch<T>
 {
