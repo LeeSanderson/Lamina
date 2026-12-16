@@ -5,8 +5,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Drivers.Http.Tests;
 
-// A real loopback server, so requests go through the same HttpClient pipeline, propagator included, as against a real SUT.
-// Each endpoint name is served under its own path prefix, so a request shows which endpoint's URI it was sent to.
 internal sealed class FakeSut : ISystemUnderTest, ISutProvider
 {
     private WebApplication? _app;
