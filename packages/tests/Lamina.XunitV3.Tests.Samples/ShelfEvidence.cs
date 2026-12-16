@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Lamina.XunitV3.Tests.Samples;
 
-// Reports what's on the shelf, and whether the spec's services were still alive when it was asked.
 public sealed class ShelfEvidence(SpecScope scope) : IFailureEvidence
 {
     public Task CollectAsync(IEvidenceSink sink)
