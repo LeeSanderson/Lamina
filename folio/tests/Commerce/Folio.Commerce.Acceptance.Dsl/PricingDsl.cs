@@ -4,8 +4,6 @@ using Shouldly;
 
 namespace Folio.Commerce.Acceptance.Dsl;
 
-// Setting the catalogue's prices by hand, as the spec's actor on the spec's channel. Split from the pinned CatalogueDsl,
-// because who may override a price is the behaviour under test.
 [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "DSL methods read as domain language in specs.")]
 public sealed class PricingDsl(IPricingDriver driver, IdentityStub identity) : LaminaDsl
 {

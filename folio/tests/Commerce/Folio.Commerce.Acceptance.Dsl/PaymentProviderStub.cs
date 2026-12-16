@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Folio.Commerce.Acceptance.Dsl;
 
-// Payments creates a payment with POST /payments {amount (pence), currency, cardToken, reference}; spec rules key on
-// the aliased card token. The provider confirms one by posting {type: "payment.succeeded", id, reference} to
-// Payments' /webhooks/payment-provider.
 [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "Domain verbs, named by the issue and Plan.md §6.5 (WillDecline).")]
 public sealed class PaymentProviderStub : WireMockStub
 {
@@ -25,7 +22,6 @@ public sealed class PaymentProviderStub : WireMockStub
     public Task WillDecline(string card) =>
         When(Create(card)).Respond(PaymentRequired, new { error = "card_declined" });
 
-    // Payments gets a 201 with an empty body, so it can't tell whether the customer was charged.
     public Task LosesAnswer(string card, int times) =>
         When(Create(card)).WillAnswerEmpty(Created, times);
 

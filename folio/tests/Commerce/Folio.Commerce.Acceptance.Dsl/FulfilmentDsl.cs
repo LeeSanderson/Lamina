@@ -4,7 +4,6 @@ using Shouldly;
 
 namespace Folio.Commerce.Acceptance.Dsl;
 
-// The Fulfilment unit, seen from Commerce: an external party that hears about completed orders.
 [SuppressMessage("Minor Code Smell", "S4261:Methods should be named according to their synchronicities", Justification = "DSL methods read as domain language in specs.")]
 public sealed class FulfilmentDsl(IOrderEventsProbe orders) : LaminaDsl
 {
