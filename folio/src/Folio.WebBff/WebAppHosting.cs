@@ -1,8 +1,5 @@
 namespace Folio.WebBff;
 
-// Serves Folio.Web, the Blazor WebAssembly app, from the BFF's own origin: its published files, which the build copies
-// under web/ (Folio.WebBff.csproj). Every route the app owns falls back to its index.html; /api/*, /login and /logout stay
-// the BFF's.
 internal static class WebAppHosting
 {
     private const string ApiRoutes = "api/{**rest}";

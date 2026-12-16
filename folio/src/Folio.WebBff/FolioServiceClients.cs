@@ -14,14 +14,11 @@ internal static class FolioServiceClients
         builder.Services.AddHttpClient<CatalogueClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Catalogue"))
             .AddHttpMessageHandler<UserForwardingHandler>();
 
-        // Placing an order isn't safe to repeat: a retried POST /orders places a second order, and an attempt cut short
-        // leaves an order the customer never hears about.
         builder.Services.AddHttpClient<OrderingClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Ordering"))
             .AddHttpMessageHandler<UserForwardingHandler>()
             .WithoutRetryingUnsafeRequests();
     }
 
-    // A request that passes through more than once, as a retry does, still names the user once.
     private sealed class UserForwardingHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

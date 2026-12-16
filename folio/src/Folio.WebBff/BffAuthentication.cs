@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 namespace Folio.WebBff;
 
-// A cookie BFF: a confidential OIDC client using code + PKCE, keeping the tokens in its encrypted session cookie.
 internal static class BffAuthentication
 {
     internal const string StaffPolicy = "staff";
@@ -54,7 +53,6 @@ internal static class BffAuthentication
                 options.TokenValidationParameters.RoleClaimType = RoleClaim;
                 if (!requireHttpsMetadata)
                 {
-                    // Over plain HTTP the default Secure correlation and nonce cookies would never come back.
                     options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                     options.CorrelationCookie.SameSite = SameSiteMode.Lax;
                     options.NonceCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
@@ -76,7 +74,6 @@ internal static class BffAuthentication
             [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
     }
 
-    // An open redirect would let any site bounce a signed-in user anywhere.
     private static string LocalOnly(string? path) => path is not null && IsLocalPath(path) ? path : "/";
 
     private static bool IsLocalPath(string path) =>
