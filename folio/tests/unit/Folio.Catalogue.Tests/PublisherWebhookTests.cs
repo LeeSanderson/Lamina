@@ -91,7 +91,6 @@ public sealed class PublisherWebhookTests : IAsyncDisposable
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    // Only the webhook's own log lines: the framework's categories are left out.
     private sealed class RecordingLogs : ILoggerProvider
     {
         private readonly ConcurrentQueue<string> _messages = new();
