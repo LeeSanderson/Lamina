@@ -6,9 +6,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Stubs.Tests;
 
-// A real loopback server standing in for the system under test, so webhooks go through the same HttpClient pipeline,
-// baggage propagator included, as against a real SUT. Each endpoint name is served under its own path prefix. It records
-// every POST, and answers 422 to any path ending in /refuse.
 internal sealed class ReceivingSut : ISystemUnderTest, ISutProvider
 {
     private WebApplication? _app;

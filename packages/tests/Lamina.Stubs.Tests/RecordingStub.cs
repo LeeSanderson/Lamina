@@ -1,6 +1,5 @@
 namespace Lamina.Stubs.Tests;
 
-// A stand-in backend: it records what LaminaStub asks of it instead of talking to a real stub server.
 internal sealed class RecordingStub(List<string> events) : LaminaStub
 {
     public Uri WhereItLives => Endpoint;

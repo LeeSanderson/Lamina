@@ -6,7 +6,6 @@ internal sealed class StubSuite(IReadOnlyCollection<string> endpoints) : LaminaS
 
     public static Task<(StubSuite Suite, LaminaRun Run)> StartAsync() => StartAsync(endpoints: []);
 
-    // The fake SUT lists these endpoint names, so the run checks the suite's needed endpoints against them.
     public static async Task<(StubSuite Suite, LaminaRun Run)> StartAsync(IReadOnlyCollection<string> endpoints)
     {
         var suite = new StubSuite(endpoints);
