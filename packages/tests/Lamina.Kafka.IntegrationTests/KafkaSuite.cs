@@ -3,7 +3,6 @@ using Lamina.Sut.Aspire;
 
 namespace Lamina.Kafka.IntegrationTests;
 
-// The shared integration AppHost with its broker and relay.
 internal sealed class KafkaSuite(params string[] probed) : LaminaSuite
 {
     protected override string SettingsDirectory => AppContext.BaseDirectory;
