@@ -8,10 +8,6 @@ public sealed class ConsoleTests
     private static readonly TimeSpan HoldStandardError = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan LaunchLimit = TimeSpan.FromSeconds(60);
 
-    // Starting Playwright sets Console.OutputEncoding wherever Console.WindowHeight doesn't throw, as on Linux without a
-    // terminal. Unguarded, that setter deadlocks against a thread that is writing to standard error, such as the console
-    // logger's: a whole Aspire suite run hung on it. This holds standard error's writer lock across the launch, as a writer
-    // mid-line does, then writes.
     [Fact]
     [SuppressMessage("Reliability", "CA2002:Do not lock on objects with weak identity", Justification = "Console.Error's synchronized writer locks on itself; holding that lock is the condition under test.")]
     public async Task TheBrowserLaunchesWhileAnotherThreadIsWritingToStandardError()

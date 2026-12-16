@@ -7,8 +7,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Playwright.IntegrationTests;
 
-// A test page on in-process Kestrel that records every request's correlation. Its page fetches /echo and opens a WebSocket
-// on /ws, then shows "done". Endpoint "web" is 127.0.0.1 and "other" is localhost on the same port: a different origin.
 internal sealed class TestPageSut : ISystemUnderTest, ISutProvider
 {
     private const string Page = """

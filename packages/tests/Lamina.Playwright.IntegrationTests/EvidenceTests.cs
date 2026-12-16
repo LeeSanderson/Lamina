@@ -23,8 +23,6 @@ public sealed class EvidenceTests
         scope.Summary.ShouldEndWith(" · page: /orders/7");
     }
 
-    // Playwright records each context's trace in a playwright-artifacts-* temp folder made per browser launch, and deletes the
-    // folder when the browser closes. Only a failing spec's evidence collection saves a trace out of it.
     [Fact]
     public async Task APassingSpecKeepsNoTrace()
     {
