@@ -60,10 +60,7 @@ public sealed class RuleTests
         var stub = scope.Services.GetRequiredService<PaymentProviderStub>();
 
         await stub.WillDecline(stub.Card("visa"));
-        await using (await server.StartRunAsync())
-        {
-            // A second run re-posts the default after the spec's rule, so only priority can decide.
-        }
+        await server.StartAndEndARunAsync();
 
         (await server.CreatePaymentAsync(stub.Card("visa"))).ShouldBe(HttpStatusCode.PaymentRequired);
         (await server.CreatePaymentAsync(stub.Card("amex"))).ShouldBe(HttpStatusCode.Created);

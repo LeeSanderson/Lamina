@@ -20,10 +20,7 @@ public sealed class RunDefaultsTests
     {
         await using var server = new ProviderServer();
 
-        await using (await server.StartRunAsync())
-        {
-            // First run against a long-running SUT.
-        }
+        await server.StartAndEndARunAsync();
 
         await using var second = await server.StartRunAsync();
 

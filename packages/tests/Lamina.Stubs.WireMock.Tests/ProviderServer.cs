@@ -5,12 +5,8 @@ using WireMock.Settings;
 
 namespace Lamina.Stubs.WireMock.Tests;
 
-// An in-process WireMock.Net server, and the test's own view of it: what the SUT would send, and what mappings exist.
 public sealed class ProviderServer : IAsyncDisposable
 {
-    // Bound to loopback only. WireMock's default listens on every interface (http://*:port),
-    // which makes the Windows firewall prompt for each new test executable path. Port 0 lets Kestrel pick a free port
-    // as it binds; a port probed beforehand can be taken by a parallel test before WireMock binds it.
     private readonly WireMockServer _server = WireMockServer.Start(new WireMockServerSettings
     {
         Urls = ["http://127.0.0.1:0"],
@@ -27,6 +23,8 @@ public sealed class ProviderServer : IAsyncDisposable
 
     public Task<LaminaRun> StartRunAsync() =>
         new WireMockSuite(Url).StartAsync(TestContext.Current.CancellationToken);
+
+    public async Task StartAndEndARunAsync() => await (await StartRunAsync()).DisposeAsync();
 
     public IReadOnlyList<string> ScenarioNames => [.. _server.Scenarios.Select(s => s.Name)];
 
@@ -51,7 +49,6 @@ public sealed class ProviderServer : IAsyncDisposable
         return response.StatusCode;
     }
 
-    // Sends any request, as the SUT would, optionally carrying a W3C baggage header. WireMock journals it whether or not a rule matches.
     public async Task SendAsync(HttpMethod method, string pathAndQuery, object? body, string? baggage)
     {
         using var request = new HttpRequestMessage(method, new Uri(Url, pathAndQuery));

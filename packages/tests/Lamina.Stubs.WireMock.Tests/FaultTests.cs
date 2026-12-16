@@ -30,7 +30,6 @@ public sealed class FaultTests
         var stub = scope.Services.GetRequiredService<PaymentProviderStub>();
         var card = stub.Card("visa");
 
-        // The spec's rule goes in after the fault, so only priority can put the fault first.
         await stub.WillFail(card, 503, times: 1);
         await stub.WillDecline(card);
 
@@ -80,7 +79,6 @@ public sealed class FaultTests
     [Fact]
     public async Task WillTimeOutHoldsTheAnswerPastTheCallersTimeoutAndTheJournalDoesNotSeeTheRequestMeanwhile()
     {
-        // Stopping the server waits for the held request, so it stops in the background instead of holding up the run.
         var server = new ProviderServer();
         try
         {

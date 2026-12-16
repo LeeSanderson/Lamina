@@ -1,6 +1,5 @@
 namespace Lamina.Stubs.WireMock.Tests;
 
-// Keeps what failure evidence sources report, as the test framework adapter's sink would attach it.
 internal sealed class RecordingSink : IEvidenceSink
 {
     public Dictionary<string, (byte[] Bytes, string ContentType)> Files { get; } = new(StringComparer.Ordinal);

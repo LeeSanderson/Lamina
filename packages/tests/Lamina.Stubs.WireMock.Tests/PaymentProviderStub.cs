@@ -1,6 +1,5 @@
 namespace Lamina.Stubs.WireMock.Tests;
 
-// A team stub as Folio would write it: domain verbs over WireMockStub's protected building blocks.
 public sealed class PaymentProviderStub : WireMockStub
 {
     public static readonly Guid AcceptAnyCardId = new("5e0c1b4a-0000-4000-8000-00000000a001");
@@ -48,7 +47,6 @@ public sealed class PaymentProviderStub : WireMockStub
 
     public Task<IReadOnlyList<JournalEntry>> CreatesForPayer(string email) => Journal(CreateFor(email));
 
-    // As Folio's ConfirmsPayment starts: wait for the provider to have taken a create before acting on it.
     public async Task<JournalEntry> AcceptedCreate(string card, TimeSpan within) =>
         (await Scope.Services.GetRequiredService<Eventually>().Until(
             () => Creates(card),
