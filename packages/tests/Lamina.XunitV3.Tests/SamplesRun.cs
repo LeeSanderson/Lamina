@@ -5,7 +5,6 @@ using Xunit.SimpleRunner;
 
 namespace Lamina.XunitV3.Tests;
 
-// Runs Lamina.XunitV3.Tests.Samples once, out of process, and keeps every test's result.
 public class SamplesRun : IAsyncLifetime
 {
     private readonly ConcurrentBag<SampleResult> _results = [];
@@ -51,10 +50,20 @@ public class SamplesRun : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    // A subclass can copy the assembly elsewhere first, for example to add settings.
     protected virtual string PrepareAssembly() => SamplesAssembly;
 
-    // Copies the samples into folder with settingsJson as their appsettings.local.json, and returns the copy's assembly.
+    protected static void DeleteCopy(string folder)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (IOException error)
+        {
+            TestContext.Current.SendDiagnosticMessage($"Left {folder} for the OS to clean: {error.Message}");
+        }
+    }
+
     protected static string CopySamples(string folder, string settingsJson)
     {
         var source = Path.GetDirectoryName(SamplesAssembly)!;
