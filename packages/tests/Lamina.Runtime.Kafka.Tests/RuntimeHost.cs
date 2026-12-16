@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Runtime.Kafka.Tests;
 
-// A running host with the runtime enabled, as in a SUT's acceptance build: the restore does nothing without one.
 internal sealed class RuntimeHost : IAsyncDisposable
 {
     private readonly IHost _host;
@@ -42,6 +41,5 @@ internal sealed class RuntimeHost : IAsyncDisposable
     }
 }
 
-// The runtime's state is per process, as it is in a SUT, so these tests share one collection and never run in parallel.
 [CollectionDefinition]
 public sealed class RuntimeStateCollection;
