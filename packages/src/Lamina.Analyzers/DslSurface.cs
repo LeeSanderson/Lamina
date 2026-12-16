@@ -11,8 +11,6 @@ internal sealed class DslSurface
 {
     private readonly INamedTypeSymbol _dslBase;
 
-    // The analyzer can't see the suite's registrations, so a capability is any constructor-parameter type of a
-    // LaminaDsl subclass that isn't itself a DSL.
     private readonly ImmutableHashSet<ITypeSymbol> _capabilities;
 
     private DslSurface(INamedTypeSymbol dslBase, ImmutableHashSet<ITypeSymbol> capabilities)
@@ -28,15 +26,18 @@ internal sealed class DslSurface
             return null;
         }
 
-        var capabilities = TypesIn(compilation.Assembly.GlobalNamespace, cancellationToken)
+        return new DslSurface(dslBase, NonDslConstructorDependenciesOfDsls(compilation, dslBase, cancellationToken));
+    }
+
+    private static ImmutableHashSet<ITypeSymbol> NonDslConstructorDependenciesOfDsls(
+        Compilation compilation, INamedTypeSymbol dslBase, CancellationToken cancellationToken) =>
+        TypesIn(compilation.Assembly.GlobalNamespace, cancellationToken)
             .Where(type => Types.DerivesFrom(type, dslBase))
             .SelectMany(dsl => dsl.Constructors)
             .SelectMany(constructor => constructor.Parameters)
             .Select(parameter => parameter.Type)
             .Where(type => type is not INamedTypeSymbol named || !Types.DerivesFrom(named, dslBase))
             .ToImmutableHashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
-        return new DslSurface(dslBase, capabilities);
-    }
 
     internal bool IsChecked(ISymbol member) =>
         IsDeclaredHere(member)

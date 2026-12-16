@@ -5,8 +5,6 @@ namespace Lamina.Analyzers;
 
 internal static class InfrastructureNamespaces
 {
-    // Matched by whole segments: System.Net.Http.Headers matches System.Net.Http, but System.Net and
-    // Lamina.Stubs.WireMock match nothing.
     private static readonly string[] DriverOnly =
     [
         "Microsoft.Playwright",
@@ -27,7 +25,9 @@ internal static class InfrastructureNamespaces
         }
 
         var name = ns.ToDisplayString();
-        return Array.Find(DriverOnly, listed =>
-            name.Equals(listed, StringComparison.Ordinal) || name.StartsWith(listed + ".", StringComparison.Ordinal));
+        return Array.Find(DriverOnly, listed => IsSameOrNestedByWholeSegments(name, listed));
     }
+
+    private static bool IsSameOrNestedByWholeSegments(string name, string listed) =>
+        name.Equals(listed, StringComparison.Ordinal) || name.StartsWith(listed + ".", StringComparison.Ordinal);
 }

@@ -67,8 +67,6 @@ public sealed class InfrastructureAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
 
-    // A LaminaSuite subclass is the composition root that wires drivers, so it may name them. In Dsl projects LAM003
-    // already reports the public signatures, so LAM001 skips them to report each location once.
     private sealed class Exemptions(Layer layer, Compilation compilation, CancellationToken cancellationToken)
     {
         private readonly INamedTypeSymbol? _suite =
