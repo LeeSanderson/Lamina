@@ -53,7 +53,6 @@ public static class LaminaKafkaHeaders
         return headers;
     }
 
-    // The message's trace is its own: with no traceparent it starts a root, never a child of whatever the consumer loop runs in.
     private static Activity? StartActivity(Headers headers)
     {
         var parent = ActivityContext.TryParse(LastValue(headers, TraceParentHeader), LastValue(headers, TraceStateHeader), out var remote)
