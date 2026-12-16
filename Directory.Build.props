@@ -14,8 +14,4 @@
     <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
     <Verify_SponsorshipExemptionUntil>2027-11</Verify_SponsorshipExemptionUntil>
   </PropertyGroup>
-  <PropertyGroup Label="comment-audit">
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);NOC0001;NOC0002;NOC0003;NOC0004</WarningsNotAsErrors>
-    <ErrorLog>$(MSBuildProjectDirectory)/obj/comment-audit-$(TargetFramework).sarif,version=2.1</ErrorLog>
-  </PropertyGroup>
 </Project>
