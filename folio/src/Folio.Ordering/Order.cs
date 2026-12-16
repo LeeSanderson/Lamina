@@ -8,7 +8,6 @@ public sealed class Order
 
     public Guid CustomerId { get; init; }
 
-    // Kept for the events an order emits later (OrderCompleted carries customerEmail).
     public string? CustomerEmail { get; init; }
 
     public Guid BookId { get; init; }

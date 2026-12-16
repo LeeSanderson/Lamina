@@ -66,7 +66,6 @@ internal sealed class OrderBook(
     {
         var settled = order.Status == OrderStatus.Pending ? await SettleAsync(order, outcome, cancellationToken) : order;
 
-        // A rejected order emits nothing.
         if (settled.Status == OrderStatus.Confirmed && outcome == PaymentOutcome.Confirmed)
         {
             await events.PublishCompletedAsync(settled, cancellationToken);
@@ -85,8 +84,6 @@ internal sealed class OrderBook(
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown payment outcome."),
         };
 
-        // Catalogue first: its release and commit are idempotent, so if the status update below never
-        // happens, the next outcome for this order settles the stock again harmlessly.
         if (status == OrderStatus.Confirmed)
         {
             await catalogue.CommitAsync(order.Id, cancellationToken);
