@@ -90,7 +90,6 @@ internal sealed class AspireSut : ISystemUnderTest
         await _builder.DisposeAsync().ConfigureAwait(false);
     }
 
-    // Aspire adds hidden helper resources, such as a project's "<name>-rebuilder", that never start.
     private static bool IsHidden(DistributedApplication app, IResource resource) =>
         app.ResourceNotifications.TryGetCurrentState(resource.Name, out var current) && current.Snapshot.IsHidden;
 
@@ -131,7 +130,6 @@ internal sealed class AspireSut : ISystemUnderTest
         }
     }
 
-    // Logs are keyed by the running instance's ID, such as "late-abcdefgh", not by the resource name.
     private async Task<IEnumerable<string>> LastLogLinesAsync(string resourceId)
     {
         var lines = new List<string>();

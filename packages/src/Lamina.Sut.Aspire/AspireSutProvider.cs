@@ -33,7 +33,6 @@ internal sealed class AspireSutProvider<TAppHost>(string[] args, TimeSpan readyT
         }
     }
 
-    // Resolved once, after start, when every endpoint has its port; a connection string can't change during the run.
     private static async Task<IReadOnlyDictionary<string, string>> ResolveConnectionStringsAsync(IDistributedApplicationTestingBuilder builder, CancellationToken ct)
     {
         var connectionStrings = new Dictionary<string, string>(StringComparer.Ordinal);
