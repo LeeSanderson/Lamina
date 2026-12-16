@@ -73,7 +73,6 @@ public abstract class OidcStub : LaminaStub
         await SendAsync(request, "remove this spec's sign-ins").ConfigureAwait(false);
     }
 
-    // Read on first use and kept: the sign-ins are removed while the spec's services are being disposed.
     private HttpRequestMessage Admin(HttpMethod method, string path)
     {
         _secret ??= Scope.Services.GetRequiredService<IConfiguration>()[LaminaRuntimeContract.SecretSetting];
