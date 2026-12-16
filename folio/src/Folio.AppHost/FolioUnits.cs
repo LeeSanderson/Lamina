@@ -2,8 +2,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Folio.AppHost;
 
-// The deployable units the AppHost starts, from the Units setting next to Profile: '--Units commerce,edge'. With no Units, every
-// unit starts. A unit brings what it needs: Edge's Web BFF calls Commerce's services, so Edge starts Commerce too.
 internal sealed class FolioUnits
 {
     internal const string Commerce = "commerce";
@@ -17,7 +15,6 @@ internal sealed class FolioUnits
 
     private FolioUnits(IEnumerable<string> units) => _units = new HashSet<string>(units, StringComparer.OrdinalIgnoreCase);
 
-    // Commerce publishes OrderCompleted, Fulfilment consumes it and publishes ShipmentCollected, and Notifications consumes that.
     internal bool NeedKafka => Has(Commerce) || Has(Fulfilment) || Has(Notifications);
 
     internal static FolioUnits From(IConfiguration configuration)

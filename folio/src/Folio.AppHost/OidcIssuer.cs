@@ -3,8 +3,6 @@ using Aspire.Hosting.Dotnet;
 
 namespace Folio.AppHost;
 
-// The acceptance profile's identity provider: Lamina's OIDC issuer, run from source. The Web BFF is its only client. The
-// client secret is made fresh for each run, since only the AppHost needs to know it.
 internal static class OidcIssuer
 {
     private const string IssuerProject = "../../../packages/src/Lamina.Stubs.Oidc.Issuer";
@@ -30,7 +28,6 @@ internal static class OidcIssuer
             .WithEnvironment("Issuer__Clients__0__RedirectUris__0", ReferenceExpression.Create($"{webBffEndpoint}/signin-oidc"))
             .WithEnvironment("Issuer__Clients__0__PostLogoutRedirectUris__0", ReferenceExpression.Create($"{webBffEndpoint}/signout-callback-oidc"));
 
-        // The issuer serves plain HTTP, which only the acceptance profile allows: the BFF refuses this setting in Production.
         return webBff
             .WithEnvironment("Authentication__Authority", issuer.GetEndpoint("http"))
             .WithEnvironment("Authentication__ClientId", WebBffClientId)

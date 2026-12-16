@@ -5,14 +5,10 @@ namespace Folio.AppHost;
 
 internal static class FolioKafka
 {
-    // Pinned so the suites' committed Deployed settings can name it (Plan.md §7.1).
     private const int HostPort = 9092;
 
     private static readonly string[] Topics = ["folio.commerce.orders", "folio.fulfilment.shipments"];
 
-    // apache/kafka ignores its built-in KRaft defaults once any KAFKA_ variable is set, and Aspire's AddKafka sets the listeners,
-    // so the node settings go here too (docs/spikes/skeleton.md). Auto-create stays on for Aspire's health check, but only a
-    // produce creates a topic, so services rely on the explicit creation below.
     internal static IResourceBuilder<KafkaServerResource> AddFolioKafka(this IDistributedApplicationBuilder builder, string name) =>
         builder.AddKafka(name, HostPort)
             .WithImage("apache/kafka", "4.4.0")
@@ -29,18 +25,19 @@ internal static class FolioKafka
             .WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
             .OnResourceReady(CreateTopicsAsync);
 
-    // Aspire runs this before a resource that waits for the broker starts, so every service finds its topics.
     private static async Task CreateTopicsAsync(KafkaServerResource kafka, ResourceReadyEvent ready, CancellationToken ct)
     {
         var bootstrapServers = await kafka.ConnectionStringExpression.GetValueAsync(ct);
         using var admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = bootstrapServers }).Build();
-        try
+        var creating = admin.CreateTopicsAsync(Topics.Select(topic => new TopicSpecification { Name = topic, NumPartitions = 1, ReplicationFactor = 1 }));
+        await Task.WhenAny(creating);
+        if (!BrokerAlreadyHadThem(creating))
         {
-            await admin.CreateTopicsAsync(Topics.Select(topic => new TopicSpecification { Name = topic, NumPartitions = 1, ReplicationFactor = 1 }));
-        }
-        catch (CreateTopicsException exception) when (exception.Results.TrueForAll(result => result.Error.Code is ErrorCode.NoError or ErrorCode.TopicAlreadyExists))
-        {
-            // A persistent broker, or a restart of the resource, already has them.
+            await creating;
         }
     }
+
+    private static bool BrokerAlreadyHadThem(Task creating) =>
+        creating.Exception?.InnerException is CreateTopicsException exception
+        && exception.Results.TrueForAll(result => result.Error.Code is ErrorCode.NoError or ErrorCode.TopicAlreadyExists);
 }
