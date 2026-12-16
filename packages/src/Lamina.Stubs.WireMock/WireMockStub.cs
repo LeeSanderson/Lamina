@@ -11,7 +11,6 @@ namespace Lamina.Stubs.WireMock;
 /// </summary>
 public abstract class WireMockStub : LaminaStub
 {
-    // In WireMock a lower number wins: a spec's rules beat the run's defaults.
     private const int FaultPriority = 1;
     private const int RulePriority = 5;
     private const int DefaultPriority = 1000;
@@ -144,8 +143,6 @@ public abstract class WireMockStub : LaminaStub
                 _scenarios.Add(scenario);
             }
 
-            // A scenario starts with no state, which is what a mapping with no WhenStateIs matches. After
-            // TimesInSameState matches it moves on to SetStateTo, and the mapping stops matching.
             mapping["Scenario"] = scenario;
             mapping["SetStateTo"] = Spent;
             mapping["TimesInSameState"] = count;
