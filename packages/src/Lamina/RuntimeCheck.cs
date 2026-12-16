@@ -6,11 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Lamina;
 
-// The opt-in run-start probe that proves the test context reaches each named SUT service (LaminaBuilder.ExpectRuntime): a
-// baggage header probe and a lamina-test cookie probe to each service's echo endpoint, retried until they answer.
 internal sealed class RuntimeCheck
 {
-    // Tests swap the network for fake services by registering a handler under this key.
     internal const string HttpHandlerKey = "Lamina.RuntimeCheck";
 
     private const string EchoPath = "_lamina/echo";
@@ -116,7 +113,6 @@ internal sealed class RuntimeCheck
         Cookie,
     }
 
-    // Status is null when the service never answered; Problem says what was wrong with an answer that wasn't an echo.
     private sealed record ProbeOutcome(Route Route, string Sent, HttpStatusCode? Status, string? Echoed, string? Problem)
     {
         internal const string StillWaiting = "the request was still waiting when the time ran out.";
@@ -160,11 +156,9 @@ internal sealed class RuntimeCheck
             return outcome;
         }
 
-        // An attempt the deadline cut short says less than the failure before it, such as a refused connection.
         private static ProbeOutcome Latest(ProbeOutcome previous, ProbeOutcome next) =>
             next.CutShort && previous.Status is null && !previous.CutShort ? previous : next;
 
-        // A service that isn't listening yet, or is failing on its way up, is asked again; any other answer settles it.
         private static bool IsAnswer(ProbeOutcome outcome) => outcome.Status is { } status && status < HttpStatusCode.InternalServerError;
 
         private async Task<ProbeOutcome> ProbeAsync(Uri echo, Route route, TimeSpan left, CancellationToken ct)

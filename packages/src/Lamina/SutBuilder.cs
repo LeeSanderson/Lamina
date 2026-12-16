@@ -59,7 +59,6 @@ public sealed class SutBuilder
         return (chosen.Key, chosen.Value(services));
     }
 
-    // Aspire starts the system per run, so it's the default whenever a suite registers it; otherwise the first registered provider is.
     private KeyValuePair<string, Func<IServiceProvider, ISutProvider>> DefaultProvider()
     {
         var aspire = _providers.Find(p => IsNamed(p, AspireProvider));

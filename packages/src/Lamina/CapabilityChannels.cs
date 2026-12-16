@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Lamina;
 
-// Each capability's driver channels, and the consumers pinned to the default channel, checked once every driver is registered.
 internal sealed class CapabilityChannels
 {
     private readonly Dictionary<Type, List<string>> _channels = [];

@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Lamina;
 
-// The services every run provides on top of the suite's own: configuration, the SUT, channels, the spec scope and Eventually.
 internal static class RunServices
 {
     internal static void Add(IServiceCollection services, IConfiguration configuration, SutAccessor accessor, ChannelSet channels, IEnumerable<Type> capabilities)

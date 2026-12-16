@@ -109,7 +109,6 @@ public sealed class SpecScope : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        // The DI scope tracks this object too, so disposing the DI scope calls back in here.
         if (Interlocked.Exchange(ref _disposed, 1) == 0)
         {
             await _services.DisposeAsync().ConfigureAwait(false);

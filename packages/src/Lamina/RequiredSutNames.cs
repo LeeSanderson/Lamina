@@ -1,15 +1,11 @@
 namespace Lamina;
 
-// The SUT endpoints or connection strings a suite uses, checked once the SUT has started so a missing one fails the run,
-// not every spec.
 internal sealed class RequiredSutNames(string what, Func<ISystemUnderTest, IReadOnlyCollection<string>> known, bool skipWhenNoneListed)
 {
     private readonly List<Func<IServiceProvider, string>> _names = [];
 
-    // A provider that lists no endpoint names can't be checked; a missing endpoint then fails on first use.
     internal static RequiredSutNames Endpoints() => new("endpoints", system => system.EndpointNames, skipWhenNoneListed: true);
 
-    // Every provider lists its connection strings, so a SUT that lists none has none.
     internal static RequiredSutNames ConnectionStrings() => new("connection strings", system => system.ConnectionStringNames, skipWhenNoneListed: false);
 
     internal void Add(string name)
