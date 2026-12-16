@@ -6,8 +6,6 @@ using Folio.Events;
 
 namespace Folio.Fulfilment;
 
-// Aspire's producer adds traceparent and the current baggage, so the event carries the test context of the carrier's
-// webhook.
 internal sealed class ShipmentEventPublisher(IProducer<string, byte[]> producer)
 {
     internal async Task PublishCollectedAsync(Shipment shipment, DateTimeOffset occurredAt, CancellationToken cancellationToken)

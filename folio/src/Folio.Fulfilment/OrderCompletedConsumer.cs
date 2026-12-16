@@ -7,8 +7,6 @@ using Lamina.Runtime.Kafka;
 
 namespace Folio.Fulfilment;
 
-// Hears Commerce's completed orders (group fulfilment) and hands each to the intake in the test context its record
-// carried.
 internal sealed partial class OrderCompletedConsumer(
     IConsumer<string, byte[]> consumer,
     IServiceScopeFactory scopes,
@@ -20,7 +18,6 @@ internal sealed partial class OrderCompletedConsumer(
 
     private const string OrderCompletedType = nameof(OrderCompleted);
 
-    // Consume blocks its thread, so the loop gets one of its own.
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         Task.Factory.StartNew(() => ConsumeAsync(stoppingToken), stoppingToken, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
 

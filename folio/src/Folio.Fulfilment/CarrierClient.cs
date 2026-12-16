@@ -3,7 +3,6 @@ using Folio.ServiceDefaults;
 
 namespace Folio.Fulfilment;
 
-// Bookings carry no delivery address: OrderCompleted has none.
 internal sealed class CarrierClient(HttpClient http)
 {
     private const string IdempotencyKeyHeader = "Idempotency-Key";

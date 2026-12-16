@@ -3,7 +3,6 @@ using Lamina.Runtime;
 
 namespace Folio.Fulfilment;
 
-// Bookings waiting for the worker. Each carries the test context it was queued in, since the worker runs in its own.
 internal sealed class BookingQueue
 {
     private readonly Channel<QueuedBooking> _bookings = Channel.CreateUnbounded<QueuedBooking>(new UnboundedChannelOptions { SingleReader = true });

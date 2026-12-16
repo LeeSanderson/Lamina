@@ -5,8 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Fulfilment;
 
-// While the carrier is down, or the answer can't be recorded, a booking is tried again after a back-off and never given up;
-// only a 4xx fails it. Bookings run side by side, so one order's trouble never holds up another.
 internal sealed partial class BookingWorker(
     BookingQueue queue,
     IServiceScopeFactory scopes,
@@ -16,14 +14,12 @@ internal sealed partial class BookingWorker(
 {
     private readonly ConcurrentDictionary<Task, byte> _inFlight = new();
 
-    // Before the OrderCompleted consumer starts, so a shipment is never queued twice: once from its row and once from its event.
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
         await RequeueQueuedAsync(cancellationToken);
         await base.StartAsync(cancellationToken);
     }
 
-    // A shipment whose booking is cut short by stopping stays Queued, and is booked again at the next start.
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -115,7 +111,6 @@ internal static class ShipmentBookingRegistration
     private static readonly TimeSpan DefaultFirstBackOff = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan DefaultMaxBackOff = TimeSpan.FromMinutes(1);
 
-    // Registers everything that books shipments, but not the OrderCompleted consumer that feeds it.
     internal static void AddShipmentBooking(this IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection("Carrier:Booking");

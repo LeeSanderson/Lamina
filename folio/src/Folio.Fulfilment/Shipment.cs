@@ -16,14 +16,12 @@ public sealed class Shipment
 
     public string? TrackingReference { get; set; }
 
-    // The test context of the order's event, as W3C baggage, so a booking re-enqueued after a restart stays correlated.
     public required string TestContext { get; init; }
 
     public DateTimeOffset CreatedAt { get; init; }
 
     internal Booking Booking => new(OrderId, CustomerEmail, Items);
 
-    // False unless the carrier has booked it: a collection can only follow a booking. Collecting again changes nothing.
     internal bool Collect()
     {
         if (Status is not (ShipmentStatus.Booked or ShipmentStatus.Collected))
