@@ -6,8 +6,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Folio.Notifications.Tests;
 
-// Notifications' outbox and dispatcher in a host of their own: an in-memory database, a watched fake clock, and a fake email
-// gateway whose answers come from the test. Events arrive through the intake, as the ShipmentCollected consumer hands them over.
 internal sealed class DispatchHarness : IAsyncDisposable
 {
     internal static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
@@ -44,14 +42,12 @@ internal sealed class DispatchHarness : IAsyncDisposable
         return new DispatchHarness(clock, gateway, builder.Build());
     }
 
-    // Starts the host and waits for the dispatcher's first, empty, pass to finish, so the test's events arrive while it sleeps.
     internal async Task StartAsync()
     {
         await _host.StartAsync(TestContext.Current.CancellationToken);
         (await Clock.NextWaitAsync()).ShouldBe(PollInterval);
     }
 
-    // As the ShipmentCollected consumer hands over an event.
     internal async Task<Guid> ShipmentCollectedAsync(string customerEmail, string trackingReference)
     {
         var orderId = Guid.NewGuid();
