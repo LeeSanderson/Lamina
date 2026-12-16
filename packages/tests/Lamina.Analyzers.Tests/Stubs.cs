@@ -1,9 +1,5 @@
 namespace Lamina.Analyzers.Tests;
 
-/// <summary>
-/// Stand-ins for third-party and Lamina types, declared in their real namespaces. The rules match symbols by namespace
-/// and name, so a stand-in is indistinguishable from the real type.
-/// </summary>
 internal static class Stubs
 {
     public const string Playwright = """

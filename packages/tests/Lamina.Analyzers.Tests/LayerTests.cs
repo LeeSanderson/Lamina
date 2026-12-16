@@ -12,7 +12,6 @@ public sealed class LayerTests
     {
         var run = new AnalyzerRun<LayerAnalyzer>("Specs", AnyCode)
         {
-            // The warning belongs to the project, not to a file, so marking the file as generated doesn't hide it.
             TestBehaviors = TestBehaviors.SkipGeneratedCodeCheck,
         };
         run.ExpectedDiagnostics.Add(new DiagnosticResult("LAM000", DiagnosticSeverity.Warning).WithArguments("Specs"));
