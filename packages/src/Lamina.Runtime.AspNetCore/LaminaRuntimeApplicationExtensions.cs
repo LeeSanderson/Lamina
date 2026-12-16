@@ -69,13 +69,11 @@ public static class LaminaRuntimeApplicationExtensions
         return endpoints;
     }
 
-    // ASP.NET Core extracts baggage onto the request's Activity only when something listens for it, so the header is read here too.
     private static string? TestIdOf(HttpRequest request) =>
         TestContextStores.CurrentTestId()
         ?? TestContextSnapshot.FromBaggage(string.Join(',', request.Headers[BaggageHeader].Where(value => !string.IsNullOrWhiteSpace(value)))).TestId
         ?? (request.Cookies[TestIdCookie] is { Length: > 0 } cookie ? cookie : null);
 
-    // Hashing first gives equal lengths, so the comparison takes the same time however much of the secret a caller guessed.
     private static bool HasSecret(HttpRequest request, byte[] secret) =>
         request.Headers[SecretHeader].ToString() is { Length: > 0 } sent
         && CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(sent)), secret);
