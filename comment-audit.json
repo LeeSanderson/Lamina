@@ -26,7 +26,7 @@
       "gone": 0
     },
     "excuse": {
-      "pending": 1,
+      "pending": 0,
       "unsure": 0,
       "done": 0,
       "suppressed": 0,
@@ -40,7 +40,7 @@
       "gone": 0
     },
     "intent": {
-      "pending": 271,
+      "pending": 272,
       "unsure": 0,
       "done": 0,
       "suppressed": 0,

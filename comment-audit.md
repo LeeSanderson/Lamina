@@ -497,7 +497,7 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 | C0302 | folio/src/Folio.AppHost/FolioRedis.cs:5 | NOC0001 | Pinned so start-up time and behaviour can't change without a… | Intent | high |  | pending |
 | C0303 | folio/src/Folio.AppHost/FolioUnits.cs:5-6 | NOC0001 | The deployable units the AppHost starts, from the Units sett… | Intent | high |  | pending |
 | C0304 | folio/src/Folio.AppHost/FolioUnits.cs:20 | NOC0001 | Commerce publishes OrderCompleted, Fulfilment consumes it an… | Intent | high |  | pending |
-| C0305 | folio/src/Folio.AppHost/LaminaRuntime.cs:5-6 | NOC0001 | The acceptance profile enables the Lamina runtime in every F… | Excuse | high |  | pending |
+| C0305 | folio/src/Folio.AppHost/LaminaRuntime.cs:5-6 | NOC0001 | The acceptance profile enables the Lamina runtime in every F… | Intent | user |  | pending |
 | C0306 | folio/src/Folio.AppHost/OidcIssuer.cs:6-7 | NOC0001 | The acceptance profile's identity provider: Lamina's OIDC is… | Intent | high |  | pending |
 | C0307 | folio/src/Folio.AppHost/OidcIssuer.cs:33 | NOC0001 | The issuer serves plain HTTP, which only the acceptance prof… | Intent | high |  | pending |
 | C0308 | folio/src/Folio.AppHost/WireMockStubs.cs:3-4 | NOC0001 | The acceptance profile's third-party stubs: one WireMock con… | Intent | user |  | pending |
