@@ -94,7 +94,6 @@ public sealed class ProviderWebhookTests
         return await db.Payments.AsNoTracking().SingleAsync(p => p.Id == id, TestContext.Current.CancellationToken);
     }
 
-    // Something else settles the payment after the webhook read it but before its save lands.
     private sealed class BeforeTheFirstSave(Func<Task> interleave) : SaveChangesInterceptor
     {
         private int _saves;

@@ -103,7 +103,6 @@ public sealed class PaymentRetryWorkerTests
         var waited = Stopwatch.StartNew();
         while (harness.ProviderRequests.Count == 0 && waited.Elapsed < TimeSpan.FromSeconds(10))
         {
-            // Nudges the clock in case the worker set its timer just after the advance above.
             await Task.Delay(10, TestContext.Current.CancellationToken);
             harness.Clock.Advance(Millisecond);
         }

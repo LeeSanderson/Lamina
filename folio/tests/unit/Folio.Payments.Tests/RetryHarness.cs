@@ -7,8 +7,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Folio.Payments.Tests;
 
-// Payments' retry worker in a host of its own: an in-memory database, a fake clock, and fake provider and Ordering
-// answers. The provider's answer to each resubmission comes from the test.
 internal sealed class RetryHarness : IAsyncDisposable
 {
     internal static readonly TimeSpan FirstBackOff = TimeSpan.FromMilliseconds(50);
@@ -32,7 +30,6 @@ internal sealed class RetryHarness : IAsyncDisposable
 
     internal PaymentRetrySignal Signal => _host.Services.GetRequiredService<PaymentRetrySignal>();
 
-    // The fake clock's time when each create reached the provider.
     internal IReadOnlyList<DateTimeOffset> ProviderCallTimes => _provider.Times;
 
     internal IReadOnlyList<HttpRequestMessage> ProviderRequests => _provider.Requests;
@@ -42,7 +39,6 @@ internal sealed class RetryHarness : IAsyncDisposable
     internal static RetryHarness ProviderAnswering(Func<HttpResponseMessage> answer) =>
         ProviderAnswering(_ => Task.FromResult(answer()));
 
-    // The answer may act on the harness first, as something else touching the payment while the call is in flight.
     internal static RetryHarness ProviderAnswering(Func<RetryHarness, Task<HttpResponseMessage>> answer)
     {
         RetryHarness? harness = null;
@@ -69,7 +65,6 @@ internal sealed class RetryHarness : IAsyncDisposable
 
     internal Task StartAsync() => _host.StartAsync(TestContext.Current.CancellationToken);
 
-    // A payment whose first create lost its answer just now, as Payments records it.
     internal async Task<Payment> ALostPaymentAsync()
     {
         var now = Clock.GetUtcNow();
@@ -94,7 +89,6 @@ internal sealed class RetryHarness : IAsyncDisposable
         return payment;
     }
 
-    // What the provider's payment.succeeded webhook does to the payment, in a scope of its own.
     internal async Task ConfirmAsTheWebhookDoesAsync(Guid id, string providerPaymentId)
     {
         await using var scope = _host.Services.CreateAsyncScope();
