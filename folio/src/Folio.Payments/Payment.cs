@@ -39,7 +39,6 @@ public sealed class Payment
         _ => PaymentOutcome.Unknown,
     };
 
-    // False, changing nothing, when the payment was declined.
     internal bool Confirm(string? providerPaymentId)
     {
         if (Status == PaymentStatus.Declined)
@@ -53,7 +52,6 @@ public sealed class Payment
         return true;
     }
 
-    // The lease holds the payment back from the retry worker for longer than the provider call can take.
     internal void StartAttempt(DateTimeOffset now, TimeSpan lease)
     {
         Attempts++;

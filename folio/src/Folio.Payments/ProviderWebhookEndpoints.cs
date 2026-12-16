@@ -10,9 +10,6 @@ internal static class ProviderWebhookEndpoints
     internal static void MapProviderWebhookEndpoints(this IEndpointRouteBuilder app) =>
         app.MapPost("/webhooks/payment-provider", ReceiveAsync);
 
-    // The provider redelivers a webhook until it gets a 2xx, so every step is safe to repeat: a confirmed payment
-    // stays confirmed, and Ordering ignores an outcome for an order that's already settled. Ordering is told on every
-    // delivery, so a delivery that confirmed the payment but couldn't reach Ordering is finished by the next one.
     private static async Task<IResult> ReceiveAsync(
         ProviderWebhook webhook,
         PaymentsDbContext db,
@@ -40,7 +37,6 @@ internal static class ProviderWebhookEndpoints
         return Results.Ok();
     }
 
-    // Null when there's no such payment.
     internal static async Task<Payment?> ConfirmAsync(
         PaymentsDbContext db,
         string reference,

@@ -10,7 +10,6 @@ internal sealed partial class PaymentRetryWorker(
     TimeProvider time,
     ILogger<PaymentRetryWorker> logger) : BackgroundService
 {
-    // Returns when the next payment falls due, or null when none is waiting.
     internal async Task<DateTimeOffset?> RetryDueAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -59,7 +58,6 @@ internal sealed partial class PaymentRetryWorker(
         OrderingClient ordering,
         CancellationToken cancellationToken)
     {
-        // Counted and leased before the call, so a crash mid-call still counts the attempt and retries after the lease.
         payment.StartAttempt(time.GetUtcNow(), policy.SubmissionLease);
         if (!await TrySaveAsync(payment, db, cancellationToken))
         {
@@ -123,18 +121,23 @@ internal sealed class PaymentRetrySignal
         var wait = until is { } due ? Max(due - time.GetUtcNow(), TimeSpan.Zero) : Timeout.InfiniteTimeSpan;
         using var timer = new CancellationTokenSource(wait, time);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(timer.Token, cancellationToken);
-        try
+        var wokenUp = _wakeUps.Reader.WaitToReadAsync(either.Token).AsTask();
+        await Task.WhenAny(wokenUp);
+        var nextPaymentFellDue = wokenUp.IsCanceled && !cancellationToken.IsCancellationRequested;
+        if (!nextPaymentFellDue)
         {
-            await _wakeUps.Reader.WaitToReadAsync(either.Token);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            // The next payment fell due.
+            await wokenUp;
         }
 
-        while (_wakeUps.Reader.TryRead(out _))
+        DrainWakeUpsSoOneCostsOnePass();
+    }
+
+    private void DrainWakeUpsSoOneCostsOnePass()
+    {
+        var drained = false;
+        while (!drained)
         {
-            // Drain, so one wake-up costs one pass.
+            drained = !_wakeUps.Reader.TryRead(out _);
         }
     }
 

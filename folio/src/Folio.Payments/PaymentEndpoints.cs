@@ -57,7 +57,6 @@ internal static class PaymentEndpoints
         return Results.Ok(View(payment));
     }
 
-    // Recorded as already submitted once, and leased so the retry worker leaves it alone while this call is in flight.
     private static Payment NewPayment(CreatePaymentRequest request, DateTimeOffset now, PaymentRetryPolicy policy)
     {
         var id = Guid.CreateVersion7();

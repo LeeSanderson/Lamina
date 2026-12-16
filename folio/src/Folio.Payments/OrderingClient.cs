@@ -4,7 +4,6 @@ namespace Folio.Payments;
 
 internal sealed class OrderingClient(HttpClient http)
 {
-    // Ordering ignores an outcome for an order that's already settled, so this is safe to repeat.
     internal async Task RecordPaymentOutcomeAsync(Guid orderId, PaymentOutcome outcome, CancellationToken cancellationToken)
     {
         using var response = await http.PostAsJsonAsync(
