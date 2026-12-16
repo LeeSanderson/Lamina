@@ -2,7 +2,6 @@ using System.Diagnostics;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// What the protocol endpoints read from a request: its parameters, from the query or a form, and the Lamina baggage.
 internal static class ProtocolRequest
 {
     internal const string TestIdKey = "lamina.test";

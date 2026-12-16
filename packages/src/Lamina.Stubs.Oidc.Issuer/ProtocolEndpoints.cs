@@ -33,8 +33,6 @@ internal static class ProtocolEndpoints
         app.MapMethods(EndSessionPath, [HttpMethods.Get, HttpMethods.Post], EndSessionEndpoint.HandleAsync);
     }
 
-    // Tokens name the issuer the caller reached, so the browser and the relying party's back channel must use the same
-    // address, as they do under Aspire and on a deployed SUT.
     internal static string IssuerOf(HttpRequest request) => $"{request.Scheme}://{request.Host}{request.PathBase}";
 
     private static IResult Discovery(HttpRequest request)

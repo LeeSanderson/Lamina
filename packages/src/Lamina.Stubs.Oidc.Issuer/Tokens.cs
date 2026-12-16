@@ -3,7 +3,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// Stamped on real time: a cookie BFF validates the id token once, at sign-in, and its session follows its own cookie.
 internal sealed class Tokens(SigningKey key, TimeProvider time)
 {
     private const int LifetimeSeconds = 3600;

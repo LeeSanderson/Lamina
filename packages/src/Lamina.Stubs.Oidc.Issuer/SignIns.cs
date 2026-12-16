@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// Pre-arranged sign-ins, keyed by (test ID, user). /authorize approves a request only when its baggage names a pair here.
 internal sealed class SignIns
 {
     private readonly ConcurrentDictionary<(string TestId, string User), ArrangedSignIn> _arranged = new();

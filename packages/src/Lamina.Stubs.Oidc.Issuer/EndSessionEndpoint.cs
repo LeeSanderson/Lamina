@@ -4,7 +4,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// The issuer keeps no session, so signing out only checks where to send the user back to.
 internal static class EndSessionEndpoint
 {
     private const string PostLogoutParameter = "post_logout_redirect_uri";
@@ -44,7 +43,6 @@ internal static class EndSessionEndpoint
         return Results.Redirect(WithState(returnTo, parameters.GetValueOrDefault("state")));
     }
 
-    // OIDC RP-Initiated Logout §2: the hint may have expired, and it still identifies the client.
     [SuppressMessage("Security", "CA5404:Do not disable token validation checks", Justification = "An expired id_token_hint is still a valid hint (OIDC RP-Initiated Logout 1.0 §2).")]
     private static TokenValidationParameters HintValidation(string issuer, IssuerClients clients, SigningKey key) => new()
     {

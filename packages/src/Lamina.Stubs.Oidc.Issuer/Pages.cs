@@ -7,8 +7,6 @@ internal static class Pages
 {
     private const string Html = "text/html; charset=utf-8";
 
-    // The form_post response mode: a page that posts the response to the client's redirect URI as soon as it loads.
-    // A headless client reads the form and posts it itself.
     internal static IResult FormPost(string target, IReadOnlyDictionary<string, string?> fields)
     {
         var html = new StringBuilder();

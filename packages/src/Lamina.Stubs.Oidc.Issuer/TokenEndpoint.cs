@@ -4,7 +4,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// The authorization_code grant only: no refresh, no other grants.
 internal static class TokenEndpoint
 {
     private const string Endpoint = "token";
@@ -92,7 +91,6 @@ internal static class TokenEndpoint
         return (clientId.Length > 0 ? clientId : null, form["client_secret"]);
     }
 
-    // RFC 6749 §2.3.1: the ID and secret are form-encoded before they're joined and base64-encoded.
     private static (string? ClientId, string? ClientSecret) BasicCredentials(string encoded)
     {
         try

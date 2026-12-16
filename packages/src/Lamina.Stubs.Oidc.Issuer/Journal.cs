@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// Every /authorize and /token attempt that can be tied to a test, kept for the run. It is evidence, so it is never cleaned.
 internal sealed class Journal(TimeProvider time)
 {
     private readonly ConcurrentDictionary<string, ConcurrentQueue<JournalEntry>> _byTest = new(StringComparer.Ordinal);

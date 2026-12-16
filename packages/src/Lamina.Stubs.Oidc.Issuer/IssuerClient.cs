@@ -1,6 +1,5 @@
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// A relying party, configured once at start-up from Issuer:Clients:<n>. Redirect URIs match exactly, as OIDC requires.
 internal sealed record IssuerClient(string ClientId, string ClientSecret, IReadOnlyList<string> RedirectUris, IReadOnlyList<string> PostLogoutRedirectUris)
 {
     internal const string Section = "Issuer:Clients";

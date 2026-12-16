@@ -1,7 +1,5 @@
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// Approves at once when the request's baggage names a pre-arranged (test ID, user); there is no login page. Every refusal
-// is an error page, never a redirect, so a mistake shows where it happened.
 internal static class AuthorizeEndpoint
 {
     private const string Endpoint = "authorize";

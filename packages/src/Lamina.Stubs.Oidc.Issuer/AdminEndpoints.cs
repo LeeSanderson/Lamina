@@ -3,7 +3,6 @@ using System.Text;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// The admin API OidcStub drives. Every call needs the Lamina-Secret header; the protocol endpoints stay open.
 internal static class AdminEndpoints
 {
     internal const string SecretSetting = "Lamina:Runtime:Secret";

@@ -3,7 +3,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// Generated in memory at start-up and never stored: relying parties trust it through discovery and the JWKS.
 internal sealed class SigningKey : IDisposable
 {
     private const int KeySize = 2048;

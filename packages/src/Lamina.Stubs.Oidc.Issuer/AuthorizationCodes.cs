@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 
 namespace Lamina.Stubs.Oidc.Issuer;
 
-// Codes live in memory for a few minutes of real time and can be redeemed once. Nothing else is kept: there's no session.
 internal sealed class AuthorizationCodes(TimeProvider time)
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
