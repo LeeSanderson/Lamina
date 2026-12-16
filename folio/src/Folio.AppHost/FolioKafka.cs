@@ -8,7 +8,6 @@ internal static class FolioKafka
     // Pinned so the suites' committed Deployed settings can name it (Plan.md §7.1).
     private const int HostPort = 9092;
 
-    // Literal names, not Folio.Events: the acceptance suites reference this AppHost, and they must never see Folio.Events.
     private static readonly string[] Topics = ["folio.commerce.orders", "folio.fulfilment.shipments"];
 
     // apache/kafka ignores its built-in KRaft defaults once any KAFKA_ variable is set, and Aspire's AddKafka sets the listeners,
