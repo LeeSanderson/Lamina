@@ -17,7 +17,6 @@ internal sealed class KafkaSuite(params string[] probed) : LaminaSuite
     }
 }
 
-// One run for every test in a class: each starts the AppHost and its containers.
 public sealed class KafkaRun : IAsyncLifetime
 {
     private LaminaRun? _run;

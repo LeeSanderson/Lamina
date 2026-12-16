@@ -3,7 +3,6 @@ using Confluent.Kafka;
 
 namespace Lamina.Kafka.IntegrationTests;
 
-// Plain Confluent.Kafka clients, standing in for a SUT's producers and consumers.
 internal static class RawClients
 {
     public static IProducer<string?, byte[]> Producer(string bootstrapServers) =>
