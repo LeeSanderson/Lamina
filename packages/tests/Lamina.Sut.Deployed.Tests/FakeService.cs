@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 
 namespace Lamina.Sut.Deployed.Tests;
 
-// A real loopback service whose readiness path fails a set number of times before it answers 200.
 internal sealed class FakeService : IAsyncDisposable
 {
     private readonly WebApplication _app;

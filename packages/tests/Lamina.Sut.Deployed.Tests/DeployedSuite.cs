@@ -12,11 +12,9 @@ internal sealed class DeployedSuite(
     public static Task<LaminaRun> StartAsync(IReadOnlyDictionary<string, string> settings, Action<SutBuilder> useSut) =>
         new DeployedSuite(settings, useSut, needs: [], connectionStringNeeds: []).StartAsync(TestContext.Current.CancellationToken);
 
-    // A suite that uses the endpoints in needs, as its HTTP clients and stubs would declare them.
     public static Task<LaminaRun> StartNeedingAsync(IReadOnlyDictionary<string, string> settings, IReadOnlyList<string> needs) =>
         new DeployedSuite(settings, sut => sut.Deployed(), needs, connectionStringNeeds: []).StartAsync(TestContext.Current.CancellationToken);
 
-    // A suite that uses the connection strings in needs, as its Kafka driver would declare them.
     public static Task<LaminaRun> StartNeedingConnectionStringsAsync(IReadOnlyDictionary<string, string> settings, IReadOnlyList<string> needs) =>
         new DeployedSuite(settings, sut => sut.Deployed(), needs: [], needs).StartAsync(TestContext.Current.CancellationToken);
 
