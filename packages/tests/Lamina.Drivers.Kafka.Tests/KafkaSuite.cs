@@ -3,7 +3,6 @@ using Confluent.Kafka;
 
 namespace Lamina.Drivers.Kafka.Tests;
 
-// A run with the probe registered but no broker: tests feed the probe's buffer directly, as its background reader would.
 internal sealed class KafkaSuite(Action<KafkaOptions> configure) : LaminaSuite
 {
     private static int _offset;
@@ -42,7 +41,7 @@ internal sealed class KafkaSuite(Action<KafkaOptions> configure) : LaminaSuite
         builder
             .UseSut(sut => sut.AddProvider("fake", _ => new KafkaFakeSut()))
             .AddChannel("api", isDefault: true);
-        builder.AddKafkaProbe("kafka", configure);
+        builder.AddKafkaProbeWithoutBroker("kafka", configure);
     }
 }
 
