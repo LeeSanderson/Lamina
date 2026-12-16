@@ -1,6 +1,5 @@
 namespace Folio.Web;
 
-// Who is signed in, as the BFF says. The session itself is the BFF's HttpOnly cookie, which the app never sees.
 internal sealed class UserSession
 {
     private const string StaffRole = "staff";

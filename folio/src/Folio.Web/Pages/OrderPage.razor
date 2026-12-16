@@ -43,27 +43,30 @@
 
     private bool IsPending => string.Equals(_order?.Status, "Pending", StringComparison.Ordinal);
 
-    // The payment's outcome can arrive after the page loads, so the page shows it arriving.
     private async Task PollWhilePendingAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(PollInterval);
-        try
+        var polling = PollUntilSettledAsync(cancellationToken);
+        await Task.WhenAny(polling);
+        var userLeftThePageOrOrder = polling.IsCanceled;
+        if (!userLeftThePageOrOrder)
         {
-            while (IsPending && await timer.WaitForNextTickAsync(cancellationToken))
-            {
-                var order = await Bff.GetOrderAsync(Id);
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return;
-                }
-
-                _order = order;
-                StateHasChanged();
-            }
+            await polling;
         }
-        catch (OperationCanceledException)
+    }
+
+    private async Task PollUntilSettledAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(PollInterval);
+        while (IsPending && await timer.WaitForNextTickAsync(cancellationToken))
         {
-            // The user left the page, or it moved to another order.
+            var order = await Bff.GetOrderAsync(Id);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _order = order;
+            StateHasChanged();
         }
     }
 

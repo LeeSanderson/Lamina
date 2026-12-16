@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace Folio.Web;
 
-// Text written for people. The BFF sends domain values; the web driver maps this text back to them.
 internal static class Shown
 {
     private static readonly CultureInfo Pounds = CultureInfo.GetCultureInfo("en-GB");

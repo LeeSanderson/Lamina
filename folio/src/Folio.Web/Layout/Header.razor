@@ -26,7 +26,6 @@
 
     private void OnSessionChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
 
-    // Full-page navigations: the BFF, not the app, handles these routes.
     private void SignIn()
     {
         var returnUrl = Navigation.ToAbsoluteUri(Navigation.Uri).PathAndQuery;

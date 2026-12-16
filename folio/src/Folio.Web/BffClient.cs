@@ -4,8 +4,6 @@ using System.Net.Http.Json;
 
 namespace Folio.Web;
 
-// The Web BFF's API, the only origin the app calls. A 401 from any call means the session has gone: the app shows the
-// sign-in prompt instead of an error.
 internal sealed class BffClient(HttpClient http, UserSession session)
 {
     internal async Task LoadUserAsync()
