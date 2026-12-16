@@ -5,15 +5,12 @@ using OpenTelemetry;
 
 namespace Lamina.Runtime;
 
-// The two places the test context lives (docs/adr/0005-test-context-lives-in-opentelemetry-baggage.md). Its own copy of the
-// key, because a SUT never references the test-side Lamina core.
 internal static class TestContextStores
 {
     internal const string TestIdKey = "lamina.test";
 
     internal static string? CurrentTestId() => Baggage.Current.GetBaggage(TestIdKey) ?? Activity.Current?.GetBaggageItem(TestIdKey);
 
-    // A null test ID clears the context, so work with none never inherits the context it runs inside.
     internal static IDisposable Enter(string? testId, ILogger? logger)
     {
         var previousBaggage = Baggage.Current;

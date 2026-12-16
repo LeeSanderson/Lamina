@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Runtime;
 
-// The context API is static, as Baggage.Current is, so whether the runtime is enabled is process-wide: set while an enabled host runs.
 internal static class LaminaRuntimeState
 {
     internal const string LoggerCategory = "Lamina.Runtime";

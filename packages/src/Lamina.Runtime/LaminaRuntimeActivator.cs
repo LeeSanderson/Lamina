@@ -3,8 +3,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Lamina.Runtime;
 
-// Switches the static context API on before any other hosted service starts, so a worker that captures or restores context
-// at start-up sees the runtime enabled.
 internal sealed class LaminaRuntimeActivator(ILoggerFactory loggers) : IHostedLifecycleService
 {
     public Task StartingAsync(CancellationToken cancellationToken)
