@@ -9,7 +9,6 @@ public static class ApiDrivers
 {
     internal const string WebBff = "web-bff";
 
-    // The drivers sign in through the BFF's real code flow, with a cookie-jar session per user.
     public static LaminaBuilder AddApiDrivers(this LaminaBuilder builder, string channel)
     {
         builder.AddHttpClient(WebBff);

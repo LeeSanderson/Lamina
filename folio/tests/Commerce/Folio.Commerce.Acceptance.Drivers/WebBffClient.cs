@@ -6,13 +6,11 @@ using Lamina.Drivers.Http;
 
 namespace Folio.Commerce.Acceptance.Drivers;
 
-// The Web BFF's API as its browser client uses it: through each signed-in user's own session cookie.
 [SuppressMessage("Critical Code Smell", "S4018:Generic methods should provide type parameters", Justification = "Each reads the body as the type the caller states, like ReadFromJsonAsync<T>.")]
 internal sealed partial class WebBffClient(SutHttpClients clients)
 {
     private HttpClient Session(string user) => clients.Session(ApiDrivers.WebBff, user);
 
-    // The code flow, headless: /login redirects to the issuer, whose form_post page a browser would submit at once.
     internal async Task SignInAsync(string user)
     {
         var http = Session(user);
@@ -49,7 +47,6 @@ internal sealed partial class WebBffClient(SutHttpClients clients)
         return await response.ReadJsonAsync<T>(CancellationToken.None);
     }
 
-    // The caller reads the answer, including a refusal, and disposes of it.
     internal Task<HttpResponseMessage> PutAsync(string user, string path, object body) =>
         Session(user).PutAsJsonAsync(new Uri(path, UriKind.Relative), body);
 

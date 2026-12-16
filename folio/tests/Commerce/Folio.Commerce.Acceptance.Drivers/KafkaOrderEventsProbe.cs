@@ -3,7 +3,6 @@ using Lamina.Drivers.Kafka;
 
 namespace Folio.Commerce.Acceptance.Drivers;
 
-// Reads Commerce's order events as a real consumer would: from the topic, by name.
 internal sealed class KafkaOrderEventsProbe(SutKafka kafka) : IOrderEventsProbe
 {
     private const string OrdersTopic = "folio.commerce.orders";
@@ -21,6 +20,5 @@ internal sealed class KafkaOrderEventsProbe(SutKafka kafka) : IOrderEventsProbe
         return new CompletedOrder(record.Value.OrderId.ToString(), record.Value.Total, record.Value.Currency);
     }
 
-    // Only the fields this suite reads.
     private sealed record OrderCompleted(Guid OrderId, decimal Total, string Currency);
 }

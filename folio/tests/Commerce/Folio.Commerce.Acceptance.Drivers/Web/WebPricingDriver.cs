@@ -3,7 +3,6 @@ using Folio.Commerce.Acceptance.Dsl;
 
 namespace Folio.Commerce.Acceptance.Drivers.Web;
 
-// The staff area's book page. Someone who isn't staff never sees its form, only the not-authorised view.
 internal sealed class WebPricingDriver(WebSessions sessions) : IPricingDriver
 {
     public Task SignInAsync(string user) => sessions.SignInAsync(user);

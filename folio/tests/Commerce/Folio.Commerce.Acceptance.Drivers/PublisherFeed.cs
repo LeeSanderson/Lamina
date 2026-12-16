@@ -4,7 +4,6 @@ using Folio.Commerce.Acceptance.Dsl;
 
 namespace Folio.Commerce.Acceptance.Drivers;
 
-// Pushes to the catalogue's publisher webhook as the publisher does: one synchronous POST per change, no authentication.
 internal sealed class PublisherFeed(HttpClient catalogue) : IPublisherFeed
 {
     private const string Pounds = "GBP";
