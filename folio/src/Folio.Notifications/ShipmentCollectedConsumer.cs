@@ -6,8 +6,6 @@ using Lamina.Runtime.Kafka;
 
 namespace Folio.Notifications;
 
-// Hears Fulfilment's collected shipments (group notifications) and hands each to the outbox intake in the test context
-// its record carried.
 internal sealed partial class ShipmentCollectedConsumer(
     IConsumer<string, byte[]> consumer,
     IServiceScopeFactory scopes,
@@ -19,7 +17,6 @@ internal sealed partial class ShipmentCollectedConsumer(
 
     private const string ShipmentCollectedType = nameof(ShipmentCollected);
 
-    // Consume blocks its thread, so the loop gets one of its own.
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         Task.Factory.StartNew(() => ConsumeAsync(stoppingToken), stoppingToken, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
 

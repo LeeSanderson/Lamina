@@ -5,8 +5,6 @@ using Npgsql;
 
 namespace Folio.Notifications;
 
-// Takes a collected shipment: records its email in the outbox, with the current test context, for the dispatcher to
-// send.
 internal sealed class OutboxIntake(NotificationsDbContext db, TimeProvider time)
 {
     internal async Task ReceiveAsync(ShipmentCollected collected, CancellationToken cancellationToken)

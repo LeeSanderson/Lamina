@@ -4,16 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Notifications;
 
-// Sends the outbox's due messages, each in the test context it was queued in, and marks each sent once the gateway takes it. A
-// message the gateway doesn't take is tried again after a back-off, and never given up. Between passes it sleeps until the next
-// retry falls due or the poll interval passes, whichever is sooner.
 internal sealed partial class EmailDispatcher(
     IServiceScopeFactory scopes,
     DispatchPolicy policy,
     TimeProvider time,
     ILogger<EmailDispatcher> logger) : BackgroundService
 {
-    // Stopping cancels the pass in flight; unsent messages stay in the outbox and are sent after the next start.
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
@@ -99,7 +95,6 @@ internal static class EmailDispatchRegistration
     private static readonly TimeSpan DefaultFirstBackOff = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan DefaultMaxBackOff = TimeSpan.FromMinutes(1);
 
-    // Registers the outbox and everything that sends it, but not the ShipmentCollected consumer that feeds it.
     internal static void AddEmailDispatch(this IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection("EmailGateway:Dispatch");
