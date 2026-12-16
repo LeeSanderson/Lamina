@@ -21,8 +21,7 @@ internal static class FolioServiceClients
             .WithoutRetryingUnsafeRequests();
     }
 
-    // Inner services trust the BFF to say who the user is; they never see the session cookie or the tokens. A request
-    // that passes through more than once, as a retry does, still names the user once.
+    // A request that passes through more than once, as a retry does, still names the user once.
     private sealed class UserForwardingHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
