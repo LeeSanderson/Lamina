@@ -4,7 +4,6 @@ using Lamina.Drivers.Kafka;
 
 namespace Folio.Fulfilment.Acceptance.Drivers;
 
-// Sends Commerce's order events as Commerce would: to the topic, by name.
 internal sealed class KafkaOrderEventsFeed(SutKafka kafka) : IOrderEventsFeed
 {
     private const string OrdersTopic = "folio.commerce.orders";
@@ -27,7 +26,6 @@ internal sealed class KafkaOrderEventsFeed(SutKafka kafka) : IOrderEventsFeed
         return kafka.PublishAsync(OrdersTopic, orderId, completed, headers, TimeProvider.System.GetUtcNow());
     }
 
-    // Everything Fulfilment requires of the event: it reads every field.
     private sealed record OrderCompleted(Guid OrderId, Guid CustomerId, string CustomerEmail, IReadOnlyList<OrderLine> Lines, decimal Total, string Currency);
 
     private sealed record OrderLine(Guid BookId, int Quantity, decimal UnitPrice);
