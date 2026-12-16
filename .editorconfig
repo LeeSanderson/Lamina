@@ -1,0 +1,4 @@
+root = true
+
+[packages/src/**.cs]
+dotnet_diagnostic.NOC0003.severity = none

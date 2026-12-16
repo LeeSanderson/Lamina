@@ -4,61 +4,64 @@ NoComments.Analyzers 0.1.0. Started 2026-12-15 at commit 62840e9.
 
 ## Policies
 
-None settled yet.
+- Legal comments: delete. The LICENSE file covers the repository. The scan found none.
+- Documentation comments in the packages/src projects: keep, as the public API docs NuGet users read in IntelliSense. NOC0003 is off for packages/src/**.cs in the root .editorconfig.
+- Documentation comments everywhere else (folio/src, folio/tests, packages/tests): audit them like any other comment.
+- A comment that defers something on purpose and links an issue is not an Excuse: its knowledge lives in that issue, so the comment is deleted.
 
 ## packages/src/Lamina
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0001 | packages/src/Lamina/Aliases.cs:5-7 | NOC0003 | A spec's two-way map between names and the test-unique value… | Documentation | high |  | pending |
-| C0002 | packages/src/Lamina/Aliases.cs:19-21 | NOC0003 | Returns each name used with For and its alias, in first-use… | Documentation | high |  | pending |
-| C0003 | packages/src/Lamina/Aliases.cs:30-32 | NOC0003 | Returns name-testid, the same value every time within the sp… | Documentation | high |  | pending |
-| C0004 | packages/src/Lamina/Aliases.cs:50-52 | NOC0003 | Returns the name an alias or unique value was made from, or… | Documentation | high |  | pending |
-| C0005 | packages/src/Lamina/Aliases.cs:61-64 | NOC0003 | Returns text with every alias and unique value in it followe… | Documentation | high |  | pending |
-| C0006 | packages/src/Lamina/Aliases.cs:84-86 | NOC0003 | Returns a fresh one-off value starting with prefix. | Documentation | high |  | pending |
+| C0001 | packages/src/Lamina/Aliases.cs:5-7 | NOC0003 | A spec's two-way map between names and the test-unique value… | Documentation | high | editorconfig | suppressed |
+| C0002 | packages/src/Lamina/Aliases.cs:19-21 | NOC0003 | Returns each name used with For and its alias, in first-use… | Documentation | high | editorconfig | suppressed |
+| C0003 | packages/src/Lamina/Aliases.cs:30-32 | NOC0003 | Returns name-testid, the same value every time within the sp… | Documentation | high | editorconfig | suppressed |
+| C0004 | packages/src/Lamina/Aliases.cs:50-52 | NOC0003 | Returns the name an alias or unique value was made from, or… | Documentation | high | editorconfig | suppressed |
+| C0005 | packages/src/Lamina/Aliases.cs:61-64 | NOC0003 | Returns text with every alias and unique value in it followe… | Documentation | high | editorconfig | suppressed |
+| C0006 | packages/src/Lamina/Aliases.cs:84-86 | NOC0003 | Returns a fresh one-off value starting with prefix. | Documentation | high | editorconfig | suppressed |
 | C0007 | packages/src/Lamina/BorrowedSut.cs:3 | NOC0001 | The run owns the SUT and disposes it after the container, so… | Intent | high |  | pending |
 | C0008 | packages/src/Lamina/CapabilityChannels.cs:6 | NOC0001 | Each capability's driver channels, and the consumers pinned… | Intent | high |  | pending |
-| C0009 | packages/src/Lamina/ChannelDrivers.cs:5-8 | NOC0003 | The run's capabilities, those registered with LaminaBuilder.… | Documentation | high |  | pending |
-| C0010 | packages/src/Lamina/ChannelDrivers.cs:23-26 | NOC0003 | Resolves capability's default channel driver from a spec's s… | Documentation | high |  | pending |
-| C0011 | packages/src/Lamina/Eventually.cs:9-17 | NOC0003 | Waits for a condition by probing on a back-off, and fails wi… | Documentation | high |  | pending |
-| C0012 | packages/src/Lamina/Eventually.cs:40-44 | NOC0003 | Probes until condition holds for the probed value, and retur… | Documentation | high |  | pending |
-| C0013 | packages/src/Lamina/Eventually.cs:52-55 | NOC0003 | Probes until assertion passes for the probed value, and retu… | Documentation | high |  | pending |
-| C0014 | packages/src/Lamina/EventuallyFailedException.cs:3-5 | NOC0003 | Thrown when Eventually gives up. The message names the expec… | Documentation | high |  | pending |
-| C0015 | packages/src/Lamina/IEvidenceSink.cs:3-5 | NOC0003 | Where failure evidence goes. The test framework adapter supp… | Documentation | high |  | pending |
-| C0016 | packages/src/Lamina/IFailureEvidence.cs:3-7 | NOC0003 | Something that can explain a failing spec, such as a browser… | Documentation | high |  | pending |
-| C0017 | packages/src/Lamina/IRunStartHook.cs:3-5 | NOC0003 | Run-level set-up that happens once, after the system under t… | Documentation | high |  | pending |
-| C0018 | packages/src/Lamina/ISutProvider.cs:3-5 | NOC0003 | Starts or locates the system under test once per run. | Documentation | high |  | pending |
-| C0019 | packages/src/Lamina/ISystemUnderTest.cs:3-5 | NOC0003 | The system a suite's specs exercise, seen from outside throu… | Documentation | high |  | pending |
-| C0020 | packages/src/Lamina/ISystemUnderTest.cs:10-13 | NOC0003 | Gets the names Endpoint resolves, for the run's start-up dia… | Documentation | high |  | pending |
-| C0021 | packages/src/Lamina/ISystemUnderTest.cs:16-19 | NOC0003 | Gets the names ConnectionString resolves. The run fails at s… | Documentation | high |  | pending |
-| C0022 | packages/src/Lamina/ISystemUnderTest.cs:22-26 | NOC0003 | Gets how long the provider waits for the SUT to be ready, wh… | Documentation | high |  | pending |
-| C0023 | packages/src/Lamina/ISystemUnderTest.cs:31-34 | NOC0003 | Gets the connection string of a SUT resource that isn't an H… | Documentation | high |  | pending |
-| C0024 | packages/src/Lamina/Key.cs:5-7 | NOC0003 | Names a value a spec remembers. T makes recalling it typed. | Documentation | high |  | pending |
-| C0025 | packages/src/Lamina/LaminaBaggage.cs:5-9 | NOC0003 | The W3C baggage that carries a spec's test ID through the sy… | Documentation | high |  | pending |
-| C0026 | packages/src/Lamina/LaminaBaggage.cs:12-14 | NOC0003 | The baggage key whose value is the spec's test ID. | Documentation | high |  | pending |
-| C0027 | packages/src/Lamina/LaminaBaggage.cs:17-19 | NOC0003 | The baggage key whose value is the aliased user a session ac… | Documentation | high |  | pending |
-| C0028 | packages/src/Lamina/LaminaBaggage.cs:26-29 | NOC0003 | Parses the values of one or more baggage headers, joined wit… | Documentation | high |  | pending |
-| C0029 | packages/src/Lamina/LaminaBaggage.cs:41-44 | NOC0003 | Gets the test ID from the values of one or more baggage head… | Documentation | high |  | pending |
-| C0030 | packages/src/Lamina/LaminaBuilder.cs:7-9 | NOC0003 | Declares a suite's channels, system under test and services.… | Documentation | high |  | pending |
-| C0031 | packages/src/Lamina/LaminaBuilder.cs:62-65 | NOC0003 | Registers TDriver as the TCapability driver on channel, one… | Documentation | high |  | pending |
-| C0032 | packages/src/Lamina/LaminaBuilder.cs:75-80 | NOC0003 | Declares that consumer, such as an arrangement DSL, always u… | Documentation | high |  | pending |
-| C0033 | packages/src/Lamina/LaminaBuilder.cs:87-90 | NOC0003 | Declares that the suite uses the SUT endpoint name. The run… | Documentation | high |  | pending |
-| C0034 | packages/src/Lamina/LaminaBuilder.cs:97-99 | NOC0003 | Declares a needed SUT endpoint whose name comes from the run… | Documentation | high |  | pending |
-| C0035 | packages/src/Lamina/LaminaBuilder.cs:106-109 | NOC0003 | Declares that the suite uses the SUT connection string name,… | Documentation | high |  | pending |
-| C0036 | packages/src/Lamina/LaminaBuilder.cs:116-121 | NOC0003 | Opts in to the runtime check: once the SUT is ready, and bef… | Documentation | high |  | pending |
-| C0037 | packages/src/Lamina/LaminaRun.cs:5-7 | NOC0003 | One run of a suite: its root services, its system under test… | Documentation | high |  | pending |
-| C0038 | packages/src/Lamina/LaminaRun.cs:27-29 | NOC0003 | Gets the run's one diagnostic line: the SUT provider, each e… | Documentation | high |  | pending |
-| C0039 | packages/src/Lamina/LaminaRun.cs:32-34 | NOC0003 | Gets how long teardown took, once DisposeAsync has finished;… | Documentation | high |  | pending |
-| C0040 | packages/src/Lamina/LaminaRun.cs:37-39 | NOC0003 | Creates a spec's scope on channel, or on the default channel… | Documentation | high |  | pending |
-| C0041 | packages/src/Lamina/LaminaRun.cs:49-51 | NOC0003 | Tears down in reverse order of start: run services, includin… | Documentation | high |  | pending |
-| C0042 | packages/src/Lamina/LaminaRuntimeContract.cs:3-6 | NOC0003 | The names the test side shares with a SUT's Lamina runtime,… | Documentation | high |  | pending |
-| C0043 | packages/src/Lamina/LaminaRuntimeContract.cs:9-11 | NOC0003 | The configuration key of the secret the suite shares with th… | Documentation | high |  | pending |
-| C0044 | packages/src/Lamina/LaminaRuntimeContract.cs:14-16 | NOC0003 | The request header that carries SecretSetting's value. | Documentation | high |  | pending |
-| C0045 | packages/src/Lamina/LaminaRuntimeContract.cs:19-21 | NOC0003 | The cookie that carries the test ID on requests with no bagg… | Documentation | high |  | pending |
-| C0046 | packages/src/Lamina/LaminaSuite.cs:5-7 | NOC0003 | A suite's composition root. Override Configure to declare ch… | Documentation | high |  | pending |
-| C0047 | packages/src/Lamina/LaminaSuite.cs:10-12 | NOC0003 | Gets the folder that holds appsettings.json and appsettings.… | Documentation | high |  | pending |
-| C0048 | packages/src/Lamina/LaminaSuite.cs:15-17 | NOC0003 | Builds the run's services, starts the system under test, wai… | Documentation | high |  | pending |
-| C0049 | packages/src/Lamina/LaminaSuite.cs:25-28 | NOC0003 | Reads the suite's configuration: appsettings.json, then apps… | Documentation | high |  | pending |
+| C0009 | packages/src/Lamina/ChannelDrivers.cs:5-8 | NOC0003 | The run's capabilities, those registered with LaminaBuilder.… | Documentation | high | editorconfig | suppressed |
+| C0010 | packages/src/Lamina/ChannelDrivers.cs:23-26 | NOC0003 | Resolves capability's default channel driver from a spec's s… | Documentation | high | editorconfig | suppressed |
+| C0011 | packages/src/Lamina/Eventually.cs:9-17 | NOC0003 | Waits for a condition by probing on a back-off, and fails wi… | Documentation | high | editorconfig | suppressed |
+| C0012 | packages/src/Lamina/Eventually.cs:40-44 | NOC0003 | Probes until condition holds for the probed value, and retur… | Documentation | high | editorconfig | suppressed |
+| C0013 | packages/src/Lamina/Eventually.cs:52-55 | NOC0003 | Probes until assertion passes for the probed value, and retu… | Documentation | high | editorconfig | suppressed |
+| C0014 | packages/src/Lamina/EventuallyFailedException.cs:3-5 | NOC0003 | Thrown when Eventually gives up. The message names the expec… | Documentation | high | editorconfig | suppressed |
+| C0015 | packages/src/Lamina/IEvidenceSink.cs:3-5 | NOC0003 | Where failure evidence goes. The test framework adapter supp… | Documentation | high | editorconfig | suppressed |
+| C0016 | packages/src/Lamina/IFailureEvidence.cs:3-7 | NOC0003 | Something that can explain a failing spec, such as a browser… | Documentation | high | editorconfig | suppressed |
+| C0017 | packages/src/Lamina/IRunStartHook.cs:3-5 | NOC0003 | Run-level set-up that happens once, after the system under t… | Documentation | high | editorconfig | suppressed |
+| C0018 | packages/src/Lamina/ISutProvider.cs:3-5 | NOC0003 | Starts or locates the system under test once per run. | Documentation | high | editorconfig | suppressed |
+| C0019 | packages/src/Lamina/ISystemUnderTest.cs:3-5 | NOC0003 | The system a suite's specs exercise, seen from outside throu… | Documentation | high | editorconfig | suppressed |
+| C0020 | packages/src/Lamina/ISystemUnderTest.cs:10-13 | NOC0003 | Gets the names Endpoint resolves, for the run's start-up dia… | Documentation | high | editorconfig | suppressed |
+| C0021 | packages/src/Lamina/ISystemUnderTest.cs:16-19 | NOC0003 | Gets the names ConnectionString resolves. The run fails at s… | Documentation | high | editorconfig | suppressed |
+| C0022 | packages/src/Lamina/ISystemUnderTest.cs:22-26 | NOC0003 | Gets how long the provider waits for the SUT to be ready, wh… | Documentation | high | editorconfig | suppressed |
+| C0023 | packages/src/Lamina/ISystemUnderTest.cs:31-34 | NOC0003 | Gets the connection string of a SUT resource that isn't an H… | Documentation | high | editorconfig | suppressed |
+| C0024 | packages/src/Lamina/Key.cs:5-7 | NOC0003 | Names a value a spec remembers. T makes recalling it typed. | Documentation | high | editorconfig | suppressed |
+| C0025 | packages/src/Lamina/LaminaBaggage.cs:5-9 | NOC0003 | The W3C baggage that carries a spec's test ID through the sy… | Documentation | high | editorconfig | suppressed |
+| C0026 | packages/src/Lamina/LaminaBaggage.cs:12-14 | NOC0003 | The baggage key whose value is the spec's test ID. | Documentation | high | editorconfig | suppressed |
+| C0027 | packages/src/Lamina/LaminaBaggage.cs:17-19 | NOC0003 | The baggage key whose value is the aliased user a session ac… | Documentation | high | editorconfig | suppressed |
+| C0028 | packages/src/Lamina/LaminaBaggage.cs:26-29 | NOC0003 | Parses the values of one or more baggage headers, joined wit… | Documentation | high | editorconfig | suppressed |
+| C0029 | packages/src/Lamina/LaminaBaggage.cs:41-44 | NOC0003 | Gets the test ID from the values of one or more baggage head… | Documentation | high | editorconfig | suppressed |
+| C0030 | packages/src/Lamina/LaminaBuilder.cs:7-9 | NOC0003 | Declares a suite's channels, system under test and services.… | Documentation | high | editorconfig | suppressed |
+| C0031 | packages/src/Lamina/LaminaBuilder.cs:62-65 | NOC0003 | Registers TDriver as the TCapability driver on channel, one… | Documentation | high | editorconfig | suppressed |
+| C0032 | packages/src/Lamina/LaminaBuilder.cs:75-80 | NOC0003 | Declares that consumer, such as an arrangement DSL, always u… | Documentation | high | editorconfig | suppressed |
+| C0033 | packages/src/Lamina/LaminaBuilder.cs:87-90 | NOC0003 | Declares that the suite uses the SUT endpoint name. The run… | Documentation | high | editorconfig | suppressed |
+| C0034 | packages/src/Lamina/LaminaBuilder.cs:97-99 | NOC0003 | Declares a needed SUT endpoint whose name comes from the run… | Documentation | high | editorconfig | suppressed |
+| C0035 | packages/src/Lamina/LaminaBuilder.cs:106-109 | NOC0003 | Declares that the suite uses the SUT connection string name,… | Documentation | high | editorconfig | suppressed |
+| C0036 | packages/src/Lamina/LaminaBuilder.cs:116-121 | NOC0003 | Opts in to the runtime check: once the SUT is ready, and bef… | Documentation | high | editorconfig | suppressed |
+| C0037 | packages/src/Lamina/LaminaRun.cs:5-7 | NOC0003 | One run of a suite: its root services, its system under test… | Documentation | high | editorconfig | suppressed |
+| C0038 | packages/src/Lamina/LaminaRun.cs:27-29 | NOC0003 | Gets the run's one diagnostic line: the SUT provider, each e… | Documentation | high | editorconfig | suppressed |
+| C0039 | packages/src/Lamina/LaminaRun.cs:32-34 | NOC0003 | Gets how long teardown took, once DisposeAsync has finished;… | Documentation | high | editorconfig | suppressed |
+| C0040 | packages/src/Lamina/LaminaRun.cs:37-39 | NOC0003 | Creates a spec's scope on channel, or on the default channel… | Documentation | high | editorconfig | suppressed |
+| C0041 | packages/src/Lamina/LaminaRun.cs:49-51 | NOC0003 | Tears down in reverse order of start: run services, includin… | Documentation | high | editorconfig | suppressed |
+| C0042 | packages/src/Lamina/LaminaRuntimeContract.cs:3-6 | NOC0003 | The names the test side shares with a SUT's Lamina runtime,… | Documentation | high | editorconfig | suppressed |
+| C0043 | packages/src/Lamina/LaminaRuntimeContract.cs:9-11 | NOC0003 | The configuration key of the secret the suite shares with th… | Documentation | high | editorconfig | suppressed |
+| C0044 | packages/src/Lamina/LaminaRuntimeContract.cs:14-16 | NOC0003 | The request header that carries SecretSetting's value. | Documentation | high | editorconfig | suppressed |
+| C0045 | packages/src/Lamina/LaminaRuntimeContract.cs:19-21 | NOC0003 | The cookie that carries the test ID on requests with no bagg… | Documentation | high | editorconfig | suppressed |
+| C0046 | packages/src/Lamina/LaminaSuite.cs:5-7 | NOC0003 | A suite's composition root. Override Configure to declare ch… | Documentation | high | editorconfig | suppressed |
+| C0047 | packages/src/Lamina/LaminaSuite.cs:10-12 | NOC0003 | Gets the folder that holds appsettings.json and appsettings.… | Documentation | high | editorconfig | suppressed |
+| C0048 | packages/src/Lamina/LaminaSuite.cs:15-17 | NOC0003 | Builds the run's services, starts the system under test, wai… | Documentation | high | editorconfig | suppressed |
+| C0049 | packages/src/Lamina/LaminaSuite.cs:25-28 | NOC0003 | Reads the suite's configuration: appsettings.json, then apps… | Documentation | high | editorconfig | suppressed |
 | C0050 | packages/src/Lamina/RequiredSutNames.cs:3-4 | NOC0001 | The SUT endpoints or connection strings a suite uses, checke… | Intent | high |  | pending |
 | C0051 | packages/src/Lamina/RequiredSutNames.cs:9 | NOC0001 | A provider that lists no endpoint names can't be checked; a… | Intent | high |  | pending |
 | C0052 | packages/src/Lamina/RequiredSutNames.cs:12 | NOC0001 | Every provider lists its connection strings, so a SUT that l… | Intent | high |  | pending |
@@ -68,119 +71,119 @@ None settled yet.
 | C0056 | packages/src/Lamina/RuntimeCheck.cs:119 | NOC0001 | Status is null when the service never answered; Problem says… | Intent | high |  | pending |
 | C0057 | packages/src/Lamina/RuntimeCheck.cs:163 | NOC0001 | An attempt the deadline cut short says less than the failure… | Intent | high |  | pending |
 | C0058 | packages/src/Lamina/RuntimeCheck.cs:167 | NOC0001 | A service that isn't listening yet, or is failing on its way… | Intent | high |  | pending |
-| C0059 | packages/src/Lamina/SpecScope.cs:7-9 | NOC0003 | Everything that belongs to one spec: its test ID, aliases, r… | Documentation | high |  | pending |
-| C0060 | packages/src/Lamina/SpecScope.cs:35-37 | NOC0003 | Gets the spec's own DI scope: scoped services such as DSLs a… | Documentation | high |  | pending |
-| C0061 | packages/src/Lamina/SpecScope.cs:40-42 | NOC0003 | Gets one line naming the test ID, the channel, the aliases i… | Documentation | high |  | pending |
-| C0062 | packages/src/Lamina/SpecScope.cs:67-70 | NOC0003 | Adds note, such as page: /orders/7, to the end of Summary. A… | Documentation | high |  | pending |
-| C0063 | packages/src/Lamina/SpecScope.cs:79-81 | NOC0003 | Adds source to the evidence collected if this spec fails. En… | Documentation | high |  | pending |
-| C0064 | packages/src/Lamina/SpecScope.cs:88-92 | NOC0003 | Asks every enlisted source, and every scoped IFailureEvidenc… | Documentation | high |  | pending |
+| C0059 | packages/src/Lamina/SpecScope.cs:7-9 | NOC0003 | Everything that belongs to one spec: its test ID, aliases, r… | Documentation | high | editorconfig | suppressed |
+| C0060 | packages/src/Lamina/SpecScope.cs:35-37 | NOC0003 | Gets the spec's own DI scope: scoped services such as DSLs a… | Documentation | high | editorconfig | suppressed |
+| C0061 | packages/src/Lamina/SpecScope.cs:40-42 | NOC0003 | Gets one line naming the test ID, the channel, the aliases i… | Documentation | high | editorconfig | suppressed |
+| C0062 | packages/src/Lamina/SpecScope.cs:67-70 | NOC0003 | Adds note, such as page: /orders/7, to the end of Summary. A… | Documentation | high | editorconfig | suppressed |
+| C0063 | packages/src/Lamina/SpecScope.cs:79-81 | NOC0003 | Adds source to the evidence collected if this spec fails. En… | Documentation | high | editorconfig | suppressed |
+| C0064 | packages/src/Lamina/SpecScope.cs:88-92 | NOC0003 | Asks every enlisted source, and every scoped IFailureEvidenc… | Documentation | high | editorconfig | suppressed |
 | C0065 | packages/src/Lamina/SpecScope.cs:112 | NOC0001 | The DI scope tracks this object too, so disposing the DI sco… | Intent | high |  | pending |
-| C0066 | packages/src/Lamina/SutBuilder.cs:6-9 | NOC0003 | Where SUT packages register their named providers. Lamina:Su… | Documentation | high |  | pending |
-| C0067 | packages/src/Lamina/SutBuilder.cs:22-25 | NOC0003 | Returns how long a provider waits for the SUT to be ready: L… | Documentation | high |  | pending |
+| C0066 | packages/src/Lamina/SutBuilder.cs:6-9 | NOC0003 | Where SUT packages register their named providers. Lamina:Su… | Documentation | high | editorconfig | suppressed |
+| C0067 | packages/src/Lamina/SutBuilder.cs:22-25 | NOC0003 | Returns how long a provider waits for the SUT to be ready: L… | Documentation | high | editorconfig | suppressed |
 | C0068 | packages/src/Lamina/SutBuilder.cs:62 | NOC0001 | Aspire starts the system per run, so it's the default whenev… | Intent | high |  | pending |
-| C0069 | packages/src/Lamina/TimeoutMultiplier.cs:6-8 | NOC0003 | Reads Lamina:TimeoutMultiplier (default 1), which scales eve… | Documentation | high |  | pending |
-| C0070 | packages/src/Lamina/TimeoutMultiplier.cs:13-15 | NOC0003 | Returns the configured multiplier, or 1 when it isn't set. T… | Documentation | high |  | pending |
+| C0069 | packages/src/Lamina/TimeoutMultiplier.cs:6-8 | NOC0003 | Reads Lamina:TimeoutMultiplier (default 1), which scales eve… | Documentation | high | editorconfig | suppressed |
+| C0070 | packages/src/Lamina/TimeoutMultiplier.cs:13-15 | NOC0003 | Returns the configured multiplier, or 1 when it isn't set. T… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Analyzers
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0071 | packages/src/Lamina.Analyzers/DslSurface.cs:14-15 | NOC0001 | The analyzer can't see the suite's registrations, so a capab… | Intent | high |  | pending |
-| C0072 | packages/src/Lamina.Analyzers/DslSurfaceAnalyzer.cs:8-10 | NOC0003 | LAM003: a public member of a LaminaDsl subclass exposes a ca… | Documentation | high |  | pending |
-| C0073 | packages/src/Lamina.Analyzers/InfrastructureAnalyzer.cs:11-15 | NOC0003 | LAM001: Spec or Dsl code uses a type or member from an infra… | Documentation | high |  | pending |
+| C0072 | packages/src/Lamina.Analyzers/DslSurfaceAnalyzer.cs:8-10 | NOC0003 | LAM003: a public member of a LaminaDsl subclass exposes a ca… | Documentation | high | editorconfig | suppressed |
+| C0073 | packages/src/Lamina.Analyzers/InfrastructureAnalyzer.cs:11-15 | NOC0003 | LAM001: Spec or Dsl code uses a type or member from an infra… | Documentation | high | editorconfig | suppressed |
 | C0074 | packages/src/Lamina.Analyzers/InfrastructureAnalyzer.cs:70-71 | NOC0001 | A LaminaSuite subclass is the composition root that wires dr… | Intent | high |  | pending |
 | C0075 | packages/src/Lamina.Analyzers/InfrastructureNamespaces.cs:8-9 | NOC0001 | Matched by whole segments: System.Net.Http.Headers matches S… | Intent | high |  | pending |
-| C0076 | packages/src/Lamina.Analyzers/LayerAnalyzer.cs:7-9 | NOC0003 | LAM000: LaminaLayer is set to something other than Spec, Dsl… | Documentation | high |  | pending |
-| C0077 | packages/src/Lamina.Analyzers/SleepAnalyzer.cs:9-11 | NOC0003 | LAM002: Thread.Sleep, any Task.Delay overload or Playwright'… | Documentation | high |  | pending |
-| C0078 | packages/src/Lamina.Analyzers/WallClockAnalyzer.cs:10-12 | NOC0003 | LAM004: a wall-clock read in any project that references Lam… | Documentation | high |  | pending |
+| C0076 | packages/src/Lamina.Analyzers/LayerAnalyzer.cs:7-9 | NOC0003 | LAM000: LaminaLayer is set to something other than Spec, Dsl… | Documentation | high | editorconfig | suppressed |
+| C0077 | packages/src/Lamina.Analyzers/SleepAnalyzer.cs:9-11 | NOC0003 | LAM002: Thread.Sleep, any Task.Delay overload or Playwright'… | Documentation | high | editorconfig | suppressed |
+| C0078 | packages/src/Lamina.Analyzers/WallClockAnalyzer.cs:10-12 | NOC0003 | LAM004: a wall-clock read in any project that references Lam… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Drivers.Http
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0079 | packages/src/Lamina.Drivers.Http/HttpProblem.cs:6-9 | NOC0003 | An RFC 9457 problem details response, as ASP.NET Core's Resu… | Documentation | high |  | pending |
-| C0080 | packages/src/Lamina.Drivers.Http/HttpProblemException.cs:5-7 | NOC0003 | A response that wasn't the success a driver expected. Holds… | Documentation | high |  | pending |
-| C0081 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:7-9 | NOC0003 | Reads responses the way drivers need them: a success as JSON… | Documentation | high |  | pending |
-| C0082 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:15-18 | NOC0003 | Reads a successful response's JSON body as T. A failed respo… | Documentation | high |  | pending |
-| C0083 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:25-28 | NOC0003 | Reads a failed response's problem details. A successful resp… | Documentation | high |  | pending |
-| C0084 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:32-35 | NOC0003 | Reads a failed response's problem details as the team's own… | Documentation | high |  | pending |
-| C0085 | packages/src/Lamina.Drivers.Http/LaminaBuilderHttpExtensions.cs:8-10 | NOC0003 | Registers HttpClients named by SUT endpoint. | Documentation | high |  | pending |
-| C0086 | packages/src/Lamina.Drivers.Http/LaminaBuilderHttpExtensions.cs:13-16 | NOC0003 | Registers a client for the SUT endpoint endpoint, such as we… | Documentation | high |  | pending |
-| C0087 | packages/src/Lamina.Drivers.Http/LaminaBuilderHttpExtensions.cs:32-35 | NOC0003 | Registers TClient as a scoped typed client for the SUT endpo… | Documentation | high |  | pending |
+| C0079 | packages/src/Lamina.Drivers.Http/HttpProblem.cs:6-9 | NOC0003 | An RFC 9457 problem details response, as ASP.NET Core's Resu… | Documentation | high | editorconfig | suppressed |
+| C0080 | packages/src/Lamina.Drivers.Http/HttpProblemException.cs:5-7 | NOC0003 | A response that wasn't the success a driver expected. Holds… | Documentation | high | editorconfig | suppressed |
+| C0081 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:7-9 | NOC0003 | Reads responses the way drivers need them: a success as JSON… | Documentation | high | editorconfig | suppressed |
+| C0082 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:15-18 | NOC0003 | Reads a successful response's JSON body as T. A failed respo… | Documentation | high | editorconfig | suppressed |
+| C0083 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:25-28 | NOC0003 | Reads a failed response's problem details. A successful resp… | Documentation | high | editorconfig | suppressed |
+| C0084 | packages/src/Lamina.Drivers.Http/HttpResponseMessageExtensions.cs:32-35 | NOC0003 | Reads a failed response's problem details as the team's own… | Documentation | high | editorconfig | suppressed |
+| C0085 | packages/src/Lamina.Drivers.Http/LaminaBuilderHttpExtensions.cs:8-10 | NOC0003 | Registers HttpClients named by SUT endpoint. | Documentation | high | editorconfig | suppressed |
+| C0086 | packages/src/Lamina.Drivers.Http/LaminaBuilderHttpExtensions.cs:13-16 | NOC0003 | Registers a client for the SUT endpoint endpoint, such as we… | Documentation | high | editorconfig | suppressed |
+| C0087 | packages/src/Lamina.Drivers.Http/LaminaBuilderHttpExtensions.cs:32-35 | NOC0003 | Registers TClient as a scoped typed client for the SUT endpo… | Documentation | high | editorconfig | suppressed |
 | C0088 | packages/src/Lamina.Drivers.Http/SpecBaggageHandler.cs:5-7 | NOC0001 | Puts the spec's test ID, and a session's user, in the baggag… | Intent | high |  | pending |
-| C0089 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:6-9 | NOC0003 | A spec's HttpClients, one per SUT endpoint registered with L… | Documentation | high |  | pending |
-| C0090 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:29-32 | NOC0003 | Returns a client whose base address is the SUT's URI for end… | Documentation | high |  | pending |
+| C0089 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:6-9 | NOC0003 | A spec's HttpClients, one per SUT endpoint registered with L… | Documentation | high | editorconfig | suppressed |
+| C0090 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:29-32 | NOC0003 | Returns a client whose base address is the SUT's URI for end… | Documentation | high | editorconfig | suppressed |
 | C0091 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:37 | NOC0001 | The factory's handler must outlive this client, so the clien… | Intent | high |  | pending |
-| C0092 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:41-47 | NOC0003 | Returns user's cookie-jar session on endpointName: a client… | Documentation | high |  | pending |
+| C0092 | packages/src/Lamina.Drivers.Http/SutHttpClients.cs:41-47 | NOC0003 | Returns user's cookie-jar session on endpointName: a client… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Drivers.Kafka
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0093 | packages/src/Lamina.Drivers.Kafka/KafkaConnection.cs:5 | NOC0001 | The run's one probe reader and one producer, both started by… | Intent | high |  | pending |
-| C0094 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:5-7 | NOC0003 | The Kafka driver's settings: the topics it probes, its JSON… | Documentation | high |  | pending |
-| C0095 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:12-15 | NOC0003 | Gets or sets the System.Text.Json options that SutKafka seri… | Documentation | high |  | pending |
-| C0096 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:18-21 | NOC0003 | Gets or sets the header that SutKafka.PublishAsync(string, s… | Documentation | high |  | pending |
-| C0097 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:26-29 | NOC0003 | Declares topics the SUT writes, for SutKafka's ExpectAsync.… | Documentation | high |  | pending |
+| C0094 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:5-7 | NOC0003 | The Kafka driver's settings: the topics it probes, its JSON… | Documentation | high | editorconfig | suppressed |
+| C0095 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:12-15 | NOC0003 | Gets or sets the System.Text.Json options that SutKafka seri… | Documentation | high | editorconfig | suppressed |
+| C0096 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:18-21 | NOC0003 | Gets or sets the header that SutKafka.PublishAsync(string, s… | Documentation | high | editorconfig | suppressed |
+| C0097 | packages/src/Lamina.Drivers.Kafka/KafkaOptions.cs:26-29 | NOC0003 | Declares topics the SUT writes, for SutKafka's ExpectAsync.… | Documentation | high | editorconfig | suppressed |
 | C0098 | packages/src/Lamina.Drivers.Kafka/KafkaProbe.cs:7-8 | NOC0001 | The run's buffer of every record on the probed topics since… | Intent | high |  | pending |
-| C0099 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:3-5 | NOC0003 | A record the SUT emitted, as SutKafka's ExpectAsync found it… | Documentation | high |  | pending |
-| C0100 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:22-24 | NOC0003 | Gets the record's headers in order, with values decoded as U… | Documentation | high |  | pending |
-| C0101 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:31-33 | NOC0003 | Gets the broker timestamp. Lamina never sets it: a record's… | Documentation | high |  | pending |
-| C0102 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:36-38 | NOC0003 | Returns the last value of the header name, or null when the… | Documentation | high |  | pending |
-| C0103 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:6-8 | NOC0003 | Registers the Kafka driver: one probe consumer and one produ… | Documentation | high |  | pending |
-| C0104 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:11-13 | NOC0003 | Registers the Kafka driver against the SUT connection string… | Documentation | high |  | pending |
-| C0105 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:16-21 | NOC0003 | Registers the Kafka driver against the SUT connection string… | Documentation | high |  | pending |
+| C0099 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:3-5 | NOC0003 | A record the SUT emitted, as SutKafka's ExpectAsync found it… | Documentation | high | editorconfig | suppressed |
+| C0100 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:22-24 | NOC0003 | Gets the record's headers in order, with values decoded as U… | Documentation | high | editorconfig | suppressed |
+| C0101 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:31-33 | NOC0003 | Gets the broker timestamp. Lamina never sets it: a record's… | Documentation | high | editorconfig | suppressed |
+| C0102 | packages/src/Lamina.Drivers.Kafka/KafkaRecord.cs:36-38 | NOC0003 | Returns the last value of the header name, or null when the… | Documentation | high | editorconfig | suppressed |
+| C0103 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:6-8 | NOC0003 | Registers the Kafka driver: one probe consumer and one produ… | Documentation | high | editorconfig | suppressed |
+| C0104 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:11-13 | NOC0003 | Registers the Kafka driver against the SUT connection string… | Documentation | high | editorconfig | suppressed |
+| C0105 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:16-21 | NOC0003 | Registers the Kafka driver against the SUT connection string… | Documentation | high | editorconfig | suppressed |
 | C0106 | packages/src/Lamina.Drivers.Kafka/LaminaBuilderKafkaExtensions.cs:33 | NOC0001 | Everything but the broker connection, so tests can feed the… | Intent | high |  | pending |
 | C0107 | packages/src/Lamina.Drivers.Kafka/ProbeReader.cs:6-7 | NOC0001 | The probe's one consumer: manual Assign from the end offsets… | Intent | high |  | pending |
 | C0108 | packages/src/Lamina.Drivers.Kafka/ProbeReader.cs:111 | NOC0001 | A record-level error, such as one bad record: the reader car… | Intent | high |  | pending |
 | C0109 | packages/src/Lamina.Drivers.Kafka/ProbeSearch.cs:8 | NOC0001 | One look at a spec's slice of the probe's buffer: the first… | Intent | high |  | pending |
-| C0110 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:8-11 | NOC0003 | A spec's view of the SUT's Kafka: publish records the SUT re… | Documentation | high |  | pending |
-| C0111 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:33-36 | NOC0003 | Publishes message as JSON, with the registered options, carr… | Documentation | high |  | pending |
-| C0112 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:39-41 | NOC0003 | Publishes message as JSON, with the registered options. See… | Documentation | high |  | pending |
-| C0113 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:45-47 | NOC0003 | Publishes the raw bytes message, carrying the spec's test ID… | Documentation | high |  | pending |
-| C0114 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:50-55 | NOC0003 | Publishes the raw bytes message and waits for the broker to… | Documentation | high |  | pending |
-| C0115 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:84-88 | NOC0003 | Waits, through Eventually, for a record on topic that carrie… | Documentation | high |  | pending |
+| C0110 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:8-11 | NOC0003 | A spec's view of the SUT's Kafka: publish records the SUT re… | Documentation | high | editorconfig | suppressed |
+| C0111 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:33-36 | NOC0003 | Publishes message as JSON, with the registered options, carr… | Documentation | high | editorconfig | suppressed |
+| C0112 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:39-41 | NOC0003 | Publishes message as JSON, with the registered options. See… | Documentation | high | editorconfig | suppressed |
+| C0113 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:45-47 | NOC0003 | Publishes the raw bytes message, carrying the spec's test ID… | Documentation | high | editorconfig | suppressed |
+| C0114 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:50-55 | NOC0003 | Publishes the raw bytes message and waits for the broker to… | Documentation | high | editorconfig | suppressed |
+| C0115 | packages/src/Lamina.Drivers.Kafka/SutKafka.cs:84-88 | NOC0003 | Waits, through Eventually, for a record on topic that carrie… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Drivers.Playwright
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0116 | packages/src/Lamina.Drivers.Playwright/BrowserSessions.cs:7-10 | NOC0003 | A spec's browser sessions: one Playwright context per signed… | Documentation | high |  | pending |
-| C0117 | packages/src/Lamina.Drivers.Playwright/BrowserSessions.cs:29-35 | NOC0003 | Opens a browser context for user, an actor's alias such as a… | Documentation | high |  | pending |
+| C0116 | packages/src/Lamina.Drivers.Playwright/BrowserSessions.cs:7-10 | NOC0003 | A spec's browser sessions: one Playwright context per signed… | Documentation | high | editorconfig | suppressed |
+| C0117 | packages/src/Lamina.Drivers.Playwright/BrowserSessions.cs:29-35 | NOC0003 | Opens a browser context for user, an actor's alias such as a… | Documentation | high | editorconfig | suppressed |
 | C0118 | packages/src/Lamina.Drivers.Playwright/BrowserSessions.cs:106-107 | NOC0001 | Each piece of evidence is collected on its own, so one that… | Intent | high |  | pending |
-| C0119 | packages/src/Lamina.Drivers.Playwright/LaminaBuilderPlaywrightExtensions.cs:7-9 | NOC0003 | Registers the run's Chromium browser and each spec's Browser… | Documentation | high |  | pending |
-| C0120 | packages/src/Lamina.Drivers.Playwright/LaminaBuilderPlaywrightExtensions.cs:12-15 | NOC0003 | Registers one Chromium browser for the run, launched when a… | Documentation | high |  | pending |
+| C0119 | packages/src/Lamina.Drivers.Playwright/LaminaBuilderPlaywrightExtensions.cs:7-9 | NOC0003 | Registers the run's Chromium browser and each spec's Browser… | Documentation | high | editorconfig | suppressed |
+| C0120 | packages/src/Lamina.Drivers.Playwright/LaminaBuilderPlaywrightExtensions.cs:12-15 | NOC0003 | Registers one Chromium browser for the run, launched when a… | Documentation | high | editorconfig | suppressed |
 | C0121 | packages/src/Lamina.Drivers.Playwright/PlaywrightBrowser.cs:6 | NOC0001 | The run's one browser, launched the first time a spec opens… | Intent | high |  | pending |
-| C0122 | packages/src/Lamina.Drivers.Playwright/PlaywrightLauncher.cs:26-30 | NOC0001 | Playwright.CreateAsync sets Console.InputEncoding and Consol… | Intent | low |  | unsure |
+| C0122 | packages/src/Lamina.Drivers.Playwright/PlaywrightLauncher.cs:26-30 | NOC0001 | Playwright.CreateAsync sets Console.InputEncoding and Consol… | Intent | user |  | pending |
 
 ## packages/src/Lamina.Dsl
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0123 | packages/src/Lamina.Dsl/ArrangementDslAttribute.cs:3-7 | NOC0003 | Pins a DSL to the default channel, so the spec's setup is al… | Documentation | high |  | pending |
-| C0124 | packages/src/Lamina.Dsl/LaminaBuilderDslExtensions.cs:8-10 | NOC0003 | Registers every concrete LaminaDsl in T's assembly as scoped… | Documentation | high |  | pending |
-| C0125 | packages/src/Lamina.Dsl/LaminaDsl.cs:5-7 | NOC0003 | Base for a team's DSLs. Take capabilities by constructor; La… | Documentation | high |  | pending |
-| C0126 | packages/src/Lamina.Dsl/LaminaDsl.cs:19-21 | NOC0003 | Returns the spec's alias for name: the same value every time… | Documentation | high |  | pending |
-| C0127 | packages/src/Lamina.Dsl/LaminaDsl.cs:24-26 | NOC0003 | Gets the spec's Lamina.Eventually, for waiting on a conditio… | Documentation | high |  | pending |
+| C0123 | packages/src/Lamina.Dsl/ArrangementDslAttribute.cs:3-7 | NOC0003 | Pins a DSL to the default channel, so the spec's setup is al… | Documentation | high | editorconfig | suppressed |
+| C0124 | packages/src/Lamina.Dsl/LaminaBuilderDslExtensions.cs:8-10 | NOC0003 | Registers every concrete LaminaDsl in T's assembly as scoped… | Documentation | high | editorconfig | suppressed |
+| C0125 | packages/src/Lamina.Dsl/LaminaDsl.cs:5-7 | NOC0003 | Base for a team's DSLs. Take capabilities by constructor; La… | Documentation | high | editorconfig | suppressed |
+| C0126 | packages/src/Lamina.Dsl/LaminaDsl.cs:19-21 | NOC0003 | Returns the spec's alias for name: the same value every time… | Documentation | high | editorconfig | suppressed |
+| C0127 | packages/src/Lamina.Dsl/LaminaDsl.cs:24-26 | NOC0003 | Gets the spec's Lamina.Eventually, for waiting on a conditio… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Runtime
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0128 | packages/src/Lamina.Runtime/LaminaRuntimeActivator.cs:6-7 | NOC0001 | Switches the static context API on before any other hosted s… | Intent | high |  | pending |
-| C0129 | packages/src/Lamina.Runtime/LaminaRuntimeExtensions.cs:7-9 | NOC0003 | Adds the Lamina runtime to a service of the system under tes… | Documentation | high |  | pending |
-| C0130 | packages/src/Lamina.Runtime/LaminaRuntimeExtensions.cs:15-19 | NOC0003 | Adds the Lamina runtime, which does nothing unless Lamina:Ru… | Documentation | high |  | pending |
+| C0129 | packages/src/Lamina.Runtime/LaminaRuntimeExtensions.cs:7-9 | NOC0003 | Adds the Lamina runtime to a service of the system under tes… | Documentation | high | editorconfig | suppressed |
+| C0130 | packages/src/Lamina.Runtime/LaminaRuntimeExtensions.cs:15-19 | NOC0003 | Adds the Lamina runtime, which does nothing unless Lamina:Ru… | Documentation | high | editorconfig | suppressed |
 | C0131 | packages/src/Lamina.Runtime/LaminaRuntimeSettings.cs:3 | NOC0001 | Registered only when the runtime is enabled, so its presence… | Intent | high |  | pending |
 | C0132 | packages/src/Lamina.Runtime/LaminaRuntimeState.cs:5 | NOC0001 | The context API is static, as Baggage.Current is, so whether… | Intent | high |  | pending |
-| C0133 | packages/src/Lamina.Runtime/LaminaTestContext.cs:3-5 | NOC0003 | The test context of the work in progress: the test ID of the… | Documentation | high |  | pending |
-| C0134 | packages/src/Lamina.Runtime/LaminaTestContext.cs:8-10 | NOC0003 | The baggage key whose value is the spec's test ID. | Documentation | high |  | pending |
-| C0135 | packages/src/Lamina.Runtime/LaminaTestContext.cs:13-16 | NOC0003 | Captures the current test context, to restore it on the far… | Documentation | high |  | pending |
-| C0136 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:5-8 | NOC0003 | A captured test context, carried with a piece of work and re… | Documentation | high |  | pending |
-| C0137 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:17-19 | NOC0003 | Gets the snapshot of no context: restoring it changes nothin… | Documentation | high |  | pending |
-| C0138 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:22-24 | NOC0003 | Gets the captured test ID, or null when the snapshot is empt… | Documentation | high |  | pending |
-| C0139 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:29-32 | NOC0003 | Reads a snapshot from W3C baggage, such as a stored ToBaggag… | Documentation | high |  | pending |
-| C0140 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:45-47 | NOC0003 | Writes the snapshot as W3C baggage, empty for an empty snaps… | Documentation | high |  | pending |
-| C0141 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:50-54 | NOC0003 | Makes this the current test context, in OpenTelemetry's Bagg… | Documentation | high |  | pending |
+| C0133 | packages/src/Lamina.Runtime/LaminaTestContext.cs:3-5 | NOC0003 | The test context of the work in progress: the test ID of the… | Documentation | high | editorconfig | suppressed |
+| C0134 | packages/src/Lamina.Runtime/LaminaTestContext.cs:8-10 | NOC0003 | The baggage key whose value is the spec's test ID. | Documentation | high | editorconfig | suppressed |
+| C0135 | packages/src/Lamina.Runtime/LaminaTestContext.cs:13-16 | NOC0003 | Captures the current test context, to restore it on the far… | Documentation | high | editorconfig | suppressed |
+| C0136 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:5-8 | NOC0003 | A captured test context, carried with a piece of work and re… | Documentation | high | editorconfig | suppressed |
+| C0137 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:17-19 | NOC0003 | Gets the snapshot of no context: restoring it changes nothin… | Documentation | high | editorconfig | suppressed |
+| C0138 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:22-24 | NOC0003 | Gets the captured test ID, or null when the snapshot is empt… | Documentation | high | editorconfig | suppressed |
+| C0139 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:29-32 | NOC0003 | Reads a snapshot from W3C baggage, such as a stored ToBaggag… | Documentation | high | editorconfig | suppressed |
+| C0140 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:45-47 | NOC0003 | Writes the snapshot as W3C baggage, empty for an empty snaps… | Documentation | high | editorconfig | suppressed |
+| C0141 | packages/src/Lamina.Runtime/TestContextSnapshot.cs:50-54 | NOC0003 | Makes this the current test context, in OpenTelemetry's Bagg… | Documentation | high | editorconfig | suppressed |
 | C0142 | packages/src/Lamina.Runtime/TestContextStores.cs:8-9 | NOC0001 | The two places the test context lives (docs/adr/0005-test-co… | Intent | high |  | pending |
 | C0143 | packages/src/Lamina.Runtime/TestContextStores.cs:16 | NOC0001 | A null test ID clears the context, so work with none never i… | Intent | high |  | pending |
 
@@ -188,9 +191,9 @@ None settled yet.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0144 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:12-14 | NOC0003 | Wires the Lamina runtime into an ASP.NET Core service. Both… | Documentation | high |  | pending |
-| C0145 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:21-25 | NOC0003 | Makes each request's test context current: from its W3C bagg… | Documentation | high |  | pending |
-| C0146 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:50-53 | NOC0003 | Maps GET /_lamina/echo, which answers { "service", "testId"… | Documentation | high |  | pending |
+| C0144 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:12-14 | NOC0003 | Wires the Lamina runtime into an ASP.NET Core service. Both… | Documentation | high | editorconfig | suppressed |
+| C0145 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:21-25 | NOC0003 | Makes each request's test context current: from its W3C bagg… | Documentation | high | editorconfig | suppressed |
+| C0146 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:50-53 | NOC0003 | Maps GET /_lamina/echo, which answers { "service", "testId"… | Documentation | high | editorconfig | suppressed |
 | C0147 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:72 | NOC0001 | ASP.NET Core extracts baggage onto the request's Activity on… | Intent | high |  | pending |
 | C0148 | packages/src/Lamina.Runtime.AspNetCore/LaminaRuntimeApplicationExtensions.cs:78 | NOC0001 | Hashing first gives equal lengths, so the comparison takes t… | Intent | high |  | pending |
 
@@ -198,37 +201,37 @@ None settled yet.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0149 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:7-9 | NOC0003 | Carries the Lamina test context across Kafka in a message's… | Documentation | high |  | pending |
-| C0150 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:18-24 | NOC0003 | Makes the message's test context current until the result is… | Documentation | high |  | pending |
-| C0151 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:39-43 | NOC0003 | Adds a W3C baggage header carrying the current test ID, and… | Documentation | high |  | pending |
+| C0149 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:7-9 | NOC0003 | Carries the Lamina test context across Kafka in a message's… | Documentation | high | editorconfig | suppressed |
+| C0150 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:18-24 | NOC0003 | Makes the message's test context current until the result is… | Documentation | high | editorconfig | suppressed |
+| C0151 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:39-43 | NOC0003 | Adds a W3C baggage header carrying the current test ID, and… | Documentation | high | editorconfig | suppressed |
 | C0152 | packages/src/Lamina.Runtime.Kafka/LaminaKafkaHeaders.cs:56 | NOC0001 | The message's trace is its own: with no traceparent it start… | Intent | high |  | pending |
 
 ## packages/src/Lamina.Stubs
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0153 | packages/src/Lamina.Stubs/LaminaBuilderStubExtensions.cs:9-12 | NOC0003 | Registers TStub as scoped, one per spec, and as failure evid… | Documentation | high |  | pending |
+| C0153 | packages/src/Lamina.Stubs/LaminaBuilderStubExtensions.cs:9-12 | NOC0003 | Registers TStub as scoped, one per spec, and as failure evid… | Documentation | high | editorconfig | suppressed |
 | C0154 | packages/src/Lamina.Stubs/LaminaBuilderStubExtensions.cs:17 | NOC0001 | A stub names its endpoint on the instance, so one is built,… | Intent | high |  | pending |
-| C0155 | packages/src/Lamina.Stubs/LaminaStub.cs:7-11 | NOC0003 | Base for a team's typed stub of one external system. Take co… | Documentation | high |  | pending |
-| C0156 | packages/src/Lamina.Stubs/LaminaStub.cs:19-21 | NOC0003 | Gets the name of the SUT endpoint this stub stands in for, s… | Documentation | high |  | pending |
-| C0157 | packages/src/Lamina.Stubs/LaminaStub.cs:29-31 | NOC0003 | Gets the stub's base address as the test process sees it. | Documentation | high |  | pending |
-| C0158 | packages/src/Lamina.Stubs/LaminaStub.cs:70-73 | NOC0003 | Installs run-level rules that match anyone's requests, under… | Documentation | high |  | pending |
-| C0159 | packages/src/Lamina.Stubs/LaminaStub.cs:77-80 | NOC0003 | Throws unless query contains this spec's test ID, so a rule… | Documentation | high |  | pending |
-| C0160 | packages/src/Lamina.Stubs/LaminaStub.cs:91-93 | NOC0003 | Throws when called inside a spec: a rule that isn't keyed to… | Documentation | high |  | pending |
-| C0161 | packages/src/Lamina.Stubs/LaminaStub.cs:104-108 | NOC0003 | Sends a callback from the external system to the system unde… | Documentation | high |  | pending |
+| C0155 | packages/src/Lamina.Stubs/LaminaStub.cs:7-11 | NOC0003 | Base for a team's typed stub of one external system. Take co… | Documentation | high | editorconfig | suppressed |
+| C0156 | packages/src/Lamina.Stubs/LaminaStub.cs:19-21 | NOC0003 | Gets the name of the SUT endpoint this stub stands in for, s… | Documentation | high | editorconfig | suppressed |
+| C0157 | packages/src/Lamina.Stubs/LaminaStub.cs:29-31 | NOC0003 | Gets the stub's base address as the test process sees it. | Documentation | high | editorconfig | suppressed |
+| C0158 | packages/src/Lamina.Stubs/LaminaStub.cs:70-73 | NOC0003 | Installs run-level rules that match anyone's requests, under… | Documentation | high | editorconfig | suppressed |
+| C0159 | packages/src/Lamina.Stubs/LaminaStub.cs:77-80 | NOC0003 | Throws unless query contains this spec's test ID, so a rule… | Documentation | high | editorconfig | suppressed |
+| C0160 | packages/src/Lamina.Stubs/LaminaStub.cs:91-93 | NOC0003 | Throws when called inside a spec: a rule that isn't keyed to… | Documentation | high | editorconfig | suppressed |
+| C0161 | packages/src/Lamina.Stubs/LaminaStub.cs:104-108 | NOC0003 | Sends a callback from the external system to the system unde… | Documentation | high | editorconfig | suppressed |
 | C0162 | packages/src/Lamina.Stubs/LaminaStub.cs:115 | NOC0001 | HttpClient's diagnostics handler writes the current Activity… | Intent | high |  | pending |
-| C0163 | packages/src/Lamina.Stubs/LaminaStub.cs:128-130 | NOC0003 | Records a rule this spec created, so it is deleted when the… | Documentation | high |  | pending |
-| C0164 | packages/src/Lamina.Stubs/LaminaStub.cs:139-142 | NOC0003 | Reports this spec's journal to a failing spec as &lt;resourc… | Documentation | high |  | pending |
-| C0165 | packages/src/Lamina.Stubs/LaminaStub.cs:145-147 | NOC0003 | Deletes the given rules from the stub server in one call. Ne… | Documentation | high |  | pending |
+| C0163 | packages/src/Lamina.Stubs/LaminaStub.cs:128-130 | NOC0003 | Records a rule this spec created, so it is deleted when the… | Documentation | high | editorconfig | suppressed |
+| C0164 | packages/src/Lamina.Stubs/LaminaStub.cs:139-142 | NOC0003 | Reports this spec's journal to a failing spec as &lt;resourc… | Documentation | high | editorconfig | suppressed |
+| C0165 | packages/src/Lamina.Stubs/LaminaStub.cs:145-147 | NOC0003 | Deletes the given rules from the stub server in one call. Ne… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Stubs.Oidc
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0166 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:10-15 | NOC0003 | A LaminaStub over the admin API of Lamina.Stubs.Oidc.Issuer,… | Documentation | high |  | pending |
-| C0167 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:21-26 | NOC0003 | Arranges the next sign-ins of alias in this spec. The id tok… | Documentation | high |  | pending |
-| C0168 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:37-40 | NOC0003 | Arranges the next sign-ins of alias in this spec, with the d… | Documentation | high |  | pending |
-| C0169 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:53-56 | NOC0003 | Attaches the issuer's record of this spec's /authorize and /… | Documentation | high |  | pending |
+| C0166 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:10-15 | NOC0003 | A LaminaStub over the admin API of Lamina.Stubs.Oidc.Issuer,… | Documentation | high | editorconfig | suppressed |
+| C0167 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:21-26 | NOC0003 | Arranges the next sign-ins of alias in this spec. The id tok… | Documentation | high | editorconfig | suppressed |
+| C0168 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:37-40 | NOC0003 | Arranges the next sign-ins of alias in this spec, with the d… | Documentation | high | editorconfig | suppressed |
+| C0169 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:53-56 | NOC0003 | Attaches the issuer's record of this spec's /authorize and /… | Documentation | high | editorconfig | suppressed |
 | C0170 | packages/src/Lamina.Stubs.Oidc/OidcStub.cs:76 | NOC0001 | Read on first use and kept: the sign-ins are removed while t… | Intent | high |  | pending |
 
 ## packages/src/Lamina.Stubs.Oidc.Issuer
@@ -236,7 +239,7 @@ None settled yet.
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0171 | packages/src/Lamina.Stubs.Oidc.Issuer/AdminEndpoints.cs:6 | NOC0001 | The admin API OidcStub drives. Every call needs the Lamina-S… | Intent | high |  | pending |
-| C0172 | packages/src/Lamina.Stubs.Oidc.Issuer/AuthorizationCodes.cs:6 | NOC0001 | Codes live in memory for a few minutes of real time and can… | Intent | low |  | unsure |
+| C0172 | packages/src/Lamina.Stubs.Oidc.Issuer/AuthorizationCodes.cs:6 | NOC0001 | Codes live in memory for a few minutes of real time and can… | Intent | user |  | pending |
 | C0173 | packages/src/Lamina.Stubs.Oidc.Issuer/AuthorizeEndpoint.cs:3-4 | NOC0001 | Approves at once when the request's baggage names a pre-arra… | Intent | high |  | pending |
 | C0174 | packages/src/Lamina.Stubs.Oidc.Issuer/EndSessionEndpoint.cs:7 | NOC0001 | The issuer keeps no session, so signing out only checks wher… | Intent | high |  | pending |
 | C0175 | packages/src/Lamina.Stubs.Oidc.Issuer/EndSessionEndpoint.cs:47 | NOC0001 | OIDC RP-Initiated Logout §2: the hint may have expired, and… | Intent | high |  | pending |
@@ -247,7 +250,7 @@ None settled yet.
 | C0180 | packages/src/Lamina.Stubs.Oidc.Issuer/ProtocolRequest.cs:5 | NOC0001 | What the protocol endpoints read from a request: its paramet… | Intent | high |  | pending |
 | C0181 | packages/src/Lamina.Stubs.Oidc.Issuer/SignIns.cs:5 | NOC0001 | Pre-arranged sign-ins, keyed by (test ID, user). /authorize… | Intent | high |  | pending |
 | C0182 | packages/src/Lamina.Stubs.Oidc.Issuer/SigningKey.cs:6 | NOC0001 | Generated in memory at start-up and never stored: relying pa… | Intent | high |  | pending |
-| C0183 | packages/src/Lamina.Stubs.Oidc.Issuer/TokenEndpoint.cs:7 | NOC0001 | The authorization_code grant only: no refresh, no other gran… | Intent | low |  | unsure |
+| C0183 | packages/src/Lamina.Stubs.Oidc.Issuer/TokenEndpoint.cs:7 | NOC0001 | The authorization_code grant only: no refresh, no other gran… | Intent | user |  | pending |
 | C0184 | packages/src/Lamina.Stubs.Oidc.Issuer/TokenEndpoint.cs:95 | NOC0001 | RFC 6749 §2.3.1: the ID and secret are form-encoded before t… | Intent | high |  | pending |
 | C0185 | packages/src/Lamina.Stubs.Oidc.Issuer/Tokens.cs:6 | NOC0001 | Stamped on real time: a cookie BFF validates the id token on… | Intent | high |  | pending |
 
@@ -255,31 +258,31 @@ None settled yet.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0186 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:6-8 | NOC0003 | One request WireMock received, with what it answered. | Documentation | high |  | pending |
-| C0187 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:22-24 | NOC0003 | Gets the request's JSON body, or null when it had none. | Documentation | high |  | pending |
-| C0188 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:27-29 | NOC0003 | Gets the status WireMock answered with, or null when it didn… | Documentation | high |  | pending |
-| C0189 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:37-39 | NOC0003 | Gets the JSON body WireMock answered with, or null when it h… | Documentation | high |  | pending |
-| C0190 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:42-45 | NOC0003 | Gets a value indicating whether a fault spoiled the answer,… | Documentation | high |  | pending |
-| C0191 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:53-55 | NOC0003 | Returns the first value of the request header name, ignoring… | Documentation | high |  | pending |
-| C0192 | packages/src/Lamina.Stubs.WireMock/StubRequest.cs:7-10 | NOC0003 | What a request looks like: its method, path and body fields.… | Documentation | high |  | pending |
-| C0193 | packages/src/Lamina.Stubs.WireMock/StubRequest.cs:25-28 | NOC0003 | Matches requests whose JSON body field field contains value,… | Documentation | high |  | pending |
-| C0194 | packages/src/Lamina.Stubs.WireMock/StubResponse.cs:6-8 | NOC0003 | A canned answer: a status and, optionally, a JSON body. | Documentation | high |  | pending |
-| C0195 | packages/src/Lamina.Stubs.WireMock/StubResponse.cs:26-29 | NOC0003 | Gets a value indicating whether the body is a Handlebars tem… | Documentation | high |  | pending |
-| C0196 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:6-9 | NOC0003 | A rule being built for one request description. Each termina… | Documentation | high |  | pending |
-| C0197 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:13-15 | NOC0003 | How long WillTimeOut holds the answer back: longer than any… | Documentation | high |  | pending |
-| C0198 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:35-38 | NOC0003 | Answers status with no body times times, then falls through… | Documentation | high |  | pending |
-| C0199 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:42-45 | NOC0003 | Answers status with an empty body times times, at once: the… | Documentation | high |  | pending |
-| C0200 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:49-52 | NOC0003 | Answers status with a garbage body times times, at once. The… | Documentation | high |  | pending |
-| C0201 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:56-59 | NOC0003 | Holds every answer back for TimeOutDelay, so the caller's ow… | Documentation | high |  | pending |
-| C0202 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:62-65 | NOC0003 | Holds every answer back for delay, then answers then. The jo… | Documentation | high |  | pending |
-| C0203 | packages/src/Lamina.Stubs.WireMock/WireMockImage.cs:3-6 | NOC0003 | The WireMock.Net container image Lamina's admin client is ch… | Documentation | high |  | pending |
-| C0204 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:8-11 | NOC0003 | A LaminaStub over WireMock.Net's admin REST API. A team stub… | Documentation | high |  | pending |
+| C0186 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:6-8 | NOC0003 | One request WireMock received, with what it answered. | Documentation | high | editorconfig | suppressed |
+| C0187 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:22-24 | NOC0003 | Gets the request's JSON body, or null when it had none. | Documentation | high | editorconfig | suppressed |
+| C0188 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:27-29 | NOC0003 | Gets the status WireMock answered with, or null when it didn… | Documentation | high | editorconfig | suppressed |
+| C0189 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:37-39 | NOC0003 | Gets the JSON body WireMock answered with, or null when it h… | Documentation | high | editorconfig | suppressed |
+| C0190 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:42-45 | NOC0003 | Gets a value indicating whether a fault spoiled the answer,… | Documentation | high | editorconfig | suppressed |
+| C0191 | packages/src/Lamina.Stubs.WireMock/JournalEntry.cs:53-55 | NOC0003 | Returns the first value of the request header name, ignoring… | Documentation | high | editorconfig | suppressed |
+| C0192 | packages/src/Lamina.Stubs.WireMock/StubRequest.cs:7-10 | NOC0003 | What a request looks like: its method, path and body fields.… | Documentation | high | editorconfig | suppressed |
+| C0193 | packages/src/Lamina.Stubs.WireMock/StubRequest.cs:25-28 | NOC0003 | Matches requests whose JSON body field field contains value,… | Documentation | high | editorconfig | suppressed |
+| C0194 | packages/src/Lamina.Stubs.WireMock/StubResponse.cs:6-8 | NOC0003 | A canned answer: a status and, optionally, a JSON body. | Documentation | high | editorconfig | suppressed |
+| C0195 | packages/src/Lamina.Stubs.WireMock/StubResponse.cs:26-29 | NOC0003 | Gets a value indicating whether the body is a Handlebars tem… | Documentation | high | editorconfig | suppressed |
+| C0196 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:6-9 | NOC0003 | A rule being built for one request description. Each termina… | Documentation | high | editorconfig | suppressed |
+| C0197 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:13-15 | NOC0003 | How long WillTimeOut holds the answer back: longer than any… | Documentation | high | editorconfig | suppressed |
+| C0198 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:35-38 | NOC0003 | Answers status with no body times times, then falls through… | Documentation | high | editorconfig | suppressed |
+| C0199 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:42-45 | NOC0003 | Answers status with an empty body times times, at once: the… | Documentation | high | editorconfig | suppressed |
+| C0200 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:49-52 | NOC0003 | Answers status with a garbage body times times, at once. The… | Documentation | high | editorconfig | suppressed |
+| C0201 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:56-59 | NOC0003 | Holds every answer back for TimeOutDelay, so the caller's ow… | Documentation | high | editorconfig | suppressed |
+| C0202 | packages/src/Lamina.Stubs.WireMock/StubRule.cs:62-65 | NOC0003 | Holds every answer back for delay, then answers then. The jo… | Documentation | high | editorconfig | suppressed |
+| C0203 | packages/src/Lamina.Stubs.WireMock/WireMockImage.cs:3-6 | NOC0003 | The WireMock.Net container image Lamina's admin client is ch… | Documentation | high | editorconfig | suppressed |
+| C0204 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:8-11 | NOC0003 | A LaminaStub over WireMock.Net's admin REST API. A team stub… | Documentation | high | editorconfig | suppressed |
 | C0205 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:14 | NOC0001 | In WireMock a lower number wins: a spec's rules beat the run… | Intent | high |  | pending |
-| C0206 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:33-35 | NOC0003 | Starts a rule for this spec. The request must be keyed to th… | Documentation | high |  | pending |
-| C0207 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:38-41 | NOC0003 | Returns this spec's requests that match request, oldest firs… | Documentation | high |  | pending |
-| C0208 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:49-53 | NOC0003 | Attaches the requests whose URL, body or baggage header hold… | Documentation | high |  | pending |
-| C0209 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:79-82 | NOC0003 | Installs a run-level rule that matches anyone's requests, un… | Documentation | high |  | pending |
-| C0210 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:116-119 | NOC0003 | Adds a fault for this spec. With times, the fault is a per-s… | Documentation | high |  | pending |
+| C0206 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:33-35 | NOC0003 | Starts a rule for this spec. The request must be keyed to th… | Documentation | high | editorconfig | suppressed |
+| C0207 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:38-41 | NOC0003 | Returns this spec's requests that match request, oldest firs… | Documentation | high | editorconfig | suppressed |
+| C0208 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:49-53 | NOC0003 | Attaches the requests whose URL, body or baggage header hold… | Documentation | high | editorconfig | suppressed |
+| C0209 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:79-82 | NOC0003 | Installs a run-level rule that matches anyone's requests, un… | Documentation | high | editorconfig | suppressed |
+| C0210 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:116-119 | NOC0003 | Adds a fault for this spec. With times, the fault is a per-s… | Documentation | high | editorconfig | suppressed |
 | C0211 | packages/src/Lamina.Stubs.WireMock/WireMockStub.cs:147-148 | NOC0001 | A scenario starts with no state, which is what a mapping wit… | Intent | high |  | pending |
 
 ## packages/src/Lamina.Sut.Aspire
@@ -289,47 +292,47 @@ None settled yet.
 | C0212 | packages/src/Lamina.Sut.Aspire/AspireSut.cs:93 | NOC0001 | Aspire adds hidden helper resources, such as a project's "&lt;n… | Intent | high |  | pending |
 | C0213 | packages/src/Lamina.Sut.Aspire/AspireSut.cs:134 | NOC0001 | Logs are keyed by the running instance's ID, such as "late-a… | Intent | high |  | pending |
 | C0214 | packages/src/Lamina.Sut.Aspire/AspireSutProvider.cs:36 | NOC0001 | Resolved once, after start, when every endpoint has its port… | Intent | high |  | pending |
-| C0215 | packages/src/Lamina.Sut.Aspire/SutBuilderAspireExtensions.cs:5-7 | NOC0003 | Registers the aspire SUT provider, which starts an Aspire Ap… | Documentation | high |  | pending |
-| C0216 | packages/src/Lamina.Sut.Aspire/SutBuilderAspireExtensions.cs:13-19 | NOC0003 | Starts TAppHost through DistributedApplicationTestingBuilder… | Documentation | high |  | pending |
+| C0215 | packages/src/Lamina.Sut.Aspire/SutBuilderAspireExtensions.cs:5-7 | NOC0003 | Registers the aspire SUT provider, which starts an Aspire Ap… | Documentation | high | editorconfig | suppressed |
+| C0216 | packages/src/Lamina.Sut.Aspire/SutBuilderAspireExtensions.cs:13-19 | NOC0003 | Starts TAppHost through DistributedApplicationTestingBuilder… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.Sut.Deployed
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0217 | packages/src/Lamina.Sut.Deployed/SutBuilderDeployedExtensions.cs:3-5 | NOC0003 | Registers the deployed SUT provider, which points the run at… | Documentation | high |  | pending |
-| C0218 | packages/src/Lamina.Sut.Deployed/SutBuilderDeployedExtensions.cs:11-14 | NOC0003 | Adds deployed alongside another provider, such as Aspire&lt;… | Documentation | high |  | pending |
-| C0219 | packages/src/Lamina.Sut.Deployed/SutBuilderDeployedExtensions.cs:17-23 | NOC0003 | Adds deployed, which reads Lamina:Sut:Deployed:Endpoints:&lt… | Documentation | high |  | pending |
+| C0217 | packages/src/Lamina.Sut.Deployed/SutBuilderDeployedExtensions.cs:3-5 | NOC0003 | Registers the deployed SUT provider, which points the run at… | Documentation | high | editorconfig | suppressed |
+| C0218 | packages/src/Lamina.Sut.Deployed/SutBuilderDeployedExtensions.cs:11-14 | NOC0003 | Adds deployed alongside another provider, such as Aspire&lt;… | Documentation | high | editorconfig | suppressed |
+| C0219 | packages/src/Lamina.Sut.Deployed/SutBuilderDeployedExtensions.cs:17-23 | NOC0003 | Adds deployed, which reads Lamina:Sut:Deployed:Endpoints:&lt… | Documentation | high | editorconfig | suppressed |
 
 ## packages/src/Lamina.XunitV3
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0220 | packages/src/Lamina.XunitV3/ChannelsAttribute.cs:3-6 | NOC0003 | Runs an abstract spec class once per channel. The channel ge… | Documentation | high |  | pending |
-| C0221 | packages/src/Lamina.XunitV3/LaminaDiagnosticsException.cs:3-5 | NOC0003 | Carries a failing spec's footer (test ID, channel and aliase… | Documentation | high |  | pending |
-| C0222 | packages/src/Lamina.XunitV3/LaminaFixture.cs:5-10 | NOC0003 | The run, as an xUnit assembly fixture. Register it once per… | Documentation | high |  | pending |
-| C0223 | packages/src/Lamina.XunitV3/LaminaSpec.cs:8-11 | NOC0003 | Base of every spec class. Each test gets its own spec scope,… | Documentation | high |  | pending |
-| C0224 | packages/src/Lamina.XunitV3/LaminaSpec.cs:21-23 | NOC0003 | Gets this spec's scope. It exists from InitializeAsync on, s… | Documentation | high |  | pending |
-| C0225 | packages/src/Lamina.XunitV3/LaminaSpec.cs:39-44 | NOC0003 | Writes the spec's footer (test ID, channel and aliases) to t… | Documentation | high |  | pending |
-| C0226 | packages/src/Lamina.XunitV3/LaminaSpec.cs:75-77 | NOC0003 | Returns this spec's instance of T. Wrap it in a property on… | Documentation | high |  | pending |
-| C0227 | packages/src/Lamina.XunitV3/LaminaTestFramework.cs:6-11 | NOC0003 | xUnit's test framework, plus Lamina:Repeat: when it is N abo… | Documentation | high |  | pending |
-| C0228 | packages/src/Lamina.XunitV3/Repeat.cs:6-8 | NOC0003 | Reads Lamina:Repeat: how many copies of each spec discovery… | Documentation | high |  | pending |
-| C0229 | packages/src/Lamina.XunitV3/RepeatingDiscoverer.cs:7-12 | NOC0003 | xUnit's discoverer, which hands on copies copies of each tes… | Documentation | high |  | pending |
+| C0220 | packages/src/Lamina.XunitV3/ChannelsAttribute.cs:3-6 | NOC0003 | Runs an abstract spec class once per channel. The channel ge… | Documentation | high | editorconfig | suppressed |
+| C0221 | packages/src/Lamina.XunitV3/LaminaDiagnosticsException.cs:3-5 | NOC0003 | Carries a failing spec's footer (test ID, channel and aliase… | Documentation | high | editorconfig | suppressed |
+| C0222 | packages/src/Lamina.XunitV3/LaminaFixture.cs:5-10 | NOC0003 | The run, as an xUnit assembly fixture. Register it once per… | Documentation | high | editorconfig | suppressed |
+| C0223 | packages/src/Lamina.XunitV3/LaminaSpec.cs:8-11 | NOC0003 | Base of every spec class. Each test gets its own spec scope,… | Documentation | high | editorconfig | suppressed |
+| C0224 | packages/src/Lamina.XunitV3/LaminaSpec.cs:21-23 | NOC0003 | Gets this spec's scope. It exists from InitializeAsync on, s… | Documentation | high | editorconfig | suppressed |
+| C0225 | packages/src/Lamina.XunitV3/LaminaSpec.cs:39-44 | NOC0003 | Writes the spec's footer (test ID, channel and aliases) to t… | Documentation | high | editorconfig | suppressed |
+| C0226 | packages/src/Lamina.XunitV3/LaminaSpec.cs:75-77 | NOC0003 | Returns this spec's instance of T. Wrap it in a property on… | Documentation | high | editorconfig | suppressed |
+| C0227 | packages/src/Lamina.XunitV3/LaminaTestFramework.cs:6-11 | NOC0003 | xUnit's test framework, plus Lamina:Repeat: when it is N abo… | Documentation | high | editorconfig | suppressed |
+| C0228 | packages/src/Lamina.XunitV3/Repeat.cs:6-8 | NOC0003 | Reads Lamina:Repeat: how many copies of each spec discovery… | Documentation | high | editorconfig | suppressed |
+| C0229 | packages/src/Lamina.XunitV3/RepeatingDiscoverer.cs:7-12 | NOC0003 | xUnit's discoverer, which hands on copies copies of each tes… | Documentation | high | editorconfig | suppressed |
 | C0230 | packages/src/Lamina.XunitV3/XunitEvidenceSink.cs:5-6 | NOC0001 | Attaches evidence to the xUnit result. Files are also writte… | Intent | high |  | pending |
 
 ## packages/src/Lamina.XunitV3.Generators
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0231 | packages/src/Lamina.XunitV3.Generators/ChannelGenerator.cs:10-13 | NOC0003 | Expands an abstract spec class marked [Channels(...)] into o… | Documentation | high |  | pending |
+| C0231 | packages/src/Lamina.XunitV3.Generators/ChannelGenerator.cs:10-13 | NOC0003 | Expands an abstract spec class marked [Channels(...)] into o… | Documentation | high | editorconfig | suppressed |
 
 ## packages/tests/Lamina.Analyzers.Tests
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0232 | packages/tests/Lamina.Analyzers.Tests/AnalyzerRun.cs:9-12 | NOC0003 | Runs one analyzer over test sources in a project with the gi… | Documentation | high |  | pending |
-| C0233 | packages/tests/Lamina.Analyzers.Tests/AnalyzerRun.cs:30-32 | NOC0003 | Adds a reference to an (empty) assembly named Lamina.Runtime… | Documentation | high |  | pending |
+| C0232 | packages/tests/Lamina.Analyzers.Tests/AnalyzerRun.cs:9-12 | NOC0003 | Runs one analyzer over test sources in a project with the gi… | Intent | high |  | pending |
+| C0233 | packages/tests/Lamina.Analyzers.Tests/AnalyzerRun.cs:30-32 | NOC0003 | Adds a reference to an (empty) assembly named Lamina.Runtime… | Intent | high |  | pending |
 | C0234 | packages/tests/Lamina.Analyzers.Tests/LayerTests.cs:15 | NOC0001 | The warning belongs to the project, not to a file, so markin… | Intent | high |  | pending |
-| C0235 | packages/tests/Lamina.Analyzers.Tests/Stubs.cs:3-6 | NOC0003 | Stand-ins for third-party and Lamina types, declared in thei… | Documentation | high |  | pending |
+| C0235 | packages/tests/Lamina.Analyzers.Tests/Stubs.cs:3-6 | NOC0003 | Stand-ins for third-party and Lamina types, declared in thei… | Intent | high |  | pending |
 
 ## packages/tests/Lamina.Aspire.IntegrationTests
 
@@ -379,7 +382,7 @@ None settled yet.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0250 | packages/tests/Lamina.Kafka.IntegrationTests/KafkaSuite.cs:6 | NOC0001 | The shared integration AppHost with its broker and relay. | Noise | low |  | unsure |
+| C0250 | packages/tests/Lamina.Kafka.IntegrationTests/KafkaSuite.cs:6 | NOC0001 | The shared integration AppHost with its broker and relay. | Noise | user |  | pending |
 | C0251 | packages/tests/Lamina.Kafka.IntegrationTests/KafkaSuite.cs:20 | NOC0001 | One run for every test in a class: each starts the AppHost a… | Intent | high |  | pending |
 | C0252 | packages/tests/Lamina.Kafka.IntegrationTests/RawClients.cs:6 | NOC0001 | Plain Confluent.Kafka clients, standing in for a SUT's produ… | Intent | high |  | pending |
 
@@ -484,10 +487,10 @@ None settled yet.
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0294 | folio/src/Folio.AppHost/AppHost.cs:15-16 | NOC0001 | Every unit's services share this server, and each pools up t… | Intent | high |  | pending |
-| C0295 | folio/src/Folio.AppHost/AppHost.cs:54 | NOC0001 | Pinned so the suites' committed Deployed settings can name i… | Intent | low |  | unsure |
+| C0295 | folio/src/Folio.AppHost/AppHost.cs:54 | NOC0001 | Pinned so the suites' committed Deployed settings can name i… | Intent | user |  | pending |
 | C0296 | folio/src/Folio.AppHost/AppHost.cs:93 | NOC0001 | Payments sends payment outcomes to Ordering, and Ordering wa… | Intent | high |  | pending |
-| C0297 | folio/src/Folio.AppHost/FolioKafka.cs:8 | NOC0001 | Pinned so the suites' committed Deployed settings can name i… | Intent | low |  | unsure |
-| C0298 | folio/src/Folio.AppHost/FolioKafka.cs:11 | NOC0001 | Literal names, not Folio.Events: the acceptance suites refer… | Intent | low |  | unsure |
+| C0297 | folio/src/Folio.AppHost/FolioKafka.cs:8 | NOC0001 | Pinned so the suites' committed Deployed settings can name i… | Intent | user |  | pending |
+| C0298 | folio/src/Folio.AppHost/FolioKafka.cs:11 | NOC0001 | Literal names, not Folio.Events: the acceptance suites refer… | Decision | user |  | pending |
 | C0299 | folio/src/Folio.AppHost/FolioKafka.cs:14-16 | NOC0001 | apache/kafka ignores its built-in KRaft defaults once any KA… | Intent | high |  | pending |
 | C0300 | folio/src/Folio.AppHost/FolioKafka.cs:33 | NOC0001 | Aspire runs this before a resource that waits for the broker… | Intent | high |  | pending |
 | C0301 | folio/src/Folio.AppHost/FolioKafka.cs:44 | NOC0001 | A persistent broker, or a restart of the resource, already h… | Intent | high |  | pending |
@@ -497,14 +500,14 @@ None settled yet.
 | C0305 | folio/src/Folio.AppHost/LaminaRuntime.cs:5-6 | NOC0001 | The acceptance profile enables the Lamina runtime in every F… | Excuse | high |  | pending |
 | C0306 | folio/src/Folio.AppHost/OidcIssuer.cs:6-7 | NOC0001 | The acceptance profile's identity provider: Lamina's OIDC is… | Intent | high |  | pending |
 | C0307 | folio/src/Folio.AppHost/OidcIssuer.cs:33 | NOC0001 | The issuer serves plain HTTP, which only the acceptance prof… | Intent | high |  | pending |
-| C0308 | folio/src/Folio.AppHost/WireMockStubs.cs:3-4 | NOC0001 | The acceptance profile's third-party stubs: one WireMock con… | Intent | low |  | unsure |
+| C0308 | folio/src/Folio.AppHost/WireMockStubs.cs:3-4 | NOC0001 | The acceptance profile's third-party stubs: one WireMock con… | Intent | user |  | pending |
 | C0309 | folio/src/Folio.AppHost/WireMockStubs.cs:9-10 | NOC0001 | Pinned so start-up time and stub behaviour can't change with… | Intent | high |  | pending |
 
 ## folio/src/Folio.Catalogue
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0310 | folio/src/Folio.Catalogue/Book.cs:9 | NOC0001 | Opaque: the publisher's identifier for the title, never chec… | Intent | low |  | unsure |
+| C0310 | folio/src/Folio.Catalogue/Book.cs:9 | NOC0001 | Opaque: the publisher's identifier for the title, never chec… | Intent | user |  | pending |
 | C0311 | folio/src/Folio.Catalogue/BookCache.cs:6 | NOC0001 | Each book's title and price, read through Redis. Never stock… | Intent | high |  | pending |
 | C0312 | folio/src/Folio.Catalogue/BookCache.cs:11 | NOC0001 | Redis expires keys on real time, so its TTL only bounds memo… | Intent | high |  | pending |
 | C0313 | folio/src/Folio.Catalogue/BookPrices.cs:5-6 | NOC0001 | Every price write goes through here: commit to Postgres, the… | Intent | high |  | pending |
@@ -515,9 +518,9 @@ None settled yet.
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
 | C0315 | folio/src/Folio.Events/FolioHeaders.cs:3 | NOC0001 | Aspire's producer adds traceparent and baggage to these. | Intent | high |  | pending |
-| C0316 | folio/src/Folio.Events/FolioHeaders.cs:10 | NOC0001 | ISO 8601 round-trip ("O"). Event time lives only here: Folio… | Intent | low |  | unsure |
-| C0317 | folio/src/Folio.Events/FolioJson.cs:5 | NOC0001 | Changes to the records are additive only; a breaking change… | Decision | low |  | unsure |
-| C0318 | folio/src/Folio.Events/FolioTopics.cs:3 | NOC0001 | Every topic has one partition and is keyed by order ID, so o… | Decision | low |  | unsure |
+| C0316 | folio/src/Folio.Events/FolioHeaders.cs:10 | NOC0001 | ISO 8601 round-trip ("O"). Event time lives only here: Folio… | Decision | user |  | pending |
+| C0317 | folio/src/Folio.Events/FolioJson.cs:5 | NOC0001 | Changes to the records are additive only; a breaking change… | Decision | user |  | pending |
+| C0318 | folio/src/Folio.Events/FolioTopics.cs:3 | NOC0001 | Every topic has one partition and is keyed by order ID, so o… | Decision | user |  | pending |
 | C0319 | folio/src/Folio.Events/OrderCompleted.cs:3 | NOC0001 | Published at least once, so consumers deduplicate by order I… | Decision | high |  | pending |
 | C0320 | folio/src/Folio.Events/ShipmentCollected.cs:3 | NOC0001 | Published for every collected webhook the carrier sends, so… | Decision | high |  | pending |
 
@@ -530,10 +533,10 @@ None settled yet.
 | C0323 | folio/src/Folio.Fulfilment/BookingWorker.cs:19 | NOC0001 | Before the OrderCompleted consumer starts, so a shipment is… | Intent | high |  | pending |
 | C0324 | folio/src/Folio.Fulfilment/BookingWorker.cs:26 | NOC0001 | A shipment whose booking is cut short by stopping stays Queu… | Intent | high |  | pending |
 | C0325 | folio/src/Folio.Fulfilment/BookingWorker.cs:118 | NOC0001 | Registers everything that books shipments, but not the Order… | Intent | high |  | pending |
-| C0326 | folio/src/Folio.Fulfilment/CarrierClient.cs:6 | NOC0001 | Bookings carry no delivery address: OrderCompleted has none. | Intent | low |  | unsure |
+| C0326 | folio/src/Folio.Fulfilment/CarrierClient.cs:6 | NOC0001 | Bookings carry no delivery address: OrderCompleted has none. | Intent | user |  | pending |
 | C0327 | folio/src/Folio.Fulfilment/CarrierClient.cs:11-12 | NOC0001 | A lost answer, an unreadable one or a failure to record it a… | Decision | high |  | pending |
 | C0328 | folio/src/Folio.Fulfilment/CarrierWebhookEndpoints.cs:12-14 | NOC0001 | The carrier posts {type, shipmentId, reference, occurredAt}… | Decision | high |  | pending |
-| C0329 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:10-11 | NOC0001 | Hears Commerce's completed orders (group fulfilment) and han… | Intent | low |  | unsure |
+| C0329 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:10-11 | NOC0001 | Hears Commerce's completed orders (group fulfilment) and han… | Decision | user |  | pending |
 | C0330 | folio/src/Folio.Fulfilment/OrderCompletedConsumer.cs:23 | NOC0001 | Consume blocks its thread, so the loop gets one of its own. | Intent | high |  | pending |
 | C0331 | folio/src/Folio.Fulfilment/Shipment.cs:19 | NOC0001 | The test context of the order's event, as W3C baggage, so a… | Intent | high |  | pending |
 | C0332 | folio/src/Folio.Fulfilment/Shipment.cs:26 | NOC0001 | False unless the carrier has booked it: a collection can onl… | Intent | high |  | pending |
@@ -551,7 +554,7 @@ None settled yet.
 | C0339 | folio/src/Folio.Notifications/OutboxMessage.cs:3 | NOC0001 | One email waiting to be sent, or already sent. An order gets… | Intent | high |  | pending |
 | C0340 | folio/src/Folio.Notifications/OutboxMessage.cs:12 | NOC0001 | The kind of message, which is also the email gateway's templ… | Intent | high |  | pending |
 | C0341 | folio/src/Folio.Notifications/OutboxMessage.cs:19 | NOC0001 | The test context of the event that queued the message, as W3… | Intent | high |  | pending |
-| C0342 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:9-10 | NOC0001 | Hears Fulfilment's collected shipments (group notifications)… | Intent | low |  | unsure |
+| C0342 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:9-10 | NOC0001 | Hears Fulfilment's collected shipments (group notifications)… | Decision | user |  | pending |
 | C0343 | folio/src/Folio.Notifications/ShipmentCollectedConsumer.cs:22 | NOC0001 | Consume blocks its thread, so the loop gets one of its own. | Intent | high |  | pending |
 
 ## folio/src/Folio.Ordering
@@ -593,7 +596,7 @@ None settled yet.
 | C0366 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:6 | NOC0001 | AddServiceDefaults gives every HttpClient the standard resil… | Intent | high |  | pending |
 | C0367 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:9 | NOC0001 | The circuit breaker requires a sampling duration of at least… | Intent | high |  | pending |
 | C0368 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:12-13 | NOC0001 | For a client whose caller owns every retry: the standard han… | Intent | high |  | pending |
-| C0369 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:16 | NOC0001 | RemoveAllResilienceHandlers is experimental; it is the only… | Intent | low |  | unsure |
+| C0369 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:16 | NOC0001 | RemoveAllResilienceHandlers is experimental; it is the only… | Intent | user |  | pending |
 | C0370 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:22-23 | NOC0001 | For a client whose unsafe requests are idempotent: they may… | Intent | high |  | pending |
 | C0371 | folio/src/Folio.ServiceDefaults/ClientResilience.cs:27 | NOC0001 | For a client whose unsafe requests mustn't be sent twice at… | Noise | high |  | pending |
 | C0372 | folio/src/Folio.ServiceDefaults/Extensions.cs:35 | NOC0001 | Health endpoints in production have security implications: h… | Intent | high |  | pending |
@@ -613,11 +616,11 @@ None settled yet.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0379 | folio/src/Folio.WebBff/BffAuthentication.cs:7 | NOC0001 | A cookie BFF: a confidential OIDC client using code + PKCE,… | Decision | low |  | unsure |
+| C0379 | folio/src/Folio.WebBff/BffAuthentication.cs:7 | NOC0001 | A cookie BFF: a confidential OIDC client using code + PKCE,… | Intent | user |  | pending |
 | C0380 | folio/src/Folio.WebBff/BffAuthentication.cs:57 | NOC0001 | Over plain HTTP the default Secure correlation and nonce coo… | Intent | high |  | pending |
 | C0381 | folio/src/Folio.WebBff/BffAuthentication.cs:79 | NOC0001 | An open redirect would let any site bounce a signed-in user… | Intent | high |  | pending |
 | C0382 | folio/src/Folio.WebBff/FolioServiceClients.cs:17-18 | NOC0001 | Placing an order isn't safe to repeat: a retried POST /order… | Intent | high |  | pending |
-| C0383 | folio/src/Folio.WebBff/FolioServiceClients.cs:24-25 | NOC0001 | Inner services trust the BFF to say who the user is; they ne… | Decision | low |  | unsure |
+| C0383 | folio/src/Folio.WebBff/FolioServiceClients.cs:24-25 | NOC0001 | Inner services trust the BFF to say who the user is; they ne… | Decision | user |  | pending |
 | C0384 | folio/src/Folio.WebBff/WebAppHosting.cs:3-5 | NOC0001 | Serves Folio.Web, the Blazor WebAssembly app, from the BFF's… | Intent | high |  | pending |
 
 ## folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers
@@ -626,7 +629,7 @@ None settled yet.
 |---|---|---|---|---|---|---|---|
 | C0385 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/ApiDrivers.cs:12 | NOC0001 | The drivers sign in through the BFF's real code flow, with a… | Intent | high |  | pending |
 | C0386 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/ApiSession.cs:3-4 | NOC0001 | Who the spec's actor drivers act as: the user who last signe… | Intent | high |  | pending |
-| C0387 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:6-7 | NOC0001 | Reads Commerce's order events as a real consumer would: from… | Intent | low |  | unsure |
+| C0387 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:6-7 | NOC0001 | Reads Commerce's order events as a real consumer would: from… | Decision | user |  | pending |
 | C0388 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/KafkaOrderEventsProbe.cs:25 | NOC0001 | Only the fields this suite reads. | Intent | high |  | pending |
 | C0389 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/OrderEvents.cs:9 | NOC0001 | The probe reads through the suite's SutKafka, so the suite m… | Intent | high |  | pending |
 | C0390 | folio/tests/Commerce/Folio.Commerce.Acceptance.Drivers/Publisher.cs:12 | NOC0001 | The feed posts straight to the catalogue's webhook, so the S… | Intent | high |  | pending |
@@ -678,7 +681,7 @@ None settled yet.
 
 | ID | Location | Rule | Text | Category | Confidence | Destination | Status |
 |---|---|---|---|---|---|---|---|
-| C0424 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:7-8 | NOC0001 | Sends Commerce's order events as Commerce would: to the topi… | Intent | low |  | unsure |
+| C0424 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:7-8 | NOC0001 | Sends Commerce's order events as Commerce would: to the topi… | Decision | user |  | pending |
 | C0425 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/KafkaOrderEventsFeed.cs:31 | NOC0001 | Everything Fulfilment requires of the event: it reads every… | Intent | high |  | pending |
 | C0426 | folio/tests/Fulfilment/Folio.Fulfilment.Acceptance.Drivers/OrderEvents.cs:9 | NOC0001 | The feed publishes through the suite's SutKafka, so the suit… | Intent | high |  | pending |
 
