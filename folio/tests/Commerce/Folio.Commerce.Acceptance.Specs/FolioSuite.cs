@@ -30,6 +30,6 @@ public sealed class FolioSuite : LaminaSuite
             .AddPublisherFeed()
             .AddStub<PaymentProviderStub>()
             .AddStub<IdentityStub>()
-            .RequireEndpoint("payments") // The payment provider stub's webhooks go to Payments.
+            .RequireEndpoint("payments")
             .AddDslsFromAssemblyOf<CatalogueDsl>();
 }

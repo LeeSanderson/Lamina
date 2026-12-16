@@ -2,7 +2,6 @@ using Lamina.XunitV3;
 
 namespace Folio.Commerce.Acceptance.Specs;
 
-// Payment recovery happens behind the user's back, so these specs have nothing to show on another channel.
 [Channels(FolioChannels.Api)]
 public abstract class PaymentRecoverySpecs : FolioSpec
 {
