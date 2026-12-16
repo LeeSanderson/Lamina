@@ -194,7 +194,6 @@ public sealed class RuntimeCheckTests
         }
     }
 
-    // Services that run the echo endpoint, each of which can be told to misbehave.
     private sealed class FakeEchoServices : HttpMessageHandler
     {
         private List<string>? _events;

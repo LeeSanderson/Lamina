@@ -13,10 +13,8 @@ internal sealed class TestSuite(Action<LaminaBuilder> configure) : LaminaSuite
 
     public string? Settings { get; init; }
 
-    // The endpoint names the fake SUT lists; none unless a test sets them.
     public IReadOnlyCollection<string> Endpoints { get; init; } = [];
 
-    // The connection strings the fake SUT has; none unless a test sets them.
     public IReadOnlyDictionary<string, string> ConnectionStrings { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     protected override string SettingsDirectory => Settings ?? base.SettingsDirectory;
