@@ -6,8 +6,8 @@ using Folio.Events;
 
 namespace Folio.Ordering;
 
-// Publishes straight to Kafka, with no outbox, and waits for the broker. Aspire's producer adds traceparent and the current
-// baggage, so the event carries the test context of the request that confirmed the order.
+// Aspire's producer adds traceparent and the current baggage, so the event carries the test context of the request that
+// confirmed the order.
 internal sealed class OrderEventPublisher(IProducer<string, byte[]> producer, TimeProvider time)
 {
     private const string Pounds = "GBP";

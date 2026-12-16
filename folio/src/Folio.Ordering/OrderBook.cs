@@ -66,9 +66,7 @@ internal sealed class OrderBook(
     {
         var settled = order.Status == OrderStatus.Pending ? await SettleAsync(order, outcome, cancellationToken) : order;
 
-        // OrderCompleted is published with no outbox, so every confirmation publishes it, even for an order that's already
-        // Confirmed: if an earlier publish was lost after the status update, a repeat closes the gap. Consumers deduplicate by
-        // order ID. A rejected order emits nothing.
+        // A rejected order emits nothing.
         if (settled.Status == OrderStatus.Confirmed && outcome == PaymentOutcome.Confirmed)
         {
             await events.PublishCompletedAsync(settled, cancellationToken);
