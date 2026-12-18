@@ -121,8 +121,8 @@ internal sealed class PaymentRetrySignal
         var wait = until is { } due ? Max(due - time.GetUtcNow(), TimeSpan.Zero) : Timeout.InfiniteTimeSpan;
         using var timer = new CancellationTokenSource(wait, time);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(timer.Token, cancellationToken);
-        var wokenUp = _wakeUps.Reader.WaitToReadAsync(either.Token).AsTask();
-        await Task.WhenAny(wokenUp);
+        Task wokenUp = _wakeUps.Reader.WaitToReadAsync(either.Token).AsTask();
+        await wokenUp.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         var nextPaymentFellDue = wokenUp.IsCanceled && !cancellationToken.IsCancellationRequested;
         if (!nextPaymentFellDue)
         {
