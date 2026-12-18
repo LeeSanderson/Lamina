@@ -12,9 +12,9 @@ var units = FolioUnits.From(builder.Configuration);
 
 var kafka = units.NeedKafka ? builder.AddFolioKafka("kafka") : null;
 
-const int postgresConnectionsForFiftyParallelSpecCopiesPerUnit = 500;
+const int postgresConnectionsForFiftyParallelSpecCopies = 500;
 var postgres = builder.AddPostgres("postgres")
-    .WithArgs("-c", $"max_connections={postgresConnectionsForFiftyParallelSpecCopiesPerUnit}");
+    .WithArgs("-c", $"max_connections={postgresConnectionsForFiftyParallelSpecCopies}");
 
 if (units.Has(FolioUnits.Commerce))
 {

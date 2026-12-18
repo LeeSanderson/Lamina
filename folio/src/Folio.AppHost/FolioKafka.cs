@@ -30,14 +30,14 @@ internal static class FolioKafka
         var bootstrapServers = await kafka.ConnectionStringExpression.GetValueAsync(ct);
         using var admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = bootstrapServers }).Build();
         var creating = admin.CreateTopicsAsync(Topics.Select(topic => new TopicSpecification { Name = topic, NumPartitions = 1, ReplicationFactor = 1 }));
-        await Task.WhenAny(creating);
-        if (!BrokerAlreadyHadThem(creating))
+        await creating.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (!TopicsAlreadyExisted(creating))
         {
             await creating;
         }
     }
 
-    private static bool BrokerAlreadyHadThem(Task creating) =>
+    private static bool TopicsAlreadyExisted(Task creating) =>
         creating.Exception?.InnerException is CreateTopicsException exception
         && exception.Results.TrueForAll(result => result.Error.Code is ErrorCode.NoError or ErrorCode.TopicAlreadyExists);
 }
