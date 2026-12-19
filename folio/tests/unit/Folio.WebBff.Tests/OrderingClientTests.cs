@@ -35,6 +35,23 @@ public sealed class OrderingClientTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task APlacementWhoseAnswerIsLostIsSentAgainWithTheSameKeyAndBody()
+    {
+        _ordering.LoseTheNextAnswer();
+        _ordering.Answers.Enqueue(HttpStatusCode.Created);
+
+        using var response = await Client().PlaceOrderAsync(new PlaceOrderRequest(Guid.NewGuid(), 1, "visa"), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var requests = _ordering.Requests;
+        requests.Count.ShouldBe(2);
+        requests[0].IdempotencyKey.ShouldHaveSingleItem();
+        requests[1].IdempotencyKey.ShouldBe(requests[0].IdempotencyKey);
+        requests[0].Body.ShouldNotBeEmpty();
+        requests[1].Body.ShouldBe(requests[0].Body);
+    }
+
+    [Fact]
     public async Task APlacementOrderingFailsIsRetriedWithTheSameIdempotencyKey()
     {
         _ordering.Answers.Enqueue(HttpStatusCode.ServiceUnavailable);
@@ -45,7 +62,6 @@ public sealed class OrderingClientTests : IAsyncDisposable
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var keys = _ordering.Requests.Select(r => r.IdempotencyKey).ToList();
         keys.Count.ShouldBe(2);
-        keys[0].ShouldHaveSingleItem();
         keys[1].ShouldBe(keys[0]);
     }
 
@@ -81,21 +97,36 @@ public sealed class OrderingClientTests : IAsyncDisposable
 
     private OrderingClient Client() => _app.Services.GetRequiredService<OrderingClient>();
 
+    private sealed record OrderingRequest(string[] Subject, string[] Email, string[] IdempotencyKey, string Body);
+
     private sealed class FakeOrdering : HttpMessageHandler
     {
-        private readonly ConcurrentQueue<(string[] Subject, string[] Email, string[] IdempotencyKey)> _requests = new();
+        private readonly ConcurrentQueue<OrderingRequest> _requests = new();
+        private int _loseTheNextAnswer;
 
         internal ConcurrentQueue<HttpStatusCode> Answers { get; } = new();
 
-        internal IReadOnlyList<(string[] Subject, string[] Email, string[] IdempotencyKey)> Requests => [.. _requests];
+        internal IReadOnlyList<OrderingRequest> Requests => [.. _requests];
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        internal void LoseTheNextAnswer() => Interlocked.Exchange(ref _loseTheNextAnswer, 1);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            _requests.Enqueue((Values(request, FolioServiceClients.SubjectHeader), Values(request, FolioServiceClients.CustomerEmailHeader), Values(request, FolioServiceClients.IdempotencyKeyHeader)));
-            return Task.FromResult(new HttpResponseMessage(Answers.TryDequeue(out var status) ? status : HttpStatusCode.OK)
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            _requests.Enqueue(new OrderingRequest(
+                Values(request, FolioServiceClients.SubjectHeader),
+                Values(request, FolioServiceClients.CustomerEmailHeader),
+                Values(request, FolioServiceClients.IdempotencyKeyHeader),
+                body));
+            if (Interlocked.Exchange(ref _loseTheNextAnswer, 0) == 1)
+            {
+                throw new HttpRequestException("The connection dropped before Ordering answered.");
+            }
+
+            return new HttpResponseMessage(Answers.TryDequeue(out var status) ? status : HttpStatusCode.OK)
             {
                 Content = new StringContent("{}"),
-            });
+            };
         }
 
         private static string[] Values(HttpRequestMessage request, string header) =>
