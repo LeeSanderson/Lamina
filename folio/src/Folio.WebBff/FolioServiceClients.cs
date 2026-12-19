@@ -6,6 +6,7 @@ internal static class FolioServiceClients
 {
     internal const string SubjectHeader = "X-Folio-Subject";
     internal const string CustomerEmailHeader = "X-Folio-Customer-Email";
+    internal const string IdempotencyKeyHeader = "Idempotency-Key";
 
     internal static void AddFolioServiceClients(this WebApplicationBuilder builder)
     {
@@ -16,7 +17,7 @@ internal static class FolioServiceClients
 
         builder.Services.AddHttpClient<OrderingClient>(client => client.BaseAddress = builder.Configuration.ClientAddress("Ordering"))
             .AddHttpMessageHandler<UserForwardingHandler>()
-            .WithoutRetryingUnsafeRequests();
+            .WithoutCuttingAttemptsShort();
     }
 
     private sealed class UserForwardingHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler

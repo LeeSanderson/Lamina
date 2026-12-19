@@ -35,15 +35,29 @@ public sealed class OrderingClientTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task APlacementOrderingFailsIsNotRetriedSoItCannotPlaceASecondOrder()
+    public async Task APlacementOrderingFailsIsRetriedWithTheSameIdempotencyKey()
     {
         _ordering.Answers.Enqueue(HttpStatusCode.ServiceUnavailable);
         _ordering.Answers.Enqueue(HttpStatusCode.Created);
 
         using var response = await Client().PlaceOrderAsync(new PlaceOrderRequest(Guid.NewGuid(), 1, "visa"), TestContext.Current.CancellationToken);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-        _ordering.Requests.Count.ShouldBe(1);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var keys = _ordering.Requests.Select(r => r.IdempotencyKey).ToList();
+        keys.Count.ShouldBe(2);
+        keys[0].ShouldHaveSingleItem();
+        keys[1].ShouldBe(keys[0]);
+    }
+
+    [Fact]
+    public async Task EachPlacementHasItsOwnIdempotencyKey()
+    {
+        using var first = await Client().PlaceOrderAsync(new PlaceOrderRequest(Guid.NewGuid(), 1, "visa"), TestContext.Current.CancellationToken);
+        using var second = await Client().PlaceOrderAsync(new PlaceOrderRequest(Guid.NewGuid(), 1, "visa"), TestContext.Current.CancellationToken);
+
+        var keys = _ordering.Requests.Select(r => r.IdempotencyKey.Single()).ToList();
+        keys.Count.ShouldBe(2);
+        keys[1].ShouldNotBe(keys[0]);
     }
 
     [Fact]
@@ -69,15 +83,15 @@ public sealed class OrderingClientTests : IAsyncDisposable
 
     private sealed class FakeOrdering : HttpMessageHandler
     {
-        private readonly ConcurrentQueue<(string[] Subject, string[] Email)> _requests = new();
+        private readonly ConcurrentQueue<(string[] Subject, string[] Email, string[] IdempotencyKey)> _requests = new();
 
         internal ConcurrentQueue<HttpStatusCode> Answers { get; } = new();
 
-        internal IReadOnlyList<(string[] Subject, string[] Email)> Requests => [.. _requests];
+        internal IReadOnlyList<(string[] Subject, string[] Email, string[] IdempotencyKey)> Requests => [.. _requests];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            _requests.Enqueue((Values(request, FolioServiceClients.SubjectHeader), Values(request, FolioServiceClients.CustomerEmailHeader)));
+            _requests.Enqueue((Values(request, FolioServiceClients.SubjectHeader), Values(request, FolioServiceClients.CustomerEmailHeader), Values(request, FolioServiceClients.IdempotencyKeyHeader)));
             return Task.FromResult(new HttpResponseMessage(Answers.TryDequeue(out var status) ? status : HttpStatusCode.OK)
             {
                 Content = new StringContent("{}"),
