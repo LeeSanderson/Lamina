@@ -30,6 +30,7 @@ public sealed class OrderPlacementTests : IAsyncDisposable
         repeat.Headers.Location.ShouldBe(first.Headers.Location);
         (await OrderIdAsync(repeat)).ShouldBe(await OrderIdAsync(first));
         (await OrderCountAsync()).ShouldBe(1);
+        _services.Calls.Count(call => call.StartsWith("PUT catalogue/reservations/", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     [Fact]
@@ -88,11 +89,11 @@ public sealed class OrderPlacementTests : IAsyncDisposable
         {
             Content = JsonContent.Create(new { bookId = _bookId, quantity = 1, cardToken = "visa" }),
         };
-        request.Headers.Add("X-Folio-Subject", subject);
-        request.Headers.Add("X-Folio-Customer-Email", $"{subject}@folio.test");
+        request.Headers.Add(OrderEndpoints.SubjectHeader, subject);
+        request.Headers.Add(OrderEndpoints.CustomerEmailHeader, $"{subject}@folio.test");
         if (key is { } idempotencyKey)
         {
-            request.Headers.Add("Idempotency-Key", idempotencyKey.ToString());
+            request.Headers.Add(OrderEndpoints.IdempotencyKeyHeader, idempotencyKey.ToString());
         }
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);

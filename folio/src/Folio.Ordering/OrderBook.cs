@@ -19,10 +19,11 @@ internal sealed class OrderBook(
         }
 
         var customerId = await customers.EnsureCustomerAsync(subject, cancellationToken);
-        var placed = await db.Orders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == orderId, cancellationToken);
-        if (placed is not null)
+        var existing = await db.Orders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        if (existing is not null)
         {
-            return placed.CustomerId == customerId ? Placement.Placed(await PayIfPendingAsync(placed, cardToken, cancellationToken)) : Placement.KeyAlreadyUsed;
+            var keyIsAnotherCustomers = existing.CustomerId != customerId;
+            return keyIsAnotherCustomers ? Placement.KeyAlreadyUsed : Placement.Placed(await PayIfPendingAsync(existing, cardToken, cancellationToken));
         }
 
         var reservation = await catalogue.ReserveAsync(orderId, bookId, quantity, cancellationToken);

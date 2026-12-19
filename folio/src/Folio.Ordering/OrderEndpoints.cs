@@ -4,9 +4,9 @@ namespace Folio.Ordering;
 
 internal static class OrderEndpoints
 {
-    private const string SubjectHeader = "X-Folio-Subject";
-    private const string CustomerEmailHeader = "X-Folio-Customer-Email";
-    private const string IdempotencyKeyHeader = "Idempotency-Key";
+    internal const string SubjectHeader = "X-Folio-Subject";
+    internal const string CustomerEmailHeader = "X-Folio-Customer-Email";
+    internal const string IdempotencyKeyHeader = "Idempotency-Key";
 
     internal static void MapOrderEndpoints(this IEndpointRouteBuilder app)
     {
