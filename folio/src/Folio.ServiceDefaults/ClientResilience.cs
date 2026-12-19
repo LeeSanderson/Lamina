@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http.Resilience;
 
 namespace Folio.ServiceDefaults;
 
@@ -15,21 +14,10 @@ public static class ClientResilience
         return client;
     }
 
-    public static IHttpClientBuilder WithoutCuttingAttemptsShort(this IHttpClientBuilder client) =>
-        client.WithWholeRequestAttempts(retryUnsafeRequests: true);
-
-    public static IHttpClientBuilder WithoutRetryingUnsafeRequests(this IHttpClientBuilder client) =>
-        client.WithWholeRequestAttempts(retryUnsafeRequests: false);
-
-    private static IHttpClientBuilder WithWholeRequestAttempts(this IHttpClientBuilder client, bool retryUnsafeRequests)
+    public static IHttpClientBuilder WithoutCuttingAttemptsShort(this IHttpClientBuilder client)
     {
         client.WithoutResilience().AddStandardResilienceHandler(options =>
         {
-            if (!retryUnsafeRequests)
-            {
-                options.Retry.DisableForUnsafeHttpMethods();
-            }
-
             options.AttemptTimeout.Timeout = options.TotalRequestTimeout.Timeout;
             options.CircuitBreaker.SamplingDuration = options.AttemptTimeout.Timeout * CircuitBreakerSamplingAttempts;
         });
