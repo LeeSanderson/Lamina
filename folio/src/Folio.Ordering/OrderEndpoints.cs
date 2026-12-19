@@ -6,6 +6,7 @@ internal static class OrderEndpoints
 {
     private const string SubjectHeader = "X-Folio-Subject";
     private const string CustomerEmailHeader = "X-Folio-Customer-Email";
+    private const string IdempotencyKeyHeader = "Idempotency-Key";
 
     internal static void MapOrderEndpoints(this IEndpointRouteBuilder app)
     {
@@ -18,6 +19,7 @@ internal static class OrderEndpoints
     private static async Task<IResult> PlaceOrderAsync(
         [FromHeader(Name = SubjectHeader)] string? subject,
         [FromHeader(Name = CustomerEmailHeader)] string? customerEmail,
+        [FromHeader(Name = IdempotencyKeyHeader)] Guid? idempotencyKey,
         PlaceOrderRequest request,
         OrderBook orders,
         CancellationToken cancellationToken)
@@ -28,7 +30,7 @@ internal static class OrderEndpoints
                 new Dictionary<string, string[]>(StringComparer.Ordinal) { ["order"] = ["An order needs a customer, a book, a quantity of one or more and a card token."] });
         }
 
-        var placement = await orders.PlaceAsync(subject, customerEmail, request.BookId, request.Quantity, request.CardToken, cancellationToken);
+        var placement = await orders.PlaceAsync(idempotencyKey ?? Guid.CreateVersion7(), subject, customerEmail, request.BookId, request.Quantity, request.CardToken, cancellationToken);
         return placement switch
         {
             { Order: { } order } => Results.Created(new Uri($"/orders/{order.Id}", UriKind.Relative), View(order)),
@@ -36,6 +38,10 @@ internal static class OrderEndpoints
                 statusCode: StatusCodes.Status409Conflict,
                 title: "Not enough stock",
                 detail: $"Book {request.BookId} has fewer than {request.Quantity} available."),
+            { Failure: PlacementFailure.KeyAlreadyUsed } => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Idempotency key already used",
+                detail: "Another placement used this Idempotency-Key. Send a new key for a new placement."),
             _ => Results.NotFound(),
         };
     }

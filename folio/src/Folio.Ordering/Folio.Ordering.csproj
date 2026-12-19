@@ -12,4 +12,8 @@
     <ProjectReference Include="..\Folio.ServiceDefaults\Folio.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Folio.Ordering.Tests" />
+  </ItemGroup>
+
 </Project>

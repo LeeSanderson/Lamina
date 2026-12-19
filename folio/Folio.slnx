@@ -29,6 +29,7 @@
     <Project Path="tests/unit/Folio.Catalogue.Tests/Folio.Catalogue.Tests.csproj" />
     <Project Path="tests/unit/Folio.Fulfilment.Tests/Folio.Fulfilment.Tests.csproj" />
     <Project Path="tests/unit/Folio.Notifications.Tests/Folio.Notifications.Tests.csproj" />
+    <Project Path="tests/unit/Folio.Ordering.Tests/Folio.Ordering.Tests.csproj" />
     <Project Path="tests/unit/Folio.Payments.Tests/Folio.Payments.Tests.csproj" />
     <Project Path="tests/unit/Folio.WebBff.Tests/Folio.WebBff.Tests.csproj" />
   </Folder>

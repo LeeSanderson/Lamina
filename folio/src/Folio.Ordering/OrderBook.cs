@@ -10,7 +10,7 @@ internal sealed class OrderBook(
     OrderEventPublisher events,
     TimeProvider time)
 {
-    internal async Task<Placement> PlaceAsync(string subject, string? customerEmail, Guid bookId, int quantity, string cardToken, CancellationToken cancellationToken)
+    internal async Task<Placement> PlaceAsync(Guid orderId, string subject, string? customerEmail, Guid bookId, int quantity, string cardToken, CancellationToken cancellationToken)
     {
         var book = await catalogue.GetBookAsync(bookId, cancellationToken);
         if (book is null)
@@ -19,7 +19,12 @@ internal sealed class OrderBook(
         }
 
         var customerId = await customers.EnsureCustomerAsync(subject, cancellationToken);
-        var orderId = Guid.CreateVersion7();
+        var placed = await db.Orders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        if (placed is not null)
+        {
+            return placed.CustomerId == customerId ? Placement.Placed(await PayIfPendingAsync(placed, cardToken, cancellationToken)) : Placement.KeyAlreadyUsed;
+        }
+
         var reservation = await catalogue.ReserveAsync(orderId, bookId, quantity, cancellationToken);
         if (reservation != ReservationResult.StockHeld)
         {
@@ -40,14 +45,24 @@ internal sealed class OrderBook(
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
 
-        var payment = await payments.CreatePaymentAsync(orderId, order.Amount, cardToken, cancellationToken);
-        if (payment is PaymentAnswer.Declined or PaymentAnswer.Failed)
+        return Placement.Placed(await PayIfPendingAsync(order, cardToken, cancellationToken));
+    }
+
+    private async Task<Order> PayIfPendingAsync(Order order, string cardToken, CancellationToken cancellationToken)
+    {
+        if (order.Status != OrderStatus.Pending)
         {
-            var outcome = payment == PaymentAnswer.Declined ? PaymentOutcome.Declined : PaymentOutcome.Failed;
-            order = await ApplyOutcomeAsync(order, outcome, cancellationToken);
+            return order;
         }
 
-        return Placement.Placed(order);
+        var payment = await payments.CreatePaymentAsync(order.Id, order.Amount, cardToken, cancellationToken);
+        if (payment is not (PaymentAnswer.Declined or PaymentAnswer.Failed))
+        {
+            return order;
+        }
+
+        var outcome = payment == PaymentAnswer.Declined ? PaymentOutcome.Declined : PaymentOutcome.Failed;
+        return await ApplyOutcomeAsync(order, outcome, cancellationToken);
     }
 
     internal async Task<Order?> FindForSubjectAsync(Guid id, string subject, CancellationToken cancellationToken)
@@ -106,6 +121,8 @@ internal sealed record Placement(Order? Order, PlacementFailure? Failure)
 
     internal static Placement NotEnoughStock { get; } = new(Order: null, PlacementFailure.NotEnoughStock);
 
+    internal static Placement KeyAlreadyUsed { get; } = new(Order: null, PlacementFailure.KeyAlreadyUsed);
+
     internal static Placement Placed(Order order) => new(order, Failure: null);
 }
 
@@ -113,4 +130,5 @@ internal enum PlacementFailure
 {
     NoSuchBook,
     NotEnoughStock,
+    KeyAlreadyUsed,
 }
