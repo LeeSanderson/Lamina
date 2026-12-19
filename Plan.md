@@ -191,7 +191,7 @@ Messaging drivers for RabbitMQ and Azure Service Bus, a gRPC driver and a living
 - remembered state, typed: `scope.Remember(Key.LastOrder, orderRef)`;
 - the current channel;
 - a DI scope, so DSLs and drivers can be scoped per spec;
-- the temporal strategy in force, and the current per-test time offset.
+- the **spec clock**: a `TimeProvider` that reads real time plus the spec's offset (under `[SharedClock]`, plus the shared clock's), with a notification when it changes ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)).
 
 Lamina mints the test ID; the framework's own test ID isn't used. Core has no test-framework types: it has `LaminaSuite` (the composition root), `LaminaRun` (the run's DI root, SUT and test-ID collision set) and `SpecScope`, and the adapter drives them (§6.2). See [Spec-side wiring: suite, spec scope and DSLs on xUnit v3](https://github.com/LeeSanderson/Lamina/issues/20).
 
@@ -260,8 +260,7 @@ public sealed class FolioSuite : LaminaSuite
         .AddDriver<IShoppingDriver, WebShoppingDriver>(FolioChannels.Web)
         .AddDriver<IShoppingDriver, MobileShoppingDriver>(FolioChannels.Mobile)
         .AddStub<PaymentProviderStub>()
-        .AddDslsFromAssemblyOf<ShoppingDsl>()
-        .UseTime(TemporalIsolation.PerTestOffset);
+        .AddDslsFromAssemblyOf<ShoppingDsl>();
 }
 ```
 
@@ -330,7 +329,7 @@ Small on purpose. DSL methods have no optional parameters (S2360 stays on). The 
   - The pin always targets the default channel; there's no channel argument. Pinned resolutions add no footer note; fallback notes stay for actor DSLs.
   - Arrangement signs in as its own **arranging user**, never as the spec's actor, so `Shopping.AsStaff(...)` before `Catalogue.AddBook(...)` disappears from specs. On the default channel, pinned and actor DSLs share scoped driver instances, so the arrangement's session must not overwrite the actor's. In Folio, each spec gets an arranging user `arranger` with role `staff` and its own cookie-jar session, signed in lazily on the arrangement DSL's first call ([Identity in phase 2](https://github.com/LeeSanderson/Lamina/issues/60)).
 - **External-party DSLs** (phase 2) speak for a party on the far side of a boundary: `PaymentProvider`, `Publisher.ChangesPrice(...)`, `Fulfilment.ConfirmOrderReceived(...)` in the Commerce suite, `Commerce.CompletesOrder(...)` in the Fulfilment suite. They have no channel and aren't pinned. One over a stub takes the typed stub. One over Kafka or a plain HTTP push takes an interface declared in the suite's Dsl project (`IOrderEventsProbe`, `IOrderEventsFeed`, `IPublisherFeed`) whose methods take domain arguments and return small DSL-side types, never wire records. The Drivers project implements it and registers it as a plain scoped service, not keyed by channel. That avoids a Dsl→Drivers reference and keeps `Lamina.Drivers.*` out of DSL projects (LAM001). See [Lamina.Drivers.Kafka API](https://github.com/LeeSanderson/Lamina/issues/63) and [Sharing code between the Commerce and Fulfilment suites](https://github.com/LeeSanderson/Lamina/issues/69).
-- `TimeDsl`, the built-in, domain-neutral time vocabulary: `time.Is(date)`, `time.Advance(TimeSpan)`, `time.MoveTo(DateTimeOffset)`. What it does depends on the spec's temporal strategy (§6.6).
+- `TimeDsl` (phase 3), the built-in, domain-neutral time vocabulary, reached like any DSL (`protected TimeDsl Time => Dsl<TimeDsl>();`). `Time.Is(DateTimeOffset)` sets the spec clock's "now", earlier or later, any number of times. `Time.Advance(TimeSpan)` moves it forward and refuses zero or a negative span. Both set an offset, not a frozen instant, so time keeps flowing. Without `[SharedClock]` they move the spec's own offset; with it, the shared clock (§6.6). `MoveTo` was dropped as a duplicate of `Is` ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)).
 
 ```csharp
 [ArrangementDsl]
@@ -415,7 +414,7 @@ See [Stub abstraction over WireMock](https://github.com/LeeSanderson/Lamina/issu
 
 ### 6.6 Time and temporal isolation (`Lamina.Dsl` `TimeDsl`, `Lamina.Runtime`, `Lamina.Runtime.Jobs`)
 
-Four strategies, from most to least preferred, matching the earlier analysis. A spec declares its strategy with `[Temporal(...)]`; the suite sets a default.
+Four strategies, from most to least preferred, matching the earlier analysis. They're concepts for the docs, not API: effective-date operations and event backdating work through the team's domain DSLs (an "as at" job, an import, `at:` on an injected event), and `TimeDsl` means a per-test offset unless the class is marked `[SharedClock]`. That class-only marker attribute is the only declaration; there's no `[Temporal(...)]` and no suite default ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)). A spec may mix strategies: L5 injects events and moves its offset.
 
 | Strategy | How it works | Needs runtime? | Lane |
 |---|---|---|---|
@@ -424,7 +423,13 @@ Four strategies, from most to least preferred, matching the earlier analysis. A 
 | **Per-test offset** | The spec's time offset travels as baggage; the SUT's `TimeProvider` applies it per request and per message | Yes | Parallel |
 | **Shared clock** | Move a global controllable clock | Yes | **Serial**, enforced |
 
-**Enforcement.** A spec marked `[Temporal(SharedClock)]` gets the `Lane=serial` trait from the generator. If `TimeDsl` is asked to move the shared clock from a spec that isn't in the serial lane, it fails immediately and says why.
+**Enforcement.** A spec class marked `[SharedClock]` gets the `Lane=serial` trait from the generator. If `TimeDsl` is asked to move the shared clock from a spec that isn't in the serial lane, it fails immediately and says why.
+
+**The spec clock on the test side.** The spec clock and the offset live on `SpecScope` in core `Lamina`; `TimeDsl` writes them. Once a spec has called `Time.Is` or `Time.Advance`, every path that sends `lamina.test` also sends `lamina.offset` (an ISO 8601 duration), read per send: `SpecBaggageHandler` (typed clients, sessions, the publisher push, and arrangement DSLs, which share the spec's scope), `SutKafka.PublishAsync` and `LaminaStub.SendWebhook`. Before that, the wire is unchanged and the SUT sees real time. Open Playwright contexts subscribe to the spec clock's change notification, and `Time` awaits them: each calls `SetExtraHTTPHeadersAsync` and sets the `lamina-offset` cookie before `Time` returns. Times written into payloads come from the spec clock by explicit argument: `SutKafka`'s `at:` has no default, and Folio's feeds and stubs pass `Scope.Clock.GetUtcNow()`.
+
+- **Not retroactive.** A change of offset applies to later sends only. Work already inside the SUT (a message being consumed, a queued booking, an outbox row) keeps the offset it left with. `Time` doesn't wait for the SUT to go quiet, so a spec that needs "earned, then 29 days later" confirms the earning before it advances. Documented, not enforced.
+- **Refused without the runtime.** `Time.Is` and `Time.Advance` fail at once unless the suite calls `.ExpectRuntime(...)` and the run-start runtime check passed, with a message naming both ways forward: add the runtime check, or express time through the domain.
+- **Real time test-side.** `Eventually` and stub journals stay on real time. The diagnostics footer adds `· offset: P730D`, or `· shared clock: …`, when the spec moved time.
 
 **`LaminaTimeProvider : TimeProvider`.** Registered by `Lamina.Runtime` in place of `TimeProvider.System` when enabled. `GetUtcNow()` returns system time plus the shared offset plus the ambient per-test offset, if any. Timers created through it respect the shared offset.
 
@@ -435,7 +440,7 @@ Four strategies, from most to least preferred, matching the earlier analysis. A 
 - **Kafka broker timestamps.** Consumers use the `occurred-at` header, not broker time. Never set the message timestamp from `TimeProvider`: the broker rejects timestamps more than 1 hour ahead by default, and a backdated record forces a segment roll and is deleted at the next retention check, within 5 minutes by default `[spike]`. So `Lamina.Drivers.Kafka`'s `at:` sets only `occurred-at` (§6.4), and Folio never sets the broker timestamp ([Kafka probe mechanics](https://github.com/LeeSanderson/Lamina/issues/54)).
 - **Token lifetimes.** `[spike]` Cookie authentication honours the DI `TimeProvider` (every ASP.NET Core handler takes one since .NET 8). JWT bearer and OIDC lifetime validation don't: they delegate to Microsoft.IdentityModel, whose `TimeProvider` is internal, so they run on real time. The workaround is a custom `TokenValidationParameters.LifetimeValidator` that reads the app's `TimeProvider`, but only for tokens issued on the offset clock, such as those from `Lamina.Stubs.Oidc`. Tokens from a real identity provider keep real-time validation. Under Folio's cookie BFF (phase 2), session lifetime follows the cookie handler's `TimeProvider`, so the workaround matters only for bearer-API expiry. Phase 2 has no refresh: a session lasts as long as its cookie. The refresh grant, the BFF's token refresher under an offset, and the `LifetimeValidator` move to phase 3 ([Identity in phase 2](https://github.com/LeeSanderson/Lamina/issues/60)).
 - **In-process queues and hosted services.** Work handed to a `Channel` and drained by a `BackgroundService` runs in the worker's own execution context, so it loses the offset **and the test ID** `[spike]`. `Lamina.Runtime` provides **context carry**: `LaminaTestContext.Capture()` on enqueue, `snapshot.Restore()` on dequeue (§6.8). The snapshot round-trips as a W3C baggage string, so a stored row can carry it across a restart. Folio's Fulfilment booking queue and Notifications' outbox rows use it (§7.1).
-- **Browser clock.** `[reasoning]` Blazor WebAssembly code that reads the clock runs on the browser's real time; baggage never reaches it. Render times the server sends, or set the browser clock per context with Playwright's clock API.
+- **Browser clock.** `[reasoning]` Blazor WebAssembly code that reads the clock runs on the browser's real time; baggage never reaches it. Render times the server sends, or set the browser clock per context with Playwright's clock API. Blazor WebAssembly's `DateTime`, `TimeProvider.System`, timers and thread pool all run on the browser's `Date.now()` and `setTimeout`, so Playwright's clock reaches them: call `SetFixedTimeAsync` or `SetSystemTimeAsync` (UTC) before the first navigation; never `PauseAtAsync` (it freezes Blazor), and never `FastForwardAsync` across a jump (it fires in-flight `HttpClient` timeouts) ([Playwright's clock API and Blazor WebAssembly](https://github.com/LeeSanderson/Lamina/issues/106)). No phase 3 spec needs it, so `TimeDsl` doesn't touch the browser clock.
 - **Third-party schedulers** with their own clocks. Folio's scheduler is built on `TimeProvider` (`Lamina.Runtime.Jobs`).
 
 Analyzer rule LAM004 (§6.9) catches direct wall-clock reads in SUT code.
@@ -518,7 +523,7 @@ When enabled:
 | LAM001 | Error | Spec or DSL code uses an infrastructure namespace: `Microsoft.Playwright`, `System.Net.Http`, `System.Net.WebSockets`, `WireMock`, `Confluent.Kafka`, `OpenQA.Selenium` (covers Appium) or `Lamina.Drivers` |
 | LAM002 | Error | `Thread.Sleep`, any `Task.Delay` overload or Playwright's `WaitForTimeoutAsync` in spec, DSL or driver code. Use `Eventually` |
 | LAM003 | Warning | A public member of a `LaminaDsl` subclass exposes a capability or an infrastructure type (`IPage`, `HttpResponseMessage`) |
-| LAM004 | Warning | `DateTime.Now`/`UtcNow`/`Today` or `DateTimeOffset.Now`/`UtcNow` in any project that references `Lamina.Runtime` |
+| LAM004 | Warning | `DateTime.Now`/`UtcNow`/`Today` or `DateTimeOffset.Now`/`UtcNow` in any project that references `Lamina.Runtime`; from phase 3 also in DSL and driver projects, where `TimeProvider.System` is flagged too |
 | LAM005 | Error | A shared-clock spec without the serial lane, if generated code was suppressed (phase 3) |
 
 Projects are classified by an MSBuild property (`<LaminaLayer>Spec</LaminaLayer>`), set by the templates. Phase 2 ships LAM000–LAM004; the design is on [Roslyn analyzer mechanics for layer rules](https://github.com/LeeSanderson/Lamina/issues/55) and [Lamina.Analyzers in phase 2](https://github.com/LeeSanderson/Lamina/issues/65).
@@ -527,7 +532,7 @@ Projects are classified by an MSBuild property (`<LaminaLayer>Spec</LaminaLayer>
 - **LAM001** checks symbol uses and declarations (fields, parameters, returns, locals, base types, generic arguments), never `using` directives, because the SDK's implicit usings include `System.Net.Http` `[spike]`. Namespaces match by whole-segment prefix from a fixed list that can't be configured in phase 2, so `Lamina.Stubs.WireMock` passes. In Spec projects everything inside a `LaminaSuite` subclass is exempt, nested types and lambdas included. Nothing in DSL projects is exempt, stubs included. A suite's own driver namespace isn't on the list, so "specs reference DSLs only" stays a convention.
 - **LAM002** has no exemptions. Package code has no layer, so `Eventually` and the readiness probe are unaffected.
 - **LAM003** checks only `LaminaDsl` subclasses' public members, recursing into generic arguments and arrays, and skipping overrides, explicit implementations and accessors. A capability is any constructor-parameter type of a `LaminaDsl` subclass in the compilation. LAM001 doesn't check those signatures, so each location is reported once.
-- **LAM004** applies whatever the layer. `TimeProvider.System` isn't flagged, because registering it is the right pattern.
+- **LAM004** applies whatever the layer. In SUT projects `TimeProvider.System` isn't flagged, because registering it is the right pattern. From phase 3 the rule also covers `Dsl` and `Driver` projects, and there it flags `TimeProvider.System` as well: test-side times come from the spec clock ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)).
 - **Packaging.** `Lamina.Analyzers` ships its props under `buildTransitive/`, and `Lamina` and `Lamina.Runtime` depend on it with `PrivateAssets="none"`, so every layer project and every SUT using the runtime gets the rules without its own reference `[spike]`. Release tracking needs `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` (RS2008). Tests use Microsoft.CodeAnalysis.CSharp.Analyzer.Testing (MIT) under xUnit v3.
 - **Folio in-repo.** `folio/Directory.Build.targets` adds the analyzer `ProjectReference` (`OutputItemType="Analyzer"`, `ReferenceOutputAssembly="false"`) and `<CompilerVisibleProperty Include="LaminaLayer" />` to every Folio project, and each acceptance csproj sets its own `LaminaLayer`. Folio builds with warnings as errors, so all five rules fail its build. When a packaging stage builds Folio against the local feed, the transitive props prove the package route.
 
@@ -660,6 +665,8 @@ Each spec exists to exercise something specific. Version 1 is complete when ever
 | L4 | Migrated member keeps tier and unexpired points | Loyalty | api | **Effective-date import** | 3 |
 | L5 | Refund within 30 days reverses earned points | Loyalty | api | Event injection, per-test offset | 3 |
 | J1–J3 | Sign up and buy; buy, ship and receive; buy, return and refund | Journeys | web | Whole system, post-deploy | 4 |
+
+Phase 3's strategies ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)): C4, C6, L2 and L5 use a per-test offset; L2s is L2's text in a `[SharedClock]` class; L1 and L3 backdate events and run a job "as at" a date; L4 uses the effective-date import. Points expiry runs under two strategies, as §7.3 asks.
 
 In phase 2, C1 and C2 stay in `CheckoutSpecs`, now `[Channels(Api, Web)]`. C3 and "a repeated confirmation webhook commits the stock once" move to an api-only `PaymentRecoverySpecs` ([Playwright driver and web channel wiring](https://github.com/LeeSanderson/Lamina/issues/62)). The phase 2 specs read like this ([Folio catalogue cache and publisher push for C5](https://github.com/LeeSanderson/Lamina/issues/59), [Identity in phase 2](https://github.com/LeeSanderson/Lamina/issues/60), [Folio Fulfilment and Notifications for F1 and F2](https://github.com/LeeSanderson/Lamina/issues/64)):
 

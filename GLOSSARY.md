@@ -87,3 +87,9 @@ _Avoid_: context flow, propagation
 **Runtime check**:
 The round trip at run start that proves each named service has the runtime enabled and receives the test context, before any spec runs.
 _Avoid_: echo test, correlation probe
+
+### Time
+
+**Spec clock**:
+The time a spec's work sees: real time moved by the spec's own offset, or in a shared-clock spec by the shared clock's. The spec moves it only through the time vocabulary, and everything the test sends on the spec's behalf is stamped from it.
+_Avoid_: virtual time, fake clock, test time
