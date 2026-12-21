@@ -94,6 +94,14 @@ _Avoid_: echo test, correlation probe
 The time a spec's work sees: real time moved by the spec's own offset, or in a shared-clock spec by the shared clock's. The spec moves it only through the time vocabulary, and everything the test sends on the spec's behalf is stamped from it.
 _Avoid_: virtual time, fake clock, test time
 
+**Shared clock**:
+A time offset every service applies to its own time, set from outside the system, so it also reaches work that no spec's request or event touches, such as a scheduled run. Moving it moves time for every spec at once, so only a spec in the serial lane may move it.
+_Avoid_: global clock, time-travel endpoint
+
+**Serial lane**:
+The specs that run after all the others, alone and one at a time, because they change something every spec would see.
+_Avoid_: serial collection, sequential tests
+
 ### Folio loyalty
 
 Terms from Folio, the demo bookshop, whose loyalty rules exist to make time and history unavoidable. Calendar terms fall in `Europe/London`.
