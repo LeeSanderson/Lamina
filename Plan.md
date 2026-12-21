@@ -618,8 +618,20 @@ These rules exist to make time and history unavoidable:
 - **Tier review.** On 1 January, a member's tier is set from the previous calendar year's spend. Gold needs £1,000 or more. A member keeps Gold only after two consecutive qualifying years.
 - **Monthly statement.** Sent on the 1st, covering the previous calendar month. Transactions on the boundary must land in the right month.
 - **FX freshness.** Prices in non-GBP currencies use a rate no older than one hour, or the currency is hidden.
-- **Returns window.** Refunds are allowed within 30 days of delivery and reverse the points earned.
+- **Returns window.** Refunds within 30 days of order completion reverse the points earned.
 - **Legacy migration.** Imported members keep their tier and unexpired points, calculated from their imported history.
+
+The loyalty rules in detail ([Folio Loyalty rules for L1–L5](https://github.com/LeeSanderson/Lamina/issues/108)). Every calendar rule falls in `Europe/London`.
+
+- **Members and tiers.** A customer becomes a member when Loyalty first sees one of their orders; there is no sign-up. There are two tiers, Member and Gold. A tier is a status only, and is set for a whole year.
+- **Earning.** Each order earns 1 point per whole pound of `OrderCompleted.total`, rounded down. The points are earned at the event's `occurred-at`, and Loyalty deduplicates by order ID. Points can't be spent in phase 3.
+- **Lots and expiry.** Each order's points are one lot, which expires at its earned instant plus 24 calendar months. At that instant the lot no longer counts. Expiry is computed when read, from `TimeProvider`, with no expiry job. The balance is the sum of the lots that are neither expired nor reversed.
+- **Tier review.** A year qualifies when its net spend is £1,000 or more. Net spend is the year's completed orders minus the year's refunds, each placed by its own `occurred-at`. The review for year *Y* sets Gold when both *Y*−1 and *Y*−2 qualify, and Member otherwise. This applies to new members and lapsed Gold members alike.
+- **Refunds.** Phase 3 has full-order refunds only. `OrderRefunded` names the order and the customer, and Loyalty takes the amount from that order's `OrderCompleted`. A refund for an order Loyalty never saw is ignored. A refund reverses the order's lot only when its `occurred-at` is earlier than completion plus 30 days. Loyalty compares the two events' times and never reads its own clock for this. A later refund keeps the points but still lowers spend.
+- **Statement.** Each member with at least one movement in the month gets a statement. It has an opening balance, then each movement (earned, reversed or expired) with its London date and order, then a closing balance.
+- **Re-runs.** A review or a statement is a pure function of history. Running it again replaces the year's tier or the month's statement.
+- **Legacy import.** The import carries an effective date. The member's tier is the review for that date's year, and their lots are those not yet expired at that date. After the import, the lots age like any others.
+- **What specs read.** For each member, specs read three things: the balance and its live lots (with an optional "as at" instant, which only L4 uses), the tier for a given year, and the statement for a given month.
 
 Done naively, the tier and expiry rules need two or more years of order data per spec. The demo shows all four strategies from §6.6 solving them, with at least one rule implemented under two strategies for comparison.
 
@@ -667,6 +679,27 @@ Each spec exists to exercise something specific. Version 1 is complete when ever
 | J1–J3 | Sign up and buy; buy, ship and receive; buy, return and refund | Journeys | web | Whole system, post-deploy | 4 |
 
 Phase 3's strategies ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)): C4, C6, L2 and L5 use a per-test offset; L2s is L2's text in a `[SharedClock]` class; L1 and L3 backdate events and run a job "as at" a date; L4 uses the effective-date import. Points expiry runs under two strategies, as §7.3 asks.
+
+The loyalty key examples ([Folio Loyalty rules for L1–L5](https://github.com/LeeSanderson/Lamina/issues/108)) use fixed dates, and the first example of each spec is its headline:
+
+- **L1** (review as at 1 January 2027):
+  - net spend of exactly £1,000.00 in 2025 and £1,200 in 2026 gives Gold
+  - £1,200 in 2025 and £999.99 in 2026 gives Member
+  - £1,500 in 2025 with a £600 order refunded the same year, and £1,200 in 2026, gives Member
+  - only 2026 qualifying gives Member
+- **L2 / L2s:**
+  - a £50 order at 2025-01-15T10:00Z leaves a balance of 50 at 2027-01-15T09:59Z and 0 at 10:00Z
+  - lots of £50 (2025-01-15) and £30 (2025-06-15) leave 30 at 2027-02-01
+- **L3:**
+  - an order at 31 May 2026 22:59 UTC (23:59 BST) is on May's statement, and one at 23:00 UTC (00:00 BST) is on June's
+  - a lot earned 2024-05-10 shows as expired on May 2026's statement
+  - a reversal shows in the refund's month
+- **L4** (import as at 2026-03-01):
+  - spend of £1,100 in 2024 and £1,050 in 2025 gives Gold; a £300 lot from 2024-02-15 has expired, and a £200 lot from 2024-04-01 has not
+  - only 2025 qualifying gives Member
+- **L5:**
+  - a refund of an £80 order 29 days after completion leaves a balance of 0
+  - a refund at exactly 30 days leaves 80
 
 In phase 2, C1 and C2 stay in `CheckoutSpecs`, now `[Channels(Api, Web)]`. C3 and "a repeated confirmation webhook commits the stock once" move to an api-only `PaymentRecoverySpecs` ([Playwright driver and web channel wiring](https://github.com/LeeSanderson/Lamina/issues/62)). The phase 2 specs read like this ([Folio catalogue cache and publisher push for C5](https://github.com/LeeSanderson/Lamina/issues/59), [Identity in phase 2](https://github.com/LeeSanderson/Lamina/issues/60), [Folio Fulfilment and Notifications for F1 and F2](https://github.com/LeeSanderson/Lamina/issues/64)):
 

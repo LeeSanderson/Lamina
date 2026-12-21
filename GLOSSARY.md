@@ -93,3 +93,31 @@ _Avoid_: echo test, correlation probe
 **Spec clock**:
 The time a spec's work sees: real time moved by the spec's own offset, or in a shared-clock spec by the shared clock's. The spec moves it only through the time vocabulary, and everything the test sends on the spec's behalf is stamped from it.
 _Avoid_: virtual time, fake clock, test time
+
+### Folio loyalty
+
+Terms from Folio, the demo bookshop, whose loyalty rules exist to make time and history unavoidable. Calendar terms fall in `Europe/London`.
+
+**Member**:
+A customer known to Loyalty, from their first completed order on. There is no sign-up.
+_Avoid_: account, loyalty customer
+
+**Tier**:
+A member's status for a calendar year, Member or Gold, set by the review on 1 January and never changed mid-year.
+_Avoid_: level, status
+
+**Qualifying year**:
+A calendar year in which a member's net spend (completed orders minus refunds, each by when it occurred) is £1,000 or more. Gold needs the two previous years to both qualify.
+_Avoid_: Gold year
+
+**Lot**:
+The points one order earned, with the instant they were earned and the instant 24 months later when they expire. A balance is the sum of lots neither expired nor reversed.
+_Avoid_: points batch, award
+
+**Returns window**:
+The 30 days after an order completes, within which a refund reverses that order's lot. A later refund leaves the points alone.
+_Avoid_: refund period, delivery window
+
+**Statement**:
+A member's points movements (earned, reversed, expired) in one calendar month, between an opening and a closing balance.
+_Avoid_: summary, report
