@@ -85,7 +85,7 @@ Taking the test context with a piece of work across a hop the platform doesn't p
 _Avoid_: context flow, propagation
 
 **Runtime check**:
-The round trip at run start that proves each named service has the runtime enabled and receives the test context, before any spec runs.
+The round trip at run start that proves each named service has the runtime enabled, receives the test context and applies its time offset, before any spec runs.
 _Avoid_: echo test, correlation probe
 
 ### Time
