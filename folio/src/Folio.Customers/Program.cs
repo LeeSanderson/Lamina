@@ -11,7 +11,7 @@ builder.AddNpgsqlDbContext<CustomersDbContext>("customers-db");
 
 var app = builder.Build();
 app.UseLaminaRuntime();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 app.MapCustomerEndpoints();
 

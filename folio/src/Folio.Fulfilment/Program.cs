@@ -16,7 +16,7 @@ builder.Services.AddSingleton<ShipmentEventPublisher>();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 app.MapShipmentEndpoints();
 app.MapCarrierWebhookEndpoints();

@@ -15,7 +15,7 @@ builder.Services.AddScoped<BookPrices>();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 app.MapBookEndpoints();
 app.MapReservationEndpoints();

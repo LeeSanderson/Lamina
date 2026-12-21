@@ -15,7 +15,7 @@ builder.AddPaymentRetries();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 app.MapPaymentEndpoints();
 app.MapProviderWebhookEndpoints();

@@ -13,7 +13,7 @@ var app = builder.Build();
 app.UseLaminaRuntime();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 app.MapBffAuthenticationEndpoints();
 app.MapMeEndpoints();

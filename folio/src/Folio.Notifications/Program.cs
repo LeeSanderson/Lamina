@@ -14,7 +14,7 @@ builder.AddShipmentCollectedConsumer();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())

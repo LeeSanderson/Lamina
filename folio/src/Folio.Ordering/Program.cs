@@ -16,7 +16,7 @@ builder.Services.AddScoped<OrderBook>();
 
 var app = builder.Build();
 app.UseLaminaRuntime();
-app.MapDefaultEndpoints();
+app.EnableHealthCheckEndpointsInDevEnvironments();
 app.MapLaminaEndpoints();
 app.MapOrderEndpoints();
 
