@@ -626,6 +626,11 @@ These rules exist to make time and history unavoidable:
 - **Returns window.** Refunds within 30 days of order completion reverse the points earned.
 - **Legacy migration.** Imported members keep their tier and unexpired points, calculated from their imported history.
 
+The Commerce rules in detail ([Folio Commerce time rules for C4 and C6](https://github.com/LeeSanderson/Lamina/issues/112)). Both are applied when read or written, on `TimeProvider`, with nothing in the background, so a spec's offset only touches the book or order it reads.
+
+- **Reservation expiry.** An order is unpaid while Pending, whatever state Payments is in. Ordering passes `heldUntil` (`PlacedAt` + 15 minutes) when it reserves, and Catalogue stores it on the reservation. At that instant the reservation lapses: it no longer counts against `AvailableQuantity`, committing it gets a 409, and the order reads as `Rejected` with reason `ReservationExpired`. Any payment outcome after the deadline settles the order that way and releases the reservation. A late Confirmed outcome leaves Payments Confirmed and the order Rejected, logs a warning and emits no `OrderCompleted`. The customer's money isn't returned: a demo simplification.
+- **FX freshness.** Catalogue polls the `fx-rates` stub (`GET /rates?base=GBP` → `{ base, rates: { EUR } }`) from a hosted service started at host start-up, so it has no test context. Polls run every `Fx:PollInterval` (10 minutes by default, 1 s in acceptance). Each poll stores `{ rate, fetchedAt }` in Redis with a 2-hour relative TTL. A failed poll keeps the last rate. There's no poll endpoint, because a poll under a spec's offset would poison a cache every spec shares. `GET /books/{id}` (Catalogue and BFF) adds `eurPrice` = price × rate, rounded to 2 dp away from zero, or null when the rate is more than an hour old on `TimeProvider`. The web shows it as `book-price-eur` (`en-IE` currency format), rendered only when present. Customers don't choose a currency, and orders stay in GBP. The stub's single rate (1.1700) is a run-level default.
+
 The loyalty rules in detail ([Folio Loyalty rules for L1–L5](https://github.com/LeeSanderson/Lamina/issues/108)). Every calendar rule falls in `Europe/London`.
 
 - **Members and tiers.** A customer becomes a member when Loyalty first sees one of their orders; there is no sign-up. There are two tiers, Member and Gold. A tier is a status only, and is set for a whole year.
@@ -683,6 +688,12 @@ Each spec exists to exercise something specific. Version 1 is complete when ever
 | J1–J3 | Sign up and buy; buy, ship and receive; buy, return and refund | Journeys | web | Whole system, post-deploy | 4 |
 
 Phase 3's strategies ([Temporal strategies and TimeDsl](https://github.com/LeeSanderson/Lamina/issues/107)): C4, C6, L2 and L5 use a per-test offset; L1 and L3 backdate events and run a job "as at" a date; L4 uses the effective-date import. Points expiry runs under two strategies (L2 and L3), as §7.3 asks. The schedules that fire the review and the statement are unit-tested in Loyalty, not proved by a spec ([Lamina.Runtime.Jobs](https://github.com/LeeSanderson/Lamina/issues/111)).
+
+The Commerce key examples ([Folio Commerce time rules for C4 and C6](https://github.com/LeeSanderson/Lamina/issues/112)):
+
+- **C4** (api): with stock 1, an order the provider holds as pending. After 14 minutes it's still pending and stock is 0. After 15 minutes it's rejected with `ReservationExpired` and stock is 1. A confirmation webhook after 15 minutes leaves it rejected, with stock still 1.
+- **C6** (api, web): £9.99 at rate 1.1700 shows €11.69. After 59 minutes it still shows. After 61 minutes the euro price is hidden and £9.99 still shows.
+- The Commerce suite's runtime check adds `catalogue` and `ordering`.
 
 The loyalty key examples ([Folio Loyalty rules for L1–L5](https://github.com/LeeSanderson/Lamina/issues/108)) use fixed dates, and the first example of each spec is its headline:
 

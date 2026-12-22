@@ -121,3 +121,9 @@ _Avoid_: refund period, delivery window
 **Statement**:
 A member's points movements (earned, reversed, expired) in one calendar month, between an opening and a closing balance.
 _Avoid_: summary, report
+
+### Folio commerce
+
+**Reservation**:
+Stock held for one Pending order until its deadline, 15 minutes after the order was placed. At the deadline it lapses and no longer counts against stock, and the order is rejected.
+_Avoid_: hold, lock
