@@ -119,7 +119,7 @@ The 30 days after an order completes, within which a refund reverses that order'
 _Avoid_: refund period, delivery window
 
 **Statement**:
-A member's points movements (earned, reversed, expired) in one calendar month, between an opening and a closing balance.
+A member's points movements (earned, reversed, expired) in one calendar month, between an opening and a closing balance, emailed to the member after the month ends.
 _Avoid_: summary, report
 
 ### Folio commerce
